@@ -1,0 +1,11 @@
+amir_email:
+  alumnus: amir
+  contact_type: email
+  contact_value: amir@example.com
+  is_primary: true
+
+amir_phone:
+  alumnus: amir
+  contact_type: phone
+  contact_value: 979-555-0100
+  is_primary: false

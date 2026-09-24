@@ -1,0 +1,13 @@
+amir:
+  first_name: Amir
+  last_name: Alum
+  graduation_year: 2024
+  user: alumni_student
+  created_by_user: manager
+  updated_by_user: manager
+
+name_only:
+  first_name: Nadia
+  last_name: Nameonly
+  created_by_user: manager
+  updated_by_user: manager

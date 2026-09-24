@@ -10,8 +10,76 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 0) do
+ActiveRecord::Schema[8.1].define(version: 2026_09_24_000005) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
+  create_table "alumni", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "created_by_user_id", null: false
+    t.string "first_name", null: false
+    t.integer "graduation_year"
+    t.string "last_name", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "updated_by_user_id", null: false
+    t.bigint "user_id"
+    t.index ["created_by_user_id"], name: "index_alumni_on_created_by_user_id"
+    t.index ["last_name", "first_name"], name: "index_alumni_on_last_name_and_first_name"
+    t.index ["updated_by_user_id"], name: "index_alumni_on_updated_by_user_id"
+    t.index ["user_id"], name: "index_alumni_on_user_id", unique: true
+    t.check_constraint "graduation_year >= 1900 AND graduation_year <= 2100", name: "alumni_graduation_year_check"
+  end
+
+  create_table "alumni_positions", force: :cascade do |t|
+    t.bigint "alumnus_id", null: false
+    t.datetime "created_at", null: false
+    t.integer "end_year"
+    t.bigint "isa_position_id", null: false
+    t.integer "start_year", null: false
+    t.datetime "updated_at", null: false
+    t.index ["alumnus_id", "isa_position_id", "start_year"], name: "index_alumni_positions_uniqueness", unique: true
+    t.index ["alumnus_id"], name: "index_alumni_positions_on_alumnus_id"
+    t.index ["isa_position_id"], name: "index_alumni_positions_on_isa_position_id"
+    t.check_constraint "end_year IS NULL OR end_year >= start_year", name: "alumni_positions_year_order_check"
+  end
+
+  create_table "contact_methods", force: :cascade do |t|
+    t.bigint "alumnus_id", null: false
+    t.string "contact_type", null: false
+    t.string "contact_value", null: false
+    t.datetime "created_at", null: false
+    t.boolean "is_primary", default: false, null: false
+    t.datetime "updated_at", null: false
+    t.index ["alumnus_id", "contact_type"], name: "index_contact_methods_one_primary_per_type", unique: true, where: "is_primary"
+    t.index ["alumnus_id"], name: "index_contact_methods_on_alumnus_id"
+    t.check_constraint "contact_type::text = ANY (ARRAY['email'::character varying, 'phone'::character varying, 'linkedin'::character varying, 'other'::character varying]::text[])", name: "contact_methods_contact_type_check"
+  end
+
+  create_table "isa_positions", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.text "description"
+    t.string "title", null: false
+    t.datetime "updated_at", null: false
+    t.index "lower((title)::text)", name: "index_isa_positions_on_lower_title", unique: true
+  end
+
+  create_table "users", force: :cascade do |t|
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.string "email", null: false
+    t.string "first_name", null: false
+    t.string "last_name", null: false
+    t.string "password_digest", null: false
+    t.string "role", default: "isa_member", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email"], name: "index_users_on_email", unique: true
+    t.check_constraint "role::text = ANY (ARRAY['manager'::character varying, 'alumni_student'::character varying, 'isa_member'::character varying]::text[])", name: "users_role_check"
+  end
+
+  add_foreign_key "alumni", "users", column: "created_by_user_id", on_delete: :restrict
+  add_foreign_key "alumni", "users", column: "updated_by_user_id", on_delete: :restrict
+  add_foreign_key "alumni", "users", on_delete: :nullify
+  add_foreign_key "alumni_positions", "alumni", on_delete: :cascade
+  add_foreign_key "alumni_positions", "isa_positions", on_delete: :restrict
+  add_foreign_key "contact_methods", "alumni", on_delete: :cascade
 end
