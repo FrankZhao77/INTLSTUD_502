@@ -1,0 +1,20 @@
+manager:
+  first_name: Maria
+  last_name: Manager
+  email: manager@example.com
+  password_digest: <%= BCrypt::Password.create("password", cost: BCrypt::Engine::MIN_COST) %>
+  role: manager
+
+alumni_student:
+  first_name: Amir
+  last_name: Alum
+  email: alum@example.com
+  password_digest: <%= BCrypt::Password.create("password", cost: BCrypt::Engine::MIN_COST) %>
+  role: alumni_student
+
+isa_member:
+  first_name: Ines
+  last_name: Member
+  email: member@example.com
+  password_digest: <%= BCrypt::Password.create("password", cost: BCrypt::Engine::MIN_COST) %>
+  role: isa_member
