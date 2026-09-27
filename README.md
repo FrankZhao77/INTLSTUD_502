@@ -16,6 +16,8 @@ Managers can use **Add Alumni** to create directory records. First and last name
 
 Managers can edit any directory record; alumni students can edit only the record already linked to their account. ISA members remain read-only, even if their account is linked to a record. Both edit-page and update requests enforce this rule. Editing preserves the record ID, account link, and creator; successful saves record the current updater. Clearing an existing contact deletes that contact, and removing a position deletes that history entry. Invalid edits save none of the changes.
 
+Manager deletion is implemented for review but **must not be merged or deployed until the customer confirms US-07**. Delete asks "Are you sure?"; Cancel preserves the record. Confirm permanently removes the alumnus and their contact/history rows, but retains user accounts and the ISA position catalog. Nonmanagers cannot delete, including owners of linked profiles.
+
 ## Local setup
 
 Run Ruby, Bundler, Rails, and test commands inside the project's Docker environment. The course image is `paulinewade/csce431`; the repository also includes a Ruby 3.3 Dockerfile and PostgreSQL Compose configuration. The application requires PostgreSQL and the native `libvips` library.

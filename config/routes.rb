@@ -6,6 +6,6 @@ Rails.application.routes.draw do
   get "auth/failure", to: "sessions#failure"
   delete "logout", to: "sessions#destroy", as: :logout
 
-  resources :alumni, only: [ :index, :show, :new, :create, :edit, :update ]
+  resources :alumni, only: [ :index, :show, :new, :create, :edit, :update, :destroy ]
   root "alumni#index"
 end

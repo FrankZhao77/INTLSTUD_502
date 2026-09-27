@@ -5,6 +5,9 @@
 <% if @alumnus.editable_by?(current_user) %>
   <p><%= link_to "Edit", edit_alumnus_path(@alumnus), class: "button" %></p>
 <% end %>
+<% if current_user.manager? %>
+  <%= button_to "Delete", alumnus_path(@alumnus), method: :delete, form: { data: { turbo_confirm: "Are you sure?" } } %>
+<% end %>
 
 <section class="detail-card" aria-labelledby="contact-heading">
   <h2 id="contact-heading">Alumni details</h2>

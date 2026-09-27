@@ -1,5 +1,5 @@
 class AlumniController < ApplicationController
-  before_action :require_manager, only: [ :new, :create ]
+  before_action :require_manager, only: [ :new, :create, :destroy ]
   before_action :find_editable_alumnus, only: [ :edit, :update ]
 
   def new
@@ -36,6 +36,13 @@ class AlumniController < ApplicationController
       prepare_form
       render :edit, status: :unprocessable_entity
     end
+  rescue ActiveRecord::RecordNotFound
+    render :not_found, status: :not_found
+  end
+
+  def destroy
+    Alumnus.find(params[:id]).destroy!
+    redirect_to alumni_path, notice: "Alumni record deleted", status: :see_other
   rescue ActiveRecord::RecordNotFound
     render :not_found, status: :not_found
   end
