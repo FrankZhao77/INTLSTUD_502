@@ -1,0 +1,28 @@
+<% content_for :title, "Alumni directory | ISA" %>
+
+<h1>Alumni directory</h1>
+<p class="page-intro">Connect with former members of the International Student Association.</p>
+
+<% if @alumni.empty? %>
+  <p class="empty-state">No alumni records are available yet.</p>
+<% else %>
+  <div class="table-scroll">
+    <table class="directory-table">
+      <caption class="visually-hidden">Alumni listed alphabetically by last name, then first name</caption>
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Graduation year</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @alumni.each do |alumnus| %>
+          <tr>
+            <th scope="row"><%= link_to alumnus.full_name, alumnus_path(alumnus) %></th>
+            <td><%= display_optional(alumnus.graduation_year) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

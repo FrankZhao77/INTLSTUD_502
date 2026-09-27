@@ -1,11 +1,14 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
-    <title><%= content_for(:title) || "Isa" %></title>
+    <title><%= content_for(:title) || "ISA Alumni Directory" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="application-name" content="Isa">
     <meta name="mobile-web-app-capable" content="yes">
+    <% if logged_in? %>
+      <meta name="turbo-cache-control" content="no-cache">
+    <% end %>
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 
@@ -23,7 +26,25 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body>
-    <%= yield %>
+  <body data-private-page="<%= logged_in? %>">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <header class="site-header">
+      <div class="page-width header-content">
+        <span class="site-name">ISA Alumni Directory</span>
+        <% if logged_in? %>
+          <nav aria-label="Main navigation">
+            <%= link_to "Directory", alumni_path %>
+            <span class="user-role"><%= user_role_label(current_user) %></span>
+            <%= button_to "Sign Out", logout_path, method: :delete, class: "button button-secondary" %>
+          </nav>
+        <% end %>
+      </div>
+    </header>
+    <main id="main-content" class="page-width" tabindex="-1">
+      <% flash.each do |type, message| %>
+        <div class="flash <%= type == "alert" ? "flash-alert" : "flash-notice" %>" role="<%= type == "alert" ? "alert" : "status" %>"><%= message %></div>
+      <% end %>
+      <%= yield %>
+    </main>
   </body>
 </html>

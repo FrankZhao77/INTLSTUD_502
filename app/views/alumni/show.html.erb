@@ -1,0 +1,61 @@
+<% content_for :title, "#{@alumnus.full_name} | ISA Alumni Directory" %>
+
+<p><%= link_to "Back to directory", alumni_path %></p>
+<h1><%= @alumnus.full_name %></h1>
+
+<section class="detail-card" aria-labelledby="contact-heading">
+  <h2 id="contact-heading">Alumni details</h2>
+  <dl class="record-details">
+    <dt>First name</dt>
+    <dd><%= @alumnus.first_name %></dd>
+    <dt>Last name</dt>
+    <dd><%= @alumnus.last_name %></dd>
+    <dt>Graduation year</dt>
+    <dd><%= display_optional(@alumnus.graduation_year) %></dd>
+    <% { "email" => "Email", "phone" => "Phone", "linkedin" => "LinkedIn", "other" => "Other contact information" }.each do |type, label| %>
+      <% contacts = @contacts_by_type.fetch(type, []) %>
+      <% next if contacts.empty? && !%w[email phone].include?(type) %>
+      <dt><%= label %></dt>
+      <dd>
+        <% if contacts.empty? %>
+          Not provided
+        <% else %>
+          <ul class="contact-list">
+            <% contacts.each do |contact| %>
+              <li><%= display_optional(contact.contact_value) %><% if contact.is_primary? %> <span class="primary-label">Primary</span><% end %></li>
+            <% end %>
+          </ul>
+        <% end %>
+      </dd>
+    <% end %>
+  </dl>
+</section>
+
+<section class="detail-card" aria-labelledby="positions-heading">
+  <h2 id="positions-heading">ISA position history</h2>
+  <% if @position_history.empty? %>
+    <p>Not provided</p>
+  <% else %>
+    <div class="table-scroll">
+      <table class="positions-table">
+        <caption class="visually-hidden">ISA positions and years of service</caption>
+        <thead>
+          <tr>
+            <th scope="col">Position</th>
+            <th scope="col">Start year</th>
+            <th scope="col">End year</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @position_history.each do |position| %>
+            <tr>
+              <th scope="row"><%= display_optional(position.isa_position.title) %></th>
+              <td><%= display_optional(position.start_year) %></td>
+              <td><%= display_optional(position.end_year) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+</section>
