@@ -8,7 +8,7 @@ class AlumniCreationTest < ApplicationSystemTestCase
     click_link "Add Alumni"
   end
 
-  test "manager corrects invalid contact details without losing position history" do
+  test "US-04 AC 0.1 0.2 0.3 0.6 0.7 manager adds and corrects a record without losing history" do
     fill_in "First name", with: "Nadia"
     fill_in "Last name", with: "Rahman"
     fill_in "Graduation year", with: "2025"
@@ -68,7 +68,7 @@ class AlumniCreationTest < ApplicationSystemTestCase
     end
   end
 
-  test "manager can create an alumnus with only a name" do
+  test "US-04 AC 0.4 manager can create an alumnus with only a name" do
     fill_in "First name", with: "Leila"
     fill_in "Last name", with: "Hassan"
     click_button "Save"
