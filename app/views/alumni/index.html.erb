@@ -3,6 +3,10 @@
 <h1>Alumni directory</h1>
 <p class="page-intro">Connect with former members of the International Student Association.</p>
 
+<% if current_user.manager? %>
+  <p><%= link_to "Add Alumni", new_alumnus_path, class: "button" %></p>
+<% end %>
+
 <%= render "search" %>
 
 <% if @alumni.empty? %>

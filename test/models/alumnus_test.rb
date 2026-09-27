@@ -64,4 +64,60 @@ class AlumnusTest < ActiveSupport::TestCase
     assert_not manager.destroy
     assert User.exists?(manager.id)
   end
+
+  test "US04 AC2 clearing a persisted contact deletes only that contact" do
+    alumnus = alumni(:amir)
+    email = contact_methods(:amir_email)
+    phone = contact_methods(:amir_phone)
+    alumnus.assign_attributes(contact_methods_attributes: [
+      { id: email.id, contact_type: "email", contact_value: " " }
+    ])
+
+    assert_difference "ContactMethod.count", -1 do
+      assert alumnus.save, alumnus.errors.full_messages.join(", ")
+    end
+    assert_not ContactMethod.exists?(email.id)
+    assert_equal "979-555-0100", phone.reload.contact_value
+  end
+
+  test "US04 AC3 invalid nested update rolls back contact clearing and audit changes" do
+    alumnus = alumni(:amir)
+    original = alumnus.attributes
+    email = contact_methods(:amir_email)
+    alumnus.assign_attributes(
+      updated_by_user: users(:isa_member),
+      contact_methods_attributes: [
+        { id: email.id, contact_value: "" },
+        { contact_type: "email", contact_value: "invalid-email" }
+      ]
+    )
+
+    assert_no_difference "ContactMethod.count" do
+      assert_not alumnus.save
+    end
+    assert_equal "amir@example.com", email.reload.contact_value
+    assert_equal original, alumnus.reload.attributes
+  end
+
+  test "US04 AC4 pending duplicate terms fail before persistence" do
+    term = { isa_position_id: isa_positions(:president).id, start_year: 2025 }
+    alumnus = build_alumnus(alumni_positions_attributes: [ term, term ])
+
+    assert_no_difference [ "Alumnus.count", "AlumniPosition.count" ] do
+      assert_not alumnus.save
+    end
+    assert alumnus.errors[:alumni_positions].any?
+  end
+
+  test "US04 AC4 destroying a pending duplicate leaves the surviving term valid" do
+    term = { isa_position_id: isa_positions(:president).id, start_year: 2025 }
+    alumnus = build_alumnus(alumni_positions_attributes: [ term, term ])
+    alumnus.alumni_positions.last.mark_for_destruction
+
+    assert_difference "AlumniPosition.count", 1 do
+      assert alumnus.save, alumnus.errors.full_messages.join(", ")
+    end
+    assert_equal [ [ isa_positions(:president).id, 2025 ] ],
+      alumnus.reload.alumni_positions.pluck(:isa_position_id, :start_year)
+  end
 end

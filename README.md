@@ -12,6 +12,8 @@ Directory records use `Alumnus` (`alumni`), contacts use `ContactMethod`, and ye
 
 All three roles can search the directory by a full or partial name, regardless of case. Search matches the displayed first-name/last-name combination, preserves directory ordering, and treats `%` and `_` as literal characters. Clear restores the complete directory; unmatched queries display "No alumni found".
 
+Managers can use **Add Alumni** to create directory records. First and last name are required; graduation year, contacts, and ISA history are optional. Each entered position requires a position and start year, with an optional end year. **Add position** and **Remove position** support repeated terms. Invalid submissions retain all entered values and save no partial record. Creator/updater IDs are assigned by the server; form submissions cannot assign an account owner or change audit IDs.
+
 ## Local setup
 
 Run Ruby, Bundler, Rails, and test commands inside the project's Docker environment. The course image is `paulinewade/csce431`; the repository also includes a Ruby 3.3 Dockerfile and PostgreSQL Compose configuration. The application requires PostgreSQL and the native `libvips` library.

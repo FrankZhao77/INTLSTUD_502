@@ -1,0 +1,85 @@
+require "application_system_test_case"
+
+class AlumniCreationTest < ApplicationSystemTestCase
+  setup do
+    mock_google_auth(users(:manager))
+    visit login_path
+    click_button "Sign in with Google"
+    click_link "Add Alumni"
+  end
+
+  test "manager corrects invalid contact details without losing position history" do
+    fill_in "First name", with: "Nadia"
+    fill_in "Last name", with: "Rahman"
+    fill_in "Graduation year", with: "2025"
+    fill_in "Email", with: "not-an-email"
+    fill_in "Phone", with: "979-555-0199"
+    within all(".position-row").first do
+      select "President", from: "Position"
+      fill_in "Start year", with: "2023"
+      fill_in "End year", with: "2024"
+    end
+
+    click_button "Add position"
+    within all(".position-row").last do
+      select "Treasurer", from: "Position"
+      fill_in "Start year", with: "2024"
+    end
+    click_button "Add position"
+    within all(".position-row").last do
+      select "President", from: "Position"
+      fill_in "Start year", with: "2020"
+      click_button "Remove position"
+    end
+    click_button "Save"
+
+    assert_selector "[role='alert']", text: "Please correct the following errors"
+    assert_field "First name", with: "Nadia"
+    assert_field "Last name", with: "Rahman"
+    assert_field "Graduation year", with: "2025"
+    assert_field "Email", with: "not-an-email"
+    assert_field "Phone", with: "979-555-0199"
+    assert_selector ".position-row", count: 2
+    within all(".position-row").first do
+      assert_selector :select, "Position", selected: "President"
+      assert_field "Start year", with: "2023"
+      assert_field "End year", with: "2024"
+    end
+    within all(".position-row").last do
+      assert_selector :select, "Position", selected: "Treasurer"
+      assert_field "Start year", with: "2024"
+      assert_field "End year", with: ""
+    end
+    assert_nil Alumnus.find_by(first_name: "Nadia", last_name: "Rahman")
+
+    fill_in "Email", with: "nadia@example.com"
+    click_button "Save"
+    assert_current_path alumni_path
+    assert_text "Alumni record created"
+    click_link "Nadia Rahman"
+    assert_selector "h1", text: "Nadia Rahman"
+    assert_text "2025"
+    assert_text "nadia@example.com"
+    assert_text "979-555-0199"
+    within ".positions-table" do
+      assert_selector "tbody tr", count: 2
+      assert_selector "tr", text: "President 2023 2024"
+      assert_selector "tr", text: "Treasurer 2024 Not provided"
+    end
+  end
+
+  test "manager can create an alumnus with only a name" do
+    fill_in "First name", with: "Leila"
+    fill_in "Last name", with: "Hassan"
+    click_button "Save"
+
+    assert_current_path alumni_path
+    click_link "Leila Hassan"
+    assert_selector "h1", text: "Leila Hassan"
+    alumnus = Alumnus.find_by!(first_name: "Leila", last_name: "Hassan")
+    assert_nil alumnus.graduation_year
+    assert_empty alumnus.contact_methods
+    assert_empty alumnus.alumni_positions
+    assert_text "Not provided"
+  end
+end
