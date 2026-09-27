@@ -31,6 +31,12 @@ class Alumnus < ApplicationRecord
     "#{first_name} #{last_name}"
   end
 
+  def editable_by?(user)
+    return false unless user
+
+    user.manager? || (user.alumni_student? && user_id.present? && user_id == user.id)
+  end
+
   private
 
   def remove_cleared_contacts

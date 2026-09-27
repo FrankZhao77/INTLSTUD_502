@@ -1,5 +1,6 @@
 class AlumniController < ApplicationController
   before_action :require_manager, only: [ :new, :create ]
+  before_action :find_editable_alumnus, only: [ :edit, :update ]
 
   def new
     @alumnus = Alumnus.new
@@ -16,6 +17,24 @@ class AlumniController < ApplicationController
     else
       prepare_form
       render :new, status: :unprocessable_entity
+    end
+  rescue ActiveRecord::RecordNotFound
+    render :not_found, status: :not_found
+  end
+
+  def edit
+    prepare_form
+  end
+
+  def update
+    @alumnus.assign_attributes(alumnus_params)
+    @alumnus.updated_by_user = current_user
+
+    if @alumnus.save
+      redirect_to alumnus_path(@alumnus), notice: "Alumni record updated", status: :see_other
+    else
+      prepare_form
+      render :edit, status: :unprocessable_entity
     end
   rescue ActiveRecord::RecordNotFound
     render :not_found, status: :not_found
@@ -41,10 +60,17 @@ class AlumniController < ApplicationController
     render :forbidden, status: :forbidden unless current_user.manager?
   end
 
+  def find_editable_alumnus
+    @alumnus = Alumnus.includes(:contact_methods, :alumni_positions).find(params[:id])
+    render :forbidden, status: :forbidden unless @alumnus.editable_by?(current_user)
+  rescue ActiveRecord::RecordNotFound
+    render :not_found, status: :not_found
+  end
+
   def prepare_form
     @isa_positions = IsaPosition.order(:title)
     %w[email phone].each do |type|
-      unless @alumnus.contact_methods.any? { |contact| contact.contact_type == type }
+      unless @alumnus.contact_methods.any? { |contact| contact.contact_type == type && !contact.marked_for_destruction? }
         @alumnus.contact_methods.build(contact_type: type)
       end
     end

@@ -120,4 +120,17 @@ class AlumnusTest < ActiveSupport::TestCase
     assert_equal [ [ isa_positions(:president).id, 2025 ] ],
       alumnus.reload.alumni_positions.pluck(:isa_position_id, :start_year)
   end
+
+  test "editing policy grants managers and linked alumni but never linked ISA members" do
+    record = alumni(:amir)
+    assert record.editable_by?(users(:manager))
+    assert record.editable_by?(users(:alumni_student))
+    assert_not alumni(:name_only).editable_by?(users(:alumni_student))
+    assert_not record.editable_by?(users(:isa_member))
+    assert_not record.editable_by?(nil)
+    record.user = users(:isa_member)
+    assert_not record.editable_by?(users(:isa_member))
+    record.user = nil
+    assert_not record.editable_by?(users(:alumni_student))
+  end
 end
