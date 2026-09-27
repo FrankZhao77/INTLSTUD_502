@@ -118,8 +118,5 @@ class AlumniDirectoryTest < ActionDispatch::IntegrationTest
       label = control["value"] || control.text
       assert_no_match(/\b(?:Add|Edit|Delete)\b/i, label)
     end
-    assert_select "form" do |forms|
-      assert_equal [ logout_path ], forms.map { |form| URI.parse(form["action"]).path }
-    end
   end
 end

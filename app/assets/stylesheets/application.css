@@ -21,7 +21,8 @@
 body { margin: 0; }
 a { color: #185b83; text-underline-offset: 0.18em; }
 a:hover { color: #103b57; }
-button { font: inherit; cursor: pointer; }
+button, input, select { font: inherit; }
+button, input[type="submit"] { cursor: pointer; }
 :focus-visible { outline: 3px solid #bf6500; outline-offset: 4px; }
 .page-width { width: min(100% - 2rem, 64rem); margin-inline: auto; }
 .site-header { background: #fff; border-bottom: 1px solid #d5dde5; }
@@ -34,7 +35,7 @@ main { padding-block: 2rem 4rem; }
 h1 { line-height: 1.2; margin-top: 0; font-size: clamp(1.75rem, 5vw, 2.25rem); }
 h2 { font-size: 1.25rem; margin-top: 0; }
 .page-intro { color: #506071; margin-bottom: 2rem; }
-.button, button[type="submit"] {
+.button, button[type="submit"], input[type="submit"] {
   display: inline-block;
   padding: 0.55rem 1rem;
   border: 1px solid #185b83;
@@ -61,6 +62,8 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .flash-alert { background: #fff0ee; border-color: #bb665d; }
 .visually-hidden, .skip-link:not(:focus) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip-link:focus { display: block; padding: 0.75rem; background: #fff; }
+.search-form { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; margin-bottom: 1.5rem; }
+input, select { padding: 0.5rem; border: 1px solid #8b99a6; border-radius: 0.25rem; }
 
 @media (max-width: 36rem) {
   .header-content, nav { gap: 0.8rem; }

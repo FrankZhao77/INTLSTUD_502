@@ -1,6 +1,8 @@
 class AlumniController < ApplicationController
   def index
     @alumni = Alumnus.alphabetical
+    @query = params[:q].to_s.strip
+    @alumni = @alumni.search_by_name(@query) if @query.present?
   end
 
   def show

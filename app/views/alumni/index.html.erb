@@ -3,8 +3,10 @@
 <h1>Alumni directory</h1>
 <p class="page-intro">Connect with former members of the International Student Association.</p>
 
+<%= render "search" %>
+
 <% if @alumni.empty? %>
-  <p class="empty-state">No alumni records are available yet.</p>
+  <p class="empty-state"><%= @query.present? ? "No alumni found" : "No alumni records are available yet." %></p>
 <% else %>
   <div class="table-scroll">
     <table class="directory-table">

@@ -12,6 +12,9 @@ class Alumnus < ApplicationRecord
   validates :graduation_year, numericality: { only_integer: true, in: 1900..2100 }, allow_nil: true
 
   scope :alphabetical, -> { order(:last_name, :first_name) }
+  scope :search_by_name, ->(query) {
+    where("(first_name || ' ' || last_name) ILIKE ?", "%#{sanitize_sql_like(query)}%")
+  }
 
   def full_name
     "#{first_name} #{last_name}"
