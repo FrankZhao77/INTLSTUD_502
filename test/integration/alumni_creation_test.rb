@@ -5,7 +5,7 @@ class AlumniCreationTest < ActionDispatch::IntegrationTest
     sign_in_as(users(:manager))
   end
 
-  test "US04 AC1 manager can open creation and save names without optional children" do
+  test "US-04 AC 0.4 manager can save names without optional children" do
     get new_alumnus_path
     assert_response :success
 
@@ -26,7 +26,7 @@ class AlumniCreationTest < ActionDispatch::IntegrationTest
     assert_equal users(:manager), record.updated_by_user
   end
 
-  test "US04 AC2 manager saves contacts graduation and multiple terms atomically" do
+  test "US-04 AC 0.2 manager saves contacts graduation and multiple terms atomically" do
     assert_difference "Alumnus.count", 1 do
       assert_difference [ "ContactMethod.count", "AlumniPosition.count" ], 2 do
         post alumni_path, params: { alumnus: names.merge(
@@ -43,14 +43,14 @@ class AlumniCreationTest < ActionDispatch::IntegrationTest
     assert_equal [ [ isa_positions(:president).id, 2022, 2023 ], [ isa_positions(:president).id, 2024, nil ] ], record.alumni_positions.order(:start_year).pluck(:isa_position_id, :start_year, :end_year)
   end
 
-  test "US04 AC3 blank names reject the complete submission" do
+  test "US-04 AC 0.5 blank names reject the complete submission" do
     assert_no_creation do
       post alumni_path, params: { alumnus: names.merge(first_name: " ", last_name: "", alumni_positions_attributes: [ term ]) }
     end
     assert_response :unprocessable_entity
   end
 
-  test "US04 AC3 invalid email retains entered fields and does not duplicate contact inputs" do
+  test "US-04 AC 0.6 0.7 invalid email retains entered fields without duplicate contact inputs" do
     assert_no_creation do
       post alumni_path, params: { alumnus: names.merge(
         graduation_year: "2025",
@@ -68,7 +68,7 @@ class AlumniCreationTest < ActionDispatch::IntegrationTest
     assert_select 'input[name*="[end_year]"][value="2023"]'
   end
 
-  test "US04 AC4 partial invalid and duplicate position terms reject all writes" do
+  test "partial invalid and duplicate position terms reject all writes" do
     [ [ { isa_position_id: isa_positions(:president).id } ],
       [ { start_year: "2022" } ],
       [ { end_year: "2023" } ],
@@ -85,7 +85,7 @@ class AlumniCreationTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "US04 AC5 both nonmanager roles are forbidden from opening or submitting creation" do
+  test "US-04 AC 0.8 both nonmanager roles are forbidden from opening or submitting creation" do
     [ :alumni_student, :isa_member ].each do |role|
       sign_in_as(users(role))
       get new_alumnus_path
@@ -100,7 +100,7 @@ class AlumniCreationTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "US04 AC6 owner audit and nested ownership injection cannot override manager ownership" do
+  test "owner audit and nested ownership injection cannot override manager ownership" do
     post alumni_path, params: { alumnus: names.merge(
       user_id: users(:isa_member).id,
       created_by_user_id: users(:isa_member).id,
@@ -118,7 +118,7 @@ class AlumniCreationTest < ActionDispatch::IntegrationTest
     assert_equal record.id, record.alumni_positions.sole.alumnus_id
   end
 
-  test "US04 AC6 foreign nested ids return not found without altering any record" do
+  test "foreign nested ids return not found without altering any record" do
     contact = contact_methods(:amir_email)
     position = alumni_positions(:amir_president)
     original_contact = contact.attributes
