@@ -82,4 +82,37 @@ class AlumniCreationTest < ApplicationSystemTestCase
     assert_empty alumnus.alumni_positions
     assert_text "Not provided"
   end
+
+  test "Enter in form fields does not save until the Save button is activated" do
+    assert_difference("Alumnus.count", 1) do
+      fill_in "First name", with: "Keyboard"
+      fill_in "Last name", with: "Draft"
+      find_field("Last name").send_keys(:enter)
+      fill_in "Last name", with: "Confirmed"
+      fill_in "Email", with: "draft@example.com"
+      find_field("Email").send_keys(:enter)
+      fill_in "Email", with: "confirmed@example.com"
+      click_button "Add position"
+      within all(".position-row").last do
+        select "Treasurer", from: "Position"
+        fill_in "Start year", with: "2023"
+        find_field("Start year").send_keys(:enter)
+        fill_in "Start year", with: "2024"
+      end
+      find('input[type="submit"][value="Save"]').send_keys(:enter)
+      assert_current_path alumni_path
+    end
+
+    record = Alumnus.find_by!(first_name: "Keyboard", last_name: "Confirmed")
+    assert_equal "confirmed@example.com", record.contact_methods.find_by!(contact_type: "email").contact_value
+    assert_equal [ 2024 ], record.alumni_positions.pluck(:start_year)
+    click_link "Keyboard Confirmed"
+    click_link "Edit"
+    fill_in "First name", with: "Unfinished"
+    find_field("First name").send_keys(:enter)
+    fill_in "First name", with: "Finished"
+    find('input[type="submit"][value="Save"]').send_keys(:enter)
+    assert_current_path alumnus_path(record)
+    assert_equal "Finished", record.reload.first_name
+  end
 end
