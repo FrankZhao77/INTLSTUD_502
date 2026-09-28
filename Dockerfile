@@ -10,7 +10,7 @@ RUN apt-get update -qq && \
 
 WORKDIR /rails
 
-COPY Gemfile Gemfile.lock ./
+COPY Gemfile Gemfile.lock .ruby-version ./
 
 RUN bundle install
 
