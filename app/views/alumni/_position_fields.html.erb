@@ -1,0 +1,20 @@
+<fieldset class="position-row" data-position-fields-target="row" data-persisted="<%= position.object.persisted? %>" data-action="input->position-fields#updateRequirements change->position-fields#updateRequirements" aria-describedby="position-help" <%= "hidden" if position.object.marked_for_destruction? %>>
+  <legend>Position history entry</legend>
+  <%= position.hidden_field :id if position.object.persisted? %>
+  <%= position.hidden_field :_destroy, data: { position_destroy: true } %>
+  <div class="form-grid">
+    <div class="form-field">
+      <%= position.label :isa_position_id, "Position" %>
+      <%= position.collection_select :isa_position_id, @isa_positions, :id, :title, { include_blank: "Select a position" }, { data: { position_value: true, position_required: true } } %>
+    </div>
+    <div class="form-field">
+      <%= position.label :start_year, "Start year" %>
+      <%= position.number_field :start_year, step: 1, data: { position_value: true, position_required: true } %>
+    </div>
+    <div class="form-field">
+      <%= position.label :end_year, "End year" %>
+      <%= position.number_field :end_year, step: 1, data: { position_value: true } %>
+    </div>
+  </div>
+  <button type="button" class="button button-secondary" data-action="position-fields#remove">Remove position</button>
+</fieldset>

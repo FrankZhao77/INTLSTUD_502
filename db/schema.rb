@@ -10,13 +10,15 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_24_000005) do
+ActiveRecord::Schema[8.1].define(version: 2026_09_28_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
   create_table "alumni", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "created_by_user_id", null: false
+    t.datetime "deleted_at"
+    t.bigint "deleted_by_user_id"
     t.string "first_name", null: false
     t.integer "graduation_year"
     t.string "last_name", null: false
@@ -24,6 +26,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_24_000005) do
     t.bigint "updated_by_user_id", null: false
     t.bigint "user_id"
     t.index ["created_by_user_id"], name: "index_alumni_on_created_by_user_id"
+    t.index ["deleted_at"], name: "index_alumni_on_deleted_at"
+    t.index ["deleted_by_user_id"], name: "index_alumni_on_deleted_by_user_id"
     t.index ["last_name", "first_name"], name: "index_alumni_on_last_name_and_first_name"
     t.index ["updated_by_user_id"], name: "index_alumni_on_updated_by_user_id"
     t.index ["user_id"], name: "index_alumni_on_user_id", unique: true
@@ -52,7 +56,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_24_000005) do
     t.datetime "updated_at", null: false
     t.index ["alumnus_id", "contact_type"], name: "index_contact_methods_one_primary_per_type", unique: true, where: "is_primary"
     t.index ["alumnus_id"], name: "index_contact_methods_on_alumnus_id"
-    t.check_constraint "contact_type::text = ANY (ARRAY['email'::character varying, 'phone'::character varying, 'linkedin'::character varying, 'other'::character varying]::text[])", name: "contact_methods_contact_type_check"
+    t.check_constraint "contact_type::text = ANY (ARRAY['email'::character varying::text, 'phone'::character varying::text, 'linkedin'::character varying::text, 'other'::character varying::text])", name: "contact_methods_contact_type_check"
   end
 
   create_table "isa_positions", force: :cascade do |t|
@@ -65,18 +69,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_24_000005) do
 
   create_table "users", force: :cascade do |t|
     t.boolean "active", default: true, null: false
+    t.string "avatar_url"
     t.datetime "created_at", null: false
     t.string "email", null: false
     t.string "first_name", null: false
+    t.string "google_uid"
     t.string "last_name", null: false
-    t.string "password_digest", null: false
+    t.string "password_digest"
     t.string "role", default: "isa_member", null: false
     t.datetime "updated_at", null: false
     t.index ["email"], name: "index_users_on_email", unique: true
-    t.check_constraint "role::text = ANY (ARRAY['manager'::character varying, 'alumni_student'::character varying, 'isa_member'::character varying]::text[])", name: "users_role_check"
+    t.index ["google_uid"], name: "index_users_on_google_uid", unique: true
+    t.check_constraint "role::text = ANY (ARRAY['manager'::character varying::text, 'alumni_student'::character varying::text, 'isa_member'::character varying::text])", name: "users_role_check"
   end
 
   add_foreign_key "alumni", "users", column: "created_by_user_id", on_delete: :restrict
+  add_foreign_key "alumni", "users", column: "deleted_by_user_id"
   add_foreign_key "alumni", "users", column: "updated_by_user_id", on_delete: :restrict
   add_foreign_key "alumni", "users", on_delete: :nullify
   add_foreign_key "alumni_positions", "alumni", on_delete: :cascade
