@@ -1,0 +1,74 @@
+<%= form_with model: @alumnus, class: "alumni-form", html: { novalidate: true } do |form| %>
+  <% if @alumnus.errors.any? %>
+    <div class="flash flash-alert" role="alert" aria-labelledby="form-errors-heading">
+      <h2 id="form-errors-heading">Please correct the following errors</h2>
+      <ul>
+        <% @alumnus.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <fieldset class="detail-card">
+    <legend>Alumni details</legend>
+    <p>First name and last name are required. All other details are optional.</p>
+    <div class="form-grid">
+      <div class="form-field">
+        <%= form.label :first_name, "First name" %>
+        <%= form.text_field :first_name, required: true, autocomplete: "given-name" %>
+      </div>
+      <div class="form-field">
+        <%= form.label :last_name, "Last name" %>
+        <%= form.text_field :last_name, required: true, autocomplete: "family-name" %>
+      </div>
+      <div class="form-field">
+        <%= form.label :graduation_year, "Graduation year" %>
+        <%= form.number_field :graduation_year, step: 1 %>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset class="detail-card">
+    <legend>Contact information</legend>
+    <div class="form-grid">
+      <%= form.fields_for :contact_methods, include_id: false do |contact| %>
+        <div class="form-field" <%= "hidden" if contact.object.marked_for_destruction? %>>
+          <%= contact.hidden_field :id if contact.object.persisted? %>
+          <%= contact.hidden_field :contact_type %>
+          <%= contact.hidden_field :_destroy %>
+          <% label = { "email" => "Email", "phone" => "Phone", "linkedin" => "LinkedIn", "other" => "Other contact information" }.fetch(contact.object.contact_type, "Contact information") %>
+          <%= contact.label :contact_value, label %>
+          <% if contact.object.contact_type == "email" %>
+            <%= contact.email_field :contact_value, autocomplete: "email" %>
+          <% elsif contact.object.contact_type == "phone" %>
+            <%= contact.telephone_field :contact_value, autocomplete: "tel" %>
+          <% else %>
+            <%= contact.text_field :contact_value %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </fieldset>
+
+  <fieldset class="detail-card" data-controller="position-fields">
+    <legend>ISA position history</legend>
+    <p id="position-help">Optional. For each position entered, select a position and provide a start year. Leave the end year blank for an ongoing position.</p>
+    <div data-position-fields-target="rows">
+      <%= form.fields_for :alumni_positions, include_id: false do |position| %>
+        <%= render "position_fields", position: position %>
+      <% end %>
+    </div>
+    <template data-position-fields-target="template">
+      <%= form.fields_for :alumni_positions, AlumniPosition.new, child_index: "NEW_RECORD", include_id: false do |position| %>
+        <%= render "position_fields", position: position %>
+      <% end %>
+    </template>
+    <button type="button" class="button button-secondary" data-action="position-fields#add" data-position-fields-target="addButton">Add position</button>
+  </fieldset>
+
+  <div class="form-actions">
+    <%= form.submit "Save" %>
+    <%= link_to "Cancel", alumni_path %>
+  </div>
+<% end %>
