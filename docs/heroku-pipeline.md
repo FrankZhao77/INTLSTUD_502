@@ -4,7 +4,8 @@
 
 - Pipeline: https://dashboard.heroku.com/pipelines/52e7deeb-2aea-451a-804a-218a215c4ab1
 - Staging: https://isa-alumni-staging-frank-afc5f196de95.herokuapp.com/
-- Staging source: `test`; CI runs on pushes to this branch.
+- Staging source: `test`; pushes run CI and deploy automatically after GitHub
+  checks pass.
 - Staging resources: one Basic web dyno and one Essential-0 Postgres database,
   approximately $12/month before credits and taxes.
 - Manual review apps are enabled, with automatic creation disabled. No review
