@@ -2,11 +2,18 @@
 
 <p><%= link_to "Back to directory", alumni_path %></p>
 <h1><%= @alumnus.full_name %></h1>
-<% if @alumnus.editable_by?(current_user) %>
-  <p><%= link_to "Edit", edit_alumnus_path(@alumnus), class: "button" %></p>
-<% end %>
-<% if current_user.manager? %>
-  <%= button_to "Delete", alumnus_path(@alumnus), method: :delete, form: { data: { turbo_confirm: "Are you sure?" } } %>
+<% if @alumnus.removed? && current_user.manager? %>
+  <div class="detail-card">
+    <p>Removed on <time datetime="<%= @alumnus.deleted_at.iso8601 %>"><%= l(@alumnus.deleted_at, format: :long) %></time> by <%= display_optional([@alumnus.deleted_by_user&.first_name, @alumnus.deleted_by_user&.last_name].compact.join(" ")) %>.</p>
+    <%= button_to "Restore", restore_alumnus_path(@alumnus), method: :patch %>
+  </div>
+<% else %>
+  <% if @alumnus.editable_by?(current_user) %>
+    <p><%= link_to "Edit", edit_alumnus_path(@alumnus), class: "button" %></p>
+  <% end %>
+  <% if current_user.manager? %>
+    <%= button_to "Delete", alumnus_path(@alumnus), method: :delete, form: { data: { turbo_confirm: "Are you sure?" } } %>
+  <% end %>
 <% end %>
 
 <section class="detail-card" aria-labelledby="contact-heading">

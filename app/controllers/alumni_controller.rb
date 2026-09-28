@@ -1,5 +1,5 @@
 class AlumniController < ApplicationController
-  before_action :require_manager, only: [ :new, :create, :destroy ]
+  before_action :require_manager, only: [ :new, :create, :destroy, :deleted, :restore ]
   before_action :find_editable_alumnus, only: [ :edit, :update ]
 
   def new
@@ -41,20 +41,33 @@ class AlumniController < ApplicationController
   end
 
   def destroy
-    Alumnus.find(params[:id]).destroy!
-    redirect_to alumni_path, notice: "Alumni record deleted", status: :see_other
+    Alumnus.active.find(params[:id]).remove!(by: current_user)
+    redirect_to alumni_path, notice: "Alumni record removed. You can restore it from Recently deleted.", status: :see_other
+  rescue ActiveRecord::RecordNotFound
+    render :not_found, status: :not_found
+  end
+
+  def deleted
+    @alumni = Alumnus.removed.order(deleted_at: :desc, id: :desc).includes(:deleted_by_user)
+  end
+
+  def restore
+    @alumnus = Alumnus.removed.find(params[:id])
+    @alumnus.restore!(by: current_user)
+    redirect_to alumnus_path(@alumnus), notice: "Alumni record restored.", status: :see_other
   rescue ActiveRecord::RecordNotFound
     render :not_found, status: :not_found
   end
 
   def index
-    @alumni = Alumnus.alphabetical
+    @alumni = Alumnus.active.alphabetical
     @query = params[:q].to_s.strip
     @alumni = @alumni.search_by_name(@query) if @query.present?
   end
 
   def show
-    @alumnus = Alumnus.includes(:contact_methods, alumni_positions: :isa_position).find(params[:id])
+    scope = current_user.manager? ? Alumnus.all : Alumnus.active
+    @alumnus = scope.includes(:contact_methods, :deleted_by_user, alumni_positions: :isa_position).find(params[:id])
     @contacts_by_type = @alumnus.contact_methods.group_by(&:contact_type)
     @position_history = @alumnus.alumni_positions.sort_by { |position| [ position.start_year, position.id ] }
   rescue ActiveRecord::RecordNotFound
@@ -68,7 +81,7 @@ class AlumniController < ApplicationController
   end
 
   def find_editable_alumnus
-    @alumnus = Alumnus.includes(:contact_methods, :alumni_positions).find(params[:id])
+    @alumnus = Alumnus.active.includes(:contact_methods, :alumni_positions).find(params[:id])
     render :forbidden, status: :forbidden unless @alumnus.editable_by?(current_user)
   rescue ActiveRecord::RecordNotFound
     render :not_found, status: :not_found

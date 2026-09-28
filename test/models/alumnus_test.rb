@@ -47,11 +47,72 @@ class AlumnusTest < ActiveSupport::TestCase
     assert_equal [ alumni(:amir), alumni(:name_only) ], Alumnus.alphabetical.to_a
   end
 
-  test "deleting an alumnus removes its contacts and positions" do
+  test "physically destroying an alumnus removes its contacts and positions" do
     alumnus = alumni(:amir)
     assert_difference [ "ContactMethod.count", "AlumniPosition.count" ], -2 do
       alumnus.destroy
     end
+  end
+
+  test "US-07 AC 0.5 search and active scopes exclude removed records until restored" do
+    alumnus = alumni(:amir)
+    assert_includes Alumnus.active, alumnus
+    assert_not_includes Alumnus.removed, alumnus
+    assert_includes Alumnus.search_by_name("Amir"), alumnus
+
+    alumnus.remove!(by: users(:manager))
+
+    assert_not_includes Alumnus.active, alumnus
+    assert_includes Alumnus.removed, alumnus
+    assert_empty Alumnus.search_by_name("Amir")
+    assert_not_includes Alumnus.search_by_name(""), alumnus
+    assert_includes Alumnus.search_by_name(""), alumni(:name_only)
+
+    alumnus.restore!(by: users(:manager))
+
+    assert_includes Alumnus.active, alumnus
+    assert_not_includes Alumnus.removed, alumnus
+    assert_includes Alumnus.search_by_name("Amir"), alumnus
+  end
+
+  test "US-07 AC 0.9 removal and restoration preserve all information and record their actors" do
+    alumnus = alumni(:amir)
+    alumnus.update!(updated_by_user: users(:alumni_student))
+    restorer = users(:isa_member)
+    restorer.update!(role: "manager")
+    original = alumnus.attributes.except("deleted_at", "deleted_by_user_id", "updated_by_user_id", "updated_at")
+    contacts = alumnus.contact_methods.order(:id).map(&:attributes)
+    positions = alumnus.alumni_positions.order(:id).map(&:attributes)
+
+    freeze_time do
+      assert_no_difference [ "Alumnus.count", "ContactMethod.count", "AlumniPosition.count", "User.count", "IsaPosition.count" ] do
+        alumnus.remove!(by: users(:manager))
+      end
+
+      alumnus.reload
+      assert alumnus.removed?
+      assert_equal Time.current, alumnus.deleted_at
+      assert_equal users(:manager), alumnus.deleted_by_user
+      assert_equal users(:manager), alumnus.updated_by_user
+      assert_equal original, alumnus.attributes.except("deleted_at", "deleted_by_user_id", "updated_by_user_id", "updated_at")
+      assert_equal contacts, alumnus.contact_methods.order(:id).map(&:attributes)
+      assert_equal positions, alumnus.alumni_positions.order(:id).map(&:attributes)
+    end
+
+    assert_no_difference [ "Alumnus.count", "ContactMethod.count", "AlumniPosition.count", "User.count", "IsaPosition.count" ] do
+      alumnus.restore!(by: restorer)
+    end
+
+    alumnus.reload
+    assert_not alumnus.removed?
+    assert_nil alumnus.deleted_at
+    assert_nil alumnus.deleted_by_user_id
+    assert_nil alumnus.deleted_by_user
+    assert_equal restorer, alumnus.updated_by_user
+    assert_equal original, alumnus.attributes.except("deleted_at", "deleted_by_user_id", "updated_by_user_id", "updated_at")
+    assert_equal contacts, alumnus.contact_methods.order(:id).map(&:attributes)
+    assert_equal positions, alumnus.alumni_positions.order(:id).map(&:attributes)
+    assert_includes Alumnus.active, alumnus
   end
 
   test "deleting a linked user keeps the alumni record" do
@@ -132,5 +193,22 @@ class AlumnusTest < ActiveSupport::TestCase
     assert_not record.editable_by?(users(:isa_member))
     record.user = nil
     assert_not record.editable_by?(users(:alumni_student))
+  end
+
+  test "removed records remain editable by managers but not linked alumni or ISA members" do
+    record = alumni(:amir)
+    record.remove!(by: users(:manager))
+
+    assert record.editable_by?(users(:manager))
+    assert_not record.editable_by?(users(:alumni_student))
+    assert_not record.editable_by?(users(:isa_member))
+    assert_not record.editable_by?(nil)
+    record.user = users(:isa_member)
+    assert_not record.editable_by?(users(:isa_member))
+    record.user = nil
+    assert_not record.editable_by?(users(:alumni_student))
+
+    record.reload.restore!(by: users(:manager))
+    assert record.editable_by?(users(:alumni_student))
   end
 end

@@ -10,13 +10,15 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_27_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_09_28_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
   create_table "alumni", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "created_by_user_id", null: false
+    t.datetime "deleted_at"
+    t.bigint "deleted_by_user_id"
     t.string "first_name", null: false
     t.integer "graduation_year"
     t.string "last_name", null: false
@@ -24,6 +26,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_27_000001) do
     t.bigint "updated_by_user_id", null: false
     t.bigint "user_id"
     t.index ["created_by_user_id"], name: "index_alumni_on_created_by_user_id"
+    t.index ["deleted_at"], name: "index_alumni_on_deleted_at"
+    t.index ["deleted_by_user_id"], name: "index_alumni_on_deleted_by_user_id"
     t.index ["last_name", "first_name"], name: "index_alumni_on_last_name_and_first_name"
     t.index ["updated_by_user_id"], name: "index_alumni_on_updated_by_user_id"
     t.index ["user_id"], name: "index_alumni_on_user_id", unique: true
@@ -80,6 +84,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_27_000001) do
   end
 
   add_foreign_key "alumni", "users", column: "created_by_user_id", on_delete: :restrict
+  add_foreign_key "alumni", "users", column: "deleted_by_user_id"
   add_foreign_key "alumni", "users", column: "updated_by_user_id", on_delete: :restrict
   add_foreign_key "alumni", "users", on_delete: :nullify
   add_foreign_key "alumni_positions", "alumni", on_delete: :cascade

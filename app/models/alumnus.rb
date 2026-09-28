@@ -2,6 +2,7 @@ class Alumnus < ApplicationRecord
   belongs_to :user, optional: true
   belongs_to :created_by_user, class_name: "User"
   belongs_to :updated_by_user, class_name: "User"
+  belongs_to :deleted_by_user, class_name: "User", optional: true
 
   has_many :contact_methods, dependent: :destroy
   has_many :alumni_positions, dependent: :destroy
@@ -22,19 +23,33 @@ class Alumnus < ApplicationRecord
   validates :user_id, uniqueness: true, allow_nil: true
   validates :graduation_year, numericality: { only_integer: true, in: 1900..2100 }, allow_nil: true
 
+  scope :active, -> { where(deleted_at: nil) }
+  scope :removed, -> { where.not(deleted_at: nil) }
   scope :alphabetical, -> { order(:last_name, :first_name) }
   scope :search_by_name, ->(query) {
-    where("(first_name || ' ' || last_name) ILIKE ?", "%#{sanitize_sql_like(query)}%")
+    active.where("(first_name || ' ' || last_name) ILIKE ?", "%#{sanitize_sql_like(query)}%")
   }
 
   def full_name
     "#{first_name} #{last_name}"
   end
 
+  def removed?
+    deleted_at.present?
+  end
+
+  def remove!(by:)
+    update!(deleted_at: Time.current, deleted_by_user: by, updated_by_user: by)
+  end
+
+  def restore!(by:)
+    update!(deleted_at: nil, deleted_by_user: nil, updated_by_user: by)
+  end
+
   def editable_by?(user)
     return false unless user
 
-    user.manager? || (user.alumni_student? && user_id.present? && user_id == user.id)
+    user.manager? || (!removed? && user.alumni_student? && user_id.present? && user_id == user.id)
   end
 
   private

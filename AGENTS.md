@@ -36,8 +36,8 @@ What is actually true of the group repo has not been verified by Claude and may 
 5. Never merge, never force-push, never push directly to the base branch. Pull the base branch first so the merged schema is in the checkout.
 
 ## Merged schema (PR #7, 9/26 — verify against `db/schema.rb`, do not regenerate)
-- `User`: `has_secure_password` with `password_digest` **NOT NULL**; string `role` (values `manager`, `alumni_student`, `isa_member`); `first_name` and `last_name` **required**; an `active` flag meaning access revocation (check it on sign-in). Verify predicates exist before assuming.
-- `Alumnus` (table `alumni`): `first_name`, `last_name`, graduation year (column name unverified), `user_id` (nullable, unique — links an alumni student's account), `created_by_user_id`, `updated_by_user_id`.
+- `User`: `has_secure_password`; the OAuth migration makes `password_digest` nullable while preserving existing digests. String `role` values are `manager`, `alumni_student`, `isa_member`; `first_name` and `last_name` are required. `active` revokes access on sign-in and subsequent authenticated requests.
+- `Alumnus` (table `alumni`): `first_name`, `last_name`, `graduation_year`, `user_id` (nullable, unique account link), `created_by_user_id`, `updated_by_user_id`. US-07 adds indexed `deleted_at` and nullable `deleted_by_user_id` (FK to users). Use explicit `active`/`removed` scopes, never `default_scope`.
 - `contact_methods`: `contact_type` + `contact_value` per row (per omp's 9/27 review). A nested row with a type but blank value must be skipped/removed — `reject_if: :all_blank` is not enough. **Do not add `email`/`phone`/`name` columns to `alumni`.**
 - `alumni_positions` (join, with required `start_year` and optional `end_year`) / `isa_positions` (Nico). A bare multi-select of position ids cannot create valid join rows; forms need per-row position + start year. Do not restructure them.
 
@@ -45,7 +45,7 @@ What is actually true of the group repo has not been verified by Claude and may 
 - Roles: manager, alumni student, ISA member. Code/Jira/scope say `manager`; the customer says "officer" for the same role.
 - Permissions: manager = browse/search/view + add/edit any/delete + manage roles; alumni student = browse/search/view + edit own linked record; ISA member = browse/search/view only, never sees Add/Edit/Delete.
 - Displayed "name" = `first_name` + `last_name`. Blank optional fields display as "Not provided".
-- US-07 (delete) and US-08 (roles) are "pending customer confirmation".
+- US-07 (delete) is restorable (soft delete + manager restore) per UAT v3; no longer pending. US-08 (roles) is still pending customer confirmation. Removed profiles are not visible/editable by alumni students or ISA members. Managers can view and restore them, but must restore before editing.
 
 ## Sign-in decision (9/27/2026)
 Google OAuth (instructor approval obtained 9/27) built **on the existing `User` model** — not a new Devise model. **Pre-registration only**: managers create user rows; there is no self-signup, no role request, no approval queue (omp's 9/27 "account approval plan" was reviewed and NOT adopted — it conflicts with backlog B3 and pending US-08). US-01's UAT v2 criteria 0.2/0.3 mention passwords and are being reworded in a UAT v3; see `HANDOFF_FOUNDATION.md`. Roles are assigned by pre-registration: a Google account signs in only if its email matches an existing `User` row.
