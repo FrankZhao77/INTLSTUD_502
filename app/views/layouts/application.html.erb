@@ -34,6 +34,12 @@
         <% if logged_in? %>
           <nav aria-label="Main navigation">
             <%= link_to "Directory", alumni_path %>
+            <% if current_user.alumni_student? %>
+              <% profile = current_user.alumnus %>
+              <% if profile && !profile.removed? %>
+                <%= link_to "My profile", alumnus_path(profile) %>
+              <% end %>
+            <% end %>
             <span class="user-role"><%= user_role_label(current_user) %></span>
             <%= button_to "Sign Out", logout_path, method: :delete, class: "button button-secondary" %>
           </nav>

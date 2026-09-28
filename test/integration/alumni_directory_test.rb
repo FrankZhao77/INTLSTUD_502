@@ -111,6 +111,40 @@ class AlumniDirectoryTest < ActionDispatch::IntegrationTest
     assert_select ".directory-table", count: 0
   end
 
+  test "My profile navigation follows removal restoration and account unlinking" do
+    profile = alumni(:amir)
+    sign_in_as(users(:alumni_student))
+    get alumni_path
+    link = css_select("nav a").find { |element| element.text == "My profile" }
+    assert_not_nil link
+    get link["href"]
+    assert_response :success
+    assert_select "h1", text: profile.full_name
+    assert_select "a[href=?]", edit_alumnus_path(profile), text: "Edit"
+
+    profile.remove!(by: users(:manager))
+    get alumni_path
+    assert_select "nav a", text: "My profile", count: 0
+
+    profile.restore!(by: users(:manager))
+    get alumni_path
+    assert_select "nav a[href=?]", alumnus_path(profile), text: "My profile"
+
+    profile.update!(user: nil)
+    get alumni_path
+    assert_select "nav a", text: "My profile", count: 0
+  end
+
+  test "linked accounts in other roles do not receive alumni profile navigation" do
+    [ users(:manager), users(:isa_member) ].each do |user|
+      alumni(:amir).update!(user: user)
+      sign_in_as(user)
+      get alumni_path
+      assert_response :success
+      assert_select "nav a", text: "My profile", count: 0
+    end
+  end
+
   private
 
   def assert_no_record_mutation_controls
