@@ -48,8 +48,8 @@ CI before each merge. Do not push directly to the long-lived branches.
 - A manually created staging/production app also needs its own Postgres add-on,
   Ruby buildpack, and `SECRET_KEY_BASE`. Set `RAILS_SERVE_STATIC_FILES=true` and
   `WEB_CONCURRENCY=1`. Never commit secrets or copy the local `.env` to Heroku.
-- The integrated directory and Google sign-in are in `main`. Staging receives
-  them after the `test` sync merges, CI passes, and Heroku releases successfully.
+- The directory and Google sign-in are merged into `main`. A staging login page
+  alone does not verify OAuth configuration, account provisioning, or role access.
 
 ## Dashboard workflow
 
