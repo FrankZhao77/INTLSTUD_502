@@ -9,6 +9,7 @@ class AlumniEditingTest < ApplicationSystemTestCase
     mock_google_auth(users(:manager))
     visit login_path
     click_button "Sign in with Google"
+    assert_current_path alumni_path
     visit alumnus_path(record)
     click_link "Edit"
     assert_field "First name", with: original_first_name
