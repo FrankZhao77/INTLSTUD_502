@@ -11,11 +11,28 @@
 - Manual review apps are enabled, with automatic creation disabled. No review
   app or production resources have been provisioned; these need separate cost
   approval.
-- Deployment changes are tracked in pull request #13. `main` is unchanged.
+- Deployment PR #13 and Sprint 1 application PRs #8–#12 are merged into `main`.
 
 Deploy this application using the Heroku Ruby buildpack on heroku-24. The
 application uses import maps, so it does not need the guide's Node buildpack,
 package.json, or Yarn installation.
+
+## Branch flow
+
+The intended flow is `feature -> dev -> test -> main`: `dev` is integration,
+`test` is system testing and automatically deploys to Heroku staging after CI
+passes, and `main` is the customer-accepted production baseline. Production
+resources and promotion still require the separate setup described below.
+
+Sprint 1 features went directly into `main`. On 2026-09-28, catch-up PRs
+[#15](https://github.com/FrankZhao77/INTLSTUD_502/pull/15) (`main` into `test`)
+and [#16](https://github.com/FrankZhao77/INTLSTUD_502/pull/16) (`main` into `dev`)
+were opened using history-preserving merge branches. Synchronization remains
+pending until those PRs merge; opening a PR does not deploy staging.
+
+From Sprint 2 onward, create feature branches from `dev` and target feature
+PRs at `dev`. Promote reviewed work by PR `dev -> test -> main`, with passing
+CI before each merge. Do not push directly to the long-lived branches.
 
 ## Configuration
 
@@ -31,8 +48,8 @@ package.json, or Yarn installation.
 - A manually created staging/production app also needs its own Postgres add-on,
   Ruby buildpack, and `SECRET_KEY_BASE`. Set `RAILS_SERVE_STATIC_FILES=true` and
   `WEB_CONCURRENCY=1`. Never commit secrets or copy the local `.env` to Heroku.
-- The homepage currently confirms the app is running. The directory and OAuth
-  features are not merged into the main branch used for this setup.
+- The integrated directory and Google sign-in are in `main`. Staging receives
+  them after the `test` sync merges, CI passes, and Heroku releases successfully.
 
 ## Dashboard workflow
 
@@ -59,9 +76,9 @@ the build to production. Database contents and config vars are not promoted.
 Review migrations before promotion; the release command applies migrations
 to the target app's database.
 
-OAuth will require per-app callback URLs and credentials when that feature
-is merged. Uploaded files will need persistent object storage before use on
-Heroku, and Action Cable requires a configured supported backend if enabled.
+OAuth requires per-app callback URLs and credentials before deployed sign-in
+can be verified. Uploaded files will need persistent object storage before
+use on Heroku, and Action Cable requires a configured supported backend if enabled.
 
 ## References
 
