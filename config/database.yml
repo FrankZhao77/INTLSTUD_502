@@ -90,6 +90,10 @@ test:
 # for a full overview on how database connection configuration can be specified.
 #
 production:
+<% if ENV["DATABASE_URL"].present? %>
+  <<: *default
+  url: <%= ENV["DATABASE_URL"].to_json %>
+<% else %>
   primary: &primary_production
     <<: *default
     database: isa_production
@@ -107,3 +111,4 @@ production:
     <<: *primary_production
     database: isa_production_cable
     migrations_paths: db/cable_migrate
+<% end %>

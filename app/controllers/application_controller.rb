@@ -4,4 +4,31 @@ class ApplicationController < ActionController::Base
 
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
+
+  before_action :prevent_authenticated_caching
+  before_action :require_login
+  helper_method :current_user, :logged_in?
+
+  private
+
+  def current_user
+    return @current_user if defined?(@current_user)
+
+    @current_user = User.find_by(id: session[:user_id], active: true) if session[:user_id]
+  end
+
+  def logged_in?
+    current_user.present?
+  end
+
+  def require_login
+    return if logged_in?
+
+    reset_session
+    redirect_to login_path, alert: "You need to sign in before continuing."
+  end
+
+  def prevent_authenticated_caching
+    response.headers["Cache-Control"] = "no-store"
+  end
 end

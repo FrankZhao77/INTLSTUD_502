@@ -1,9 +1,33 @@
-# This file should ensure the existence of records required to run the application in every environment (production,
-# development, test). The code here should be idempotent so that it can be executed at any point in every environment.
-# The data can then be loaded with the bin/rails db:seed command (or created alongside the database with db:setup).
-#
-# Example:
-#
-#   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
-#     MovieGenre.find_or_create_by!(name: genre_name)
-#   end
+raise "Demo seeds are only available in development and test" unless Rails.env.development? || Rails.env.test?
+
+accounts = {
+  manager: [ ENV.fetch("SEED_MANAGER_EMAIL", "manager@example.com"), "Maria", "Manager" ],
+  alumni_student: [ ENV.fetch("SEED_ALUMNI_EMAIL", "alum@example.com"), "Amir", "Alum" ],
+  isa_member: [ ENV.fetch("SEED_MEMBER_EMAIL", "member@example.com"), "Ines", "Member" ]
+}.each_with_object({}) do |(role, (email, first_name, last_name)), users|
+  users[role] = User.find_or_create_by!(email: email.strip.downcase) do |user|
+    user.first_name = first_name
+    user.last_name = last_name
+    user.role = role
+  end
+end
+
+manager = accounts.fetch(:manager)
+[
+  [ "Amir", "Alum", 2024, accounts.fetch(:alumni_student) ],
+  [ "Nadia", "Nameonly", nil, nil ],
+  [ "Sofia", "Rivera", 2022, nil ]
+].each do |first_name, last_name, year, user|
+  Alumnus.find_or_create_by!(first_name: first_name, last_name: last_name) do |alumnus|
+    alumnus.graduation_year = year
+    alumnus.user = user
+    alumnus.created_by_user = manager
+    alumnus.updated_by_user = manager
+  end
+end
+
+amir = Alumnus.find_by!(user: accounts.fetch(:alumni_student))
+amir.contact_methods.find_or_create_by!(contact_type: "email", contact_value: accounts.fetch(:alumni_student).email)
+amir.contact_methods.find_or_create_by!(contact_type: "phone", contact_value: "979-555-0100")
+position = IsaPosition.find_or_create_by!(title: "Treasurer")
+amir.alumni_positions.find_or_create_by!(isa_position: position, start_year: 2021, end_year: 2022)

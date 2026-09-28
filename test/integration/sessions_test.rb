@@ -1,0 +1,141 @@
+require "test_helper"
+
+class SessionsTest < ActionDispatch::IntegrationTest
+  test "US-01 AC 0.1 registered Google accounts enter the directory with their assigned roles" do
+    %i[manager alumni_student isa_member].each do |role|
+      user = users(role)
+      sign_in_as(user)
+      assert_redirected_to alumni_path
+      assert_equal user.id, session[:user_id]
+      follow_redirect!
+      assert_response :success
+      assert_equal role.to_s, user.reload.role
+      delete logout_path
+    end
+  end
+
+  test "US-01 AC 0.2 canceled or failed Google sign-in clears authentication and displays an error" do
+    sign_in_as(users(:manager))
+    OmniAuth.config.mock_auth[:google_oauth2] = :invalid_credentials
+    get "/auth/google_oauth2/callback"
+    assert_redirected_to %r{/auth/failure}
+    follow_redirect!
+    assert_redirected_to login_path
+    assert_nil session[:user_id]
+    follow_redirect!
+    assert_response :success
+    assert flash[:alert].present?
+    get alumni_path
+    assert_redirected_to login_path
+  end
+
+  test "US-01 AC 0.3 unregistered Google accounts are denied without creating users" do
+    sign_in_as(users(:manager))
+    OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(users(:manager),
+      uid: "unknown-google", info: { email: "unknown@example.com" })
+    assert_no_difference "User.count" do
+      get "/auth/google_oauth2/callback"
+    end
+    assert_redirected_to login_path
+    assert_nil session[:user_id]
+    assert flash[:alert].present?
+  end
+
+  test "US-01 AC 0.4 signed-out deep links require sign-in" do
+    get alumnus_path(alumni(:amir))
+    assert_redirected_to login_path
+    assert_nil session[:user_id]
+  end
+
+  test "US-01 AC 0.5 authenticated pages offer a working Sign Out button" do
+    sign_in_as(users(:manager))
+    [ alumni_path, alumnus_path(alumni(:amir)) ].each do |path|
+      get path
+      assert_select "form[action=?][method=post]", logout_path do
+        assert_select "input[name=_method][value=delete]"
+        assert_select "button", "Sign Out"
+      end
+    end
+    delete logout_path
+    assert_redirected_to login_path
+    assert_nil session[:user_id]
+    get alumni_path
+    assert_redirected_to login_path
+  end
+
+  test "US-01 AC 0.6 signed-out directory cannot be reused through HTTP or Turbo caches" do
+    sign_in_as(users(:manager))
+    [ alumni_path, alumnus_path(alumni(:amir)) ].each do |path|
+      get path
+      assert_includes response.headers["Cache-Control"], "no-store"
+      assert_select 'meta[name="turbo-cache-control"][content="no-cache"]'
+    end
+    delete logout_path
+    get alumni_path
+    assert_redirected_to login_path
+    assert_includes response.headers["Cache-Control"], "no-store"
+  end
+
+  test "deactivating an account revokes its existing session and rejects subsequent sign-in" do
+    user = users(:isa_member)
+    sign_in_as(user)
+    user.update!(active: false)
+    get alumni_path
+    assert_redirected_to login_path
+    assert_nil session[:user_id]
+    sign_in_as(user)
+    assert_redirected_to login_path
+    assert_nil session[:user_id]
+  end
+
+  test "deleting an account revokes its existing session" do
+    user = users(:isa_member)
+    sign_in_as(user)
+    user.destroy!
+    get alumni_path
+    assert_redirected_to login_path
+    assert_nil session[:user_id]
+  end
+
+  test "a changed Google identity clears any existing session without rebinding" do
+    user = users(:manager)
+    sign_in_as(user)
+    original_uid = user.reload.google_uid
+    OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(user, uid: "different-google")
+    get "/auth/google_oauth2/callback"
+    assert_redirected_to login_path
+    assert_nil session[:user_id]
+    assert_equal original_uid, user.reload.google_uid
+  end
+
+  test "unverified or missing Google email verification is denied" do
+    [ false, nil, "true" ].each do |verified|
+      sign_in_as(users(:manager))
+      OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(users(:manager),
+        extra: { raw_info: { verified_email: verified } })
+      get "/auth/google_oauth2/callback"
+      assert_redirected_to login_path
+      assert_nil session[:user_id]
+    end
+  end
+
+  test "Google email_verified metadata is accepted and outside return URLs are ignored" do
+    user = users(:alumni_student)
+    OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(user,
+      extra: { raw_info: { email_verified: true } })
+    get "/auth/google_oauth2/callback", params: { return_to: "https://outside.example/" }
+    assert_redirected_to alumni_path
+    assert_equal user.id, session[:user_id]
+  end
+
+  test "request parameters cannot substitute for the trusted OAuth identity" do
+    OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(users(:manager),
+      provider: "other_provider")
+    get "/auth/google_oauth2/callback", params: {
+      provider: "google_oauth2", uid: "forged", email: users(:manager).email, verified_email: true
+    }
+    assert_redirected_to login_path
+    assert_nil session[:user_id]
+    assert_nil users(:manager).reload.google_uid
+  end
+end
