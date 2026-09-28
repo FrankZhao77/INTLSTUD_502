@@ -1,0 +1,33 @@
+<% content_for :title, "Recently deleted | ISA Alumni Directory" %>
+
+<p><%= link_to "Back to directory", alumni_path %></p>
+<h1>Recently deleted</h1>
+<p class="page-intro">Removed alumni records are hidden from the directory. Restore a record to make it available again with its details and history intact.</p>
+
+<% if @alumni.empty? %>
+  <p class="empty-state">No recently deleted alumni records.</p>
+<% else %>
+  <div class="table-scroll">
+    <table class="directory-table">
+      <caption class="visually-hidden">Removed alumni records, most recently removed first</caption>
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Removed by</th>
+          <th scope="col">Removed on</th>
+          <th scope="col">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @alumni.each do |alumnus| %>
+          <tr>
+            <th scope="row"><%= link_to alumnus.full_name, alumnus_path(alumnus) %></th>
+            <td><%= display_optional([alumnus.deleted_by_user&.first_name, alumnus.deleted_by_user&.last_name].compact.join(" ")) %></td>
+            <td><time datetime="<%= alumnus.deleted_at.iso8601 %>"><%= l(alumnus.deleted_at, format: :long) %></time></td>
+            <td><%= button_to "Restore", restore_alumnus_path(alumnus), method: :patch, aria: { label: "Restore #{alumnus.full_name}" } %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

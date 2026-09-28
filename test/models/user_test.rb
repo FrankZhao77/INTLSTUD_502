@@ -12,13 +12,13 @@ class UserTest < ActiveSupport::TestCase
     assert user.active?
   end
 
-  test "requires names, email and password" do
+  test "requires names and email but permits passwordless registration" do
     user = User.new
     assert_not user.valid?
     assert_includes user.errors.attribute_names, :first_name
     assert_includes user.errors.attribute_names, :last_name
     assert_includes user.errors.attribute_names, :email
-    assert_includes user.errors.attribute_names, :password
+    assert_not_includes user.errors.attribute_names, :password
   end
 
   test "rejects an invalid email" do
@@ -51,5 +51,46 @@ class UserTest < ActiveSupport::TestCase
 
   test "links to its alumni record" do
     assert_equal alumni(:amir), users(:alumni_student).alumnus
+  end
+
+  test "Google binds a registered account without changing names role or password" do
+    user = users(:manager)
+    preserved = user.attributes.slice("first_name", "last_name", "role", "password_digest")
+    assert_equal user, User.from_google(email: "  MANAGER@EXAMPLE.COM ", uid: "registered-google")
+    assert_equal "registered-google", user.reload.google_uid
+    assert_equal preserved, user.attributes.slice(*preserved.keys)
+    assert user.authenticate("password")
+    assert_equal user, User.from_google(email: user.email, uid: "registered-google")
+  end
+
+  test "Google rejects unknown inactive blank and changed identities without registering anyone" do
+    user = users(:isa_member)
+    assert_no_difference "User.count" do
+      assert_nil User.from_google(email: "unknown@example.com", uid: "unknown")
+      assert_nil User.from_google(email: user.email, uid: " ")
+      assert_nil User.from_google(email: nil, uid: "unknown")
+    end
+    user.update!(active: false)
+    assert_nil User.from_google(email: user.email, uid: "inactive")
+    assert_nil user.reload.google_uid
+    user.update!(active: true, google_uid: "original")
+    assert_nil User.from_google(email: user.email, uid: "replacement")
+    assert_equal "original", user.reload.google_uid
+  end
+
+  test "a Google identity cannot bind to two registered accounts" do
+    users(:manager).update!(google_uid: "shared-google")
+    user = users(:isa_member)
+    assert_nil User.from_google(email: user.email, uid: "shared-google")
+    assert_nil user.reload.google_uid
+  end
+
+  test "a passwordless registered account can sign in with Google" do
+    user = build_user(password: nil)
+    user.save!
+    assert_nil user.password_digest
+    assert_equal user, User.from_google(email: user.email, uid: "passwordless-google")
+    assert_nil user.reload.password_digest
+    assert_not user.authenticate("password")
   end
 end

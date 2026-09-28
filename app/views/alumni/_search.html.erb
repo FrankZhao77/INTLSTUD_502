@@ -1,0 +1,6 @@
+<%= form_with url: alumni_path, method: :get, class: "search-form" do |form| %>
+  <%= form.label :q, "Search by name" %>
+  <%= form.search_field :q, value: @query %>
+  <%= form.submit "Search" %>
+  <%= link_to "Clear", alumni_path %>
+<% end %>
