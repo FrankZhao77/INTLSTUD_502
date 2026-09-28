@@ -4,7 +4,7 @@
 
 Remote: https://github.com/FrankZhao77/INTLSTUD_502.git. Base: `main`, the branch into which schema PR #7 merged; no `dev` branch was invented. Each stage branched from its predecessor, and every PR targets `main`. Earlier-stage evidence commits were merged forward without rebasing or force-pushing. No PR was merged or approved, and nothing was pushed directly to `main`.
 
-| Order | Branch | Open PR | Local model/integration verification | Chromium verification | Open requirements |
+| Order | Branch | Open PR | Stage-opening model/integration verification | Stage-opening Chromium verification | Open requirements |
 |---|---|---|---|---|---|
 | 0 | `feature/foundation-google-oauth-directory` | [#8](https://github.com/FrankZhao77/INTLSTUD_502/pull/8) | 54 tests / 290 assertions, pass | 1 test / 6 assertions, pass | Real Google client and deployment verification; US-02 0.7 supplied by #11 |
 | 1 | `feature/SCRUM-46-search-alumni` | [#9](https://github.com/FrankZhao77/INTLSTUD_502/pull/9) | 60 / 309, pass | 1 / 6, pass | Customer UAT |
@@ -45,12 +45,14 @@ docker exec -u postgres \
 
 ```text
 86 runs, 625 assertions, 0 failures, 0 errors, 0 skips
-5 runs, 59 assertions, 0 failures, 0 errors, 0 skips
+5 runs, 61 assertions, 0 failures, 0 errors, 0 skips
 54 files inspected, no offenses detected
 Brakeman: Errors 0; Security Warnings 0
 ```
 
 Earlier RuboCop stages inspected 47 / 48 / 50 / 52 files respectively, with no offenses after corrections; every stage's Brakeman scan reported zero warnings. Expected authentication-failure test logging and existing ActiveSupport deprecation/CRLF shebang warnings were observed; they did not fail verification.
+
+Final remote CI exposed a system-test navigation race: the edit test visited a record before its sign-in redirect completed. The edit and deletion scenarios now wait for the authenticated directory before navigating. This adds two synchronization assertions to the integrated browser suite; no production authorization behavior was changed and no timeout was increased.
 
 Live browser smoke used the actual application, sessions, authorization, forms, and PostgreSQL; only Google's external response was simulated in an ignored throwaway server. It exercised sign-in denial, logout/Back, directory/search, multi-position creation and retained invalid forms, edits and atomic removals, role changes, native deletion cancellation/acceptance, search/refresh after deletion, and a direct unauthorized DELETE. No simulated provider bypass was committed to the application.
 

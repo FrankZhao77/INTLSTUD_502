@@ -7,6 +7,7 @@ class AlumniDeletionTest < ApplicationSystemTestCase
     mock_google_auth(users(:manager))
     visit login_path
     click_button "Sign in with Google"
+    assert_current_path alumni_path
     visit alumnus_path(record)
 
     dismiss_confirm "Are you sure?" do
