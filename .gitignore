@@ -16,6 +16,9 @@
 !/log/.keep
 !/tmp/.keep
 
+# Ignore generated test coverage reports and resultsets.
+/coverage/
+
 # Ignore pidfiles, but keep the directory.
 /tmp/pids/*
 !/tmp/pids/

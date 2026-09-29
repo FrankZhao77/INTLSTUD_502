@@ -1,3 +1,8 @@
+require "simplecov"
+SimpleCov.start "rails" do
+  command_name "minitest-#{ENV.fetch("SIMPLECOV_COMMAND_NAME", "unit")}"
+end
+
 ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
