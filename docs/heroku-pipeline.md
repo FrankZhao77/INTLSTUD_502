@@ -1,3 +1,5 @@
+<!-- AI-assisted document — see README "AI and LLM Disclaimer". -->
+
 # Heroku pipeline
 
 ## Current deployment

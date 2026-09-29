@@ -1,3 +1,5 @@
+# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb.
+
 module ApplicationHelper
   def display_optional(value)
     value.presence || "Not provided"

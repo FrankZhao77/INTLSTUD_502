@@ -1,3 +1,5 @@
+# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb.
+
 require "simplecov"
 SimpleCov.start "rails" do
   command_name "minitest-#{ENV.fetch("SIMPLECOV_COMMAND_NAME", "unit")}"

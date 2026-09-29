@@ -1,3 +1,5 @@
+# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb.
+
 require "application_system_test_case"
 
 class AuthenticationTest < ApplicationSystemTestCase

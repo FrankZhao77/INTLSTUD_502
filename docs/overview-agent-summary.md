@@ -1,3 +1,5 @@
+<!-- AI-assisted document — see README "AI and LLM Disclaimer". -->
+
 # Sprint 1 implementation summary for overview review
 
 ## Outcome and scope decision

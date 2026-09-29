@@ -84,20 +84,36 @@ Rails 8.1 session decoding uses the positional-options JSON API. The Gemfile con
 
 ## AI and LLM Disclaimer
 
-AI and Learning Language Models were used to a limited extent in the creation of this application.
-The section below will detail exactly what procedures team members used in ensuring that the AI assisted code that was created and used was implemented safely, tested thoroughly, and checked over extensively. Additionally, all code throughout the repo that was created using AI tools will have a comment above any AI assisted code detailing what was created and the exact prompt used to create it.
+AI and Large Language Models were used in the creation of this application.
+The section below will detail exactly what procedures team members used in ensuring that the AI assisted code that was created and used was implemented safely, tested thoroughly, and checked over extensively. File-level comments identify AI-assisted code and point to the prompt summaries and response descriptions documented below.
 
 
-Safeguards to ensure AI was used safely
+### Safeguards to ensure AI was used safely
+
 Tools like AI can be used to speed up the process of writing code, but AI can also make mistakes. AI often lacks the full understanding and context of a project, especially one as complex as this. To make sure any code that wasn't entirely made by team members was functional and didn't affect the project negatively, the following steps were taken; 
 1. All changes, AI or not, are first written and tested on branches before being merged with main
-   Every time a team member writes code, they are required to first ensure they are working on a branch directory, and not the main directory of the project by running 'git status' in their terminal.
+   Every time a team member writes code, they are required to first ensure they are working on a feature branch, not the main branch, by running `git status` in their terminal.
    This means that when they push changes, they will not affect the main branch until they have verified and checked that the code is safe. When merging with main or making a pull request, the code will pass through the next requirement below.
-2. All pull requests must pass multiple tests before being allowed to be requested
-   The github repository used in this project has multiple tests and checks that run before any pull request can be fulfilled. These include CI checks such as "CI / scan_js," "CI / scan_ruby" and "CI / system-test." Only once these checks have passed can code move onto the next step.
+2. All pull requests must pass multiple tests before being merged
+   The GitHub repository used in this project has multiple tests and checks that run before any pull request can be merged. These include CI checks such as "CI / scan_js," "CI / scan_ruby" and "CI / system-test." Only once these checks have passed can code move onto the next step.
 3. Pull requests must have team member approval
    Each pull request, once passing through the checks described above needs approval from at least one additional team member before it can affect the main branch. This means that any AI assisted code not only is reviewed by the initial team member and passed through many checks, but is also reviewed by another team member to ensure the code is safe, quality, and implements what the pull request says it is implementing before it can affect the main branch.
 4. All AI assisted code has comments stating that it is AI assisted
-   In a large repo such as this one, it can be hard to tell what code is AI and what is hand coded by a team member. To ensure it is always clear, any AI assisted code will have a comment above it stating what code is AI generated and what the exact prompt used to create that code was.
+   In a large repo such as this one, it can be hard to tell what code is AI and what is hand coded by a team member. File-level attribution comments identify AI-assisted code and either summarize the prompt and response or point to the primary headers. The complete task specifications are kept in the project notebook appendix.
 
-These checks ensure that any AI generated code is safe, quality, and reliable.
+These checks reduce risk; passing them does not guarantee correctness or security.
+
+### Where AI was used and how it is documented
+
+AI coding tools (oh-my-pi coding agent, running gpt-6-astra) were used to
+generate portions of the application code and tests from written task
+specifications prepared by the team. Affected source files carry an
+"AI-assisted code" comment near the top. Three primary files —
+`app/controllers/alumni_controller.rb`, `app/models/alumnus.rb`, and
+`app/controllers/sessions_controller.rb` — summarize the prompts and
+describe the generated responses; the remaining annotated source files
+point back to those headers. The complete task specifications used as
+prompts are archived in the project notebook appendix.
+
+**Reference:** oh-my-pi coding agent, gpt-6-astra. Code generated from
+team-written specifications for INTLSTUD_502, September 27–29, 2026.

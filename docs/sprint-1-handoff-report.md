@@ -1,3 +1,5 @@
+<!-- AI-assisted document — see README "AI and LLM Disclaimer". -->
+
 # Sprint 1 implementation handoff
 
 ## Repository, branches, and review order
