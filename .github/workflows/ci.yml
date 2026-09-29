@@ -189,13 +189,13 @@ jobs:
           bundler-cache: true
 
       - name: Download unit coverage
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: coverage-unit
           path: tmp/coverage-results/unit
 
       - name: Download system coverage
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: coverage-system
           path: tmp/coverage-results/system
