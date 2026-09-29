@@ -1,3 +1,4 @@
+// AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb.
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {

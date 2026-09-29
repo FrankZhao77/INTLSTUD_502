@@ -1,3 +1,4 @@
+<%# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb. %>
 <%= form_with model: @alumnus, class: "alumni-form", html: { novalidate: true },
               data: { controller: "alumni-form", action: "keydown->alumni-form#preventImplicitSubmit" } do |form| %>
   <% if @alumnus.errors.any? %>

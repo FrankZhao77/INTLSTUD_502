@@ -1,3 +1,16 @@
+# AI-assisted code. Tool: oh-my-pi coding agent running gpt-6-astra, 2026-09-27 to 2026-09-28.
+# Prompt (summarized): implement the alumni directory actions for the Sprint 1 user
+#   stories — browse and view (US-02), case-insensitive name search with a
+#   "No alumni found" empty state (US-03), manager-only create and edit with
+#   validation and retained form values (US-04/US-05), alumni-student edit of
+#   their own linked record only (US-06), and restorable delete with manager
+#   restore (US-07) — enforcing permissions in the controller, per the team's
+#   written specifications and UAT acceptance criteria.
+# Response: the actions, authorization filters, strong parameters and
+#   rescue handling in this file, with the views and tests in the same commits.
+# Reviewed, tested and edited by the INTLSTUD_502 team. Full specifications are
+#   archived in the project notebook appendix; see README, "AI and LLM Disclaimer".
+
 class AlumniController < ApplicationController
   before_action :require_manager, only: [ :new, :create, :destroy, :deleted, :restore ]
   before_action :find_editable_alumnus, only: [ :edit, :update ]

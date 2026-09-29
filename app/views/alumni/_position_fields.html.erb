@@ -1,3 +1,4 @@
+<%# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb. %>
 <fieldset class="position-row" data-position-fields-target="row" data-persisted="<%= position.object.persisted? %>" data-action="input->position-fields#updateRequirements change->position-fields#updateRequirements" aria-describedby="position-help" <%= "hidden" if position.object.marked_for_destruction? %>>
   <legend>Position history entry</legend>
   <%= position.hidden_field :id if position.object.persisted? %>

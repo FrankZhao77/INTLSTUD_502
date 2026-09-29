@@ -1,3 +1,5 @@
+# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb.
+
 raise "Demo seeds are only available in development and test" unless Rails.env.development? || Rails.env.test?
 
 accounts = {

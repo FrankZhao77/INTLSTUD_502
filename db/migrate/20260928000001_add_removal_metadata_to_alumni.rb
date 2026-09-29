@@ -1,3 +1,5 @@
+# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb.
+
 class AddRemovalMetadataToAlumni < ActiveRecord::Migration[8.1]
   def change
     add_column :alumni, :deleted_at, :datetime

@@ -1,3 +1,5 @@
+# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb.
+
 Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
 
