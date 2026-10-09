@@ -1,4 +1,8 @@
 <%# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb. %>
 <h1>Sign in</h1>
-<p>You are signed out. Sign in with your registered Google account to view the alumni directory.</p>
+<% if Rails.configuration.x.public_manager_testing %>
+  <p>Sign in with any Google account to test the directory as a manager. Google account restrictions may still apply.</p>
+<% else %>
+  <p>You are signed out. Sign in with your registered Google account to view the alumni directory.</p>
+<% end %>
 <%= button_to "Sign in with Google", "/auth/google_oauth2", method: :post, form: { data: { turbo: false } } %>

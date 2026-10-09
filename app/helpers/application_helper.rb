@@ -6,6 +6,8 @@ module ApplicationHelper
   end
 
   def user_role_label(user)
+    return "Manager (public testing)" if Rails.configuration.x.public_manager_testing && user.manager?
+
     { "manager" => "Manager", "alumni_student" => "Alumni student", "isa_member" => "ISA member" }.fetch(user.role)
   end
 end
