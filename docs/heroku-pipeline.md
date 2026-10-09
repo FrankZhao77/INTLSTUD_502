@@ -6,13 +6,18 @@
 
 - Pipeline: https://dashboard.heroku.com/pipelines/52e7deeb-2aea-451a-804a-218a215c4ab1
 - Staging: https://isa-alumni-staging-frank-afc5f196de95.herokuapp.com/
-- Staging source: `test`; pushes run CI and deploy automatically after GitHub
-  checks pass.
-- Staging resources: one Basic web dyno and one Essential-0 Postgres database,
-  approximately $12/month before credits and taxes.
-- Manual review apps are enabled, with automatic creation disabled. No review
-  app or production resources have been provisioned; these need separate cost
-  approval.
+- Intended staging source: `test`, gated by passing CI. As inspected on 2026-10-09,
+  staging release v15 instead contains `5175b62`, matching current `main`, not
+  current `test`. Confirm the GitHub integration's actual source/auto-deploy
+  settings before relying on the intended branch flow.
+- Staging resources: one Basic web dyno and one Essential-0 Postgres database.
+- Production: https://isa-alumni-production-8eaccc654221.herokuapp.com/
+  (customer-owned). Its current release v7 contains code `7f53e23`.
+- The inspected pipeline contains the staging app only; production is not
+  attached to it. A staging-to-production pipeline promotion path is not
+  currently configured.
+- The two apps have distinct Postgres add-ons. Configuration and database
+  contents must remain separate; a code deployment does not copy either.
 - Deployment PR #13 and Sprint 1 application PRs #8–#12 are merged into `main`.
 
 Deploy this application using the Heroku Ruby buildpack on heroku-24. The
@@ -22,15 +27,17 @@ package.json, or Yarn installation.
 ## Branch flow
 
 The intended flow is `feature -> dev -> test -> main`: `dev` is integration,
-`test` is system testing and automatically deploys to Heroku staging after CI
-passes, and `main` is the customer-accepted production baseline. Production
-resources and promotion still require the separate setup described below.
+`test` is system testing with staging validation, and `main` is the
+customer-accepted production baseline. The current deployment wiring differs
+from that intended flow, as recorded above; merging a PR alone is not proof
+of deployment to either app.
 
 Sprint 1 features went directly into `main`. On 2026-09-28, catch-up PRs
 [#15](https://github.com/FrankZhao77/INTLSTUD_502/pull/15) (`main` into `test`)
 and [#16](https://github.com/FrankZhao77/INTLSTUD_502/pull/16) (`main` into `dev`)
-were opened using history-preserving merge branches. Synchronization remains
-pending until those PRs merge; opening a PR does not deploy staging.
+were opened using history-preserving merge branches and merged on 2026-09-28.
+Their current tips still differ from the newer `main`; synchronization at that
+time did not make them permanently identical.
 
 From Sprint 2 onward, create feature branches from `dev` and target feature
 PRs at `dev`. Promote reviewed work by PR `dev -> test -> main`, with passing
@@ -81,6 +88,65 @@ to the target app's database.
 OAuth requires per-app callback URLs and credentials before deployed sign-in
 can be verified. Uploaded files will need persistent object storage before
 use on Heroku, and Action Cable requires a configured supported backend if enabled.
+
+## Public manager testing
+
+This feature is default-off and must only be enabled after code review, a
+successful staging deployment/migration, and confirmation that **all staging
+alumni/contact data is safe for public access and modification**. The migration
+adds `users.public_test_account` with a false default; it does not promote or
+register existing production users.
+
+1. Verify the target is `isa-alumni-staging-frank`, not the customer app. Confirm
+   its Postgres attachment is distinct from production. Never restore a staging
+   database backup into production.
+2. Keep the production configuration restricted: `PUBLIC_MANAGER_TESTING=false`
+   (or unset) and `APP_DEPLOYMENT=production`. Do not copy configuration between
+   apps. Review apps default to disabled in `app.json`.
+3. Deploy reviewed code and run its release migration with public testing still
+   disabled. Check deployment/release success before changing access.
+4. Only on the isolated staging app, activate:
+
+   ```sh
+   heroku config:set PUBLIC_MANAGER_TESTING=true APP_DEPLOYMENT=staging --app isa-alumni-staging-frank
+   ```
+
+5. Verify the public-test warning, a real previously unregistered Google account's
+   manager access, and the continued rejection of unverified/disabled identities.
+   Google Cloud restrictions may require separate authorized configuration;
+   this flag does not bypass them. Do not alter production's Google policy.
+6. Disable public access when testing ends:
+
+   ```sh
+   heroku config:set PUBLIC_MANAGER_TESTING=false --app isa-alumni-staging-frank
+   ```
+
+   Public-only accounts then lose access, including existing sessions on their
+   next request. Existing registered users regain their stored role permissions.
+
+Only the exact string `true` opts in. If it is paired with a missing or
+non-`staging` deployment marker, initialization raises and the app does not
+start. Both Heroku apps run `RAILS_ENV=production`; that value is deliberately
+not used to distinguish them. Administrators who can change both configuration
+values remain a trust boundary.
+
+Heroku pipeline promotion copies the application slug, not source-app config vars
+or database contents. Thus carrying this code into production does not enable
+the feature. Current production is not in the staging pipeline; any future
+pipeline attachment/promotion still requires the normal review and deployment
+approval.
+
+**Rollback:** disable the flag first. Before reverting to code that predates
+the public-account check, deactivate all public-only accounts on staging through
+the authorized Rails console:
+
+```ruby
+User.where(public_test_account: true).update_all(active: false, updated_at: Time.current)
+```
+
+Do this before removing the marker column or rolling back application code:
+older code would otherwise treat those retained manager rows as approved users.
+Do not delete accounts with ownership/audit links or run demo seeds on Heroku.
 
 ## References
 
