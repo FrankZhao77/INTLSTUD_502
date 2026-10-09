@@ -6,10 +6,19 @@
 
 - Pipeline: https://dashboard.heroku.com/pipelines/52e7deeb-2aea-451a-804a-218a215c4ab1
 - Staging: https://isa-alumni-staging-frank-afc5f196de95.herokuapp.com/
-- Intended staging source: `test`, gated by passing CI. As inspected on 2026-10-09,
-  staging release v15 instead contains `5175b62`, matching current `main`, not
-  current `test`. Confirm the GitHub integration's actual source/auto-deploy
-  settings before relying on the intended branch flow.
+- Intended staging source: `test`, gated by passing CI. On 2026-10-09 the
+  GitHub integration was confirmed to have `branch=main`, `auto_deploy=true`,
+  and `wait_for_ci=true`. Attempts to change it through the authenticated
+  integration API returned HTTP 404; the setting was not changed.
+- At Gaston's explicit request to open staging immediately, commit `ab0c5a96`
+  from `feature/staging-public-manager-testing` (PR #34) was manually deployed
+  after all six CI checks passed. Release v17 ran the public-account migration;
+  release v18 enabled public testing. No branch was merged.
+- Before the next automatic deployment, the integration owner must pause
+  auto-deploys in the staging app's Deploy tab, bring `test` up to date through
+  reviewed PRs including the public-account safeguards, then select `test`
+  and retain the CI gate. Current `test` is older than the deployed code.
+  A push to `main` can otherwise overwrite this manual feature deployment.
 - Staging resources: one Basic web dyno and one Essential-0 Postgres database.
 - Production: https://isa-alumni-production-8eaccc654221.herokuapp.com/
   (customer-owned). Its current release v7 contains code `7f53e23`.
@@ -96,6 +105,27 @@ successful staging deployment/migration, and confirmation that **all staging
 alumni/contact data is safe for public access and modification**. The migration
 adds `users.public_test_account` with a false default; it does not promote or
 register existing production users.
+
+### Live staging verification — 2026-10-09
+
+- Staging release v18 has `APP_DEPLOYMENT=staging` and
+  `PUBLIC_MANAGER_TESTING=true`; production remains at v7 with the public flag
+  unset. Production code/configuration was not changed.
+- Before opening access, staging contained eight demo profiles whose contact
+  rows all used `example.com` email addresses, in its separate database.
+- `/up` returned the healthy page. The live login page showed the public-test
+  warning, and its Google button reached Google's sign-in screen for staging.
+- A transaction on the deployed app exercised registration of an unknown
+  account and confirmed its public-account marker, manager access, and allowed
+  login. It was rolled back and no smoke account was retained.
+- This is not proof of a completed real Google login. A tester must complete
+  Google authentication; any Google Cloud audience/domain restrictions remain
+  outside the application flag. No Google settings were changed.
+- Brakeman was updated from 8.0.6 to 8.1.0 to clear its latest-version check;
+  the scan reported no warnings, and all six CI jobs passed for `ab0c5a96`.
+
+### Activation and shutdown
+
 
 1. Verify the target is `isa-alumni-staging-frank`, not the customer app. Confirm
    its Postgres attachment is distinct from production. Never restore a staging
