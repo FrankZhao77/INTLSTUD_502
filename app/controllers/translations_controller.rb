@@ -2,7 +2,6 @@ require "net/http"
 require "json"
 
 class TranslationsController < ApplicationController
-
     skip_before_action :require_login, only: :create
 
     LANGUAGES = %w[es fr de pt ar hi zh-CN ja ko].freeze
@@ -21,9 +20,9 @@ class TranslationsController < ApplicationController
             language = params[:language]
             texts = params[:texts]
 
-        #Limit languages and size of request
+        # Limit languages and size of request
         valid = LANGUAGES.include?(language) && texts.is_a?(Array) && texts.length.between?(1, 100) &&
-            texts.all? { |text| text.is_a?(String)} &&
+            texts.all? { |text| text.is_a?(String) } &&
             texts.sum(&:length) <= 5_000
 
         unless valid
