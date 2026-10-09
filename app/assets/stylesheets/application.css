@@ -78,6 +78,11 @@ input, select { padding: 0.5rem; border: 1px solid #8b99a6; border-radius: 0.25r
 .position-row { border: 1px solid #d5dde5; border-radius: 0.35rem; padding: 1rem; margin: 0 0 1.25rem; }
 .position-row button { margin-top: 1rem; }
 .form-actions { display: flex; align-items: center; gap: 1.25rem; }
+.language-picker{display: flex; flex-direction: column; gap: 0.25rem;}
+.language-picker label{font-weight: 600;}
+.language-picker select{max-width: 14rem; background: white; color: #24313e;}
+.language-picker small{font-size: 0.75rem; color: #506071;}
+.language-picker select:disabled{cursor: wait; opacity: 0.65;}
 
 @media (max-width: 36rem) {
   .header-content, nav { gap: 0.8rem; }

@@ -27,7 +27,9 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body data-private-page="<%= logged_in? %>">
+  <body data-private-page="<%= logged_in? %>"
+  data-controller="translation"
+  data-translation-url-value="<%= translate_path %>">
     <a class="skip-link" href="#main-content">Skip to main content</a>
     <header class="site-header">
       <div class="page-width header-content">
@@ -45,6 +47,30 @@
             <%= button_to "Sign Out", logout_path, method: :delete, class: "button button-secondary" %>
           </nav>
         <% end %>
+        <div class="language-picker">
+          <label for="language-select">Language:</label>
+          <select id="language-select" data-action="change->translation#changeLanguage">
+            <option value="en" selected>English</option>
+            <option value="es">Español</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="zh">中文</option>
+            <option value="ar">العربية</option>
+            <option value="hi">हिंदी</option>
+            <option value="zh-CN">中文（简体）</option>
+            <option value="ja">日本語</option>
+            <option value="ko">한국어</option>
+          </select>
+
+          <small
+            role ="status"
+            data-trnslation-target="status">
+          </small>
+
+          <small>
+            Automatic translation by
+            <a href="https://translate.google.com/" target="_blank" rel="noopener noreferrer">Google Translate</a>
+          </small>
       </div>
     </header>
     <main id="main-content" class="page-width" tabindex="-1">
