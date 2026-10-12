@@ -1,4 +1,6 @@
 //This controller was designed in part by Artifical Intelligence, so it would be worth checking over in case of error
+//The prompt I used was: "Write a Stimulus controller that translates the text of a page into a different language using an external translation API. The controller should have a language selector and a status message indicating when translation is in progress. It should also handle errors gracefully and restore the original English text when the user switches back to English."
+//And the context of the project was attatched as well.
 
 import { Controller } from "@hotwired/stimulus"
 
