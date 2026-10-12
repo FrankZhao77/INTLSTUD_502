@@ -53,14 +53,14 @@
             <%= link_to "Help", help_path %>
           </nav>
         <% end %>
-        <div class="language-picker">
+        <div class="language-picker" translate="no">
           <label for="language-select">Language:</label>
-          <select id="language-select" data-action="change->translation#changeLanguage">
+          <select id="language-select" data-translation-target="language" data-action="change->translation#change">
             <option value="en" selected>English</option>
             <option value="es">Español</option>
             <option value="fr">Français</option>
             <option value="de">Deutsch</option>
-            <option value="zh">中文</option>
+            # <option value="zh">中文</option>
             <option value="ar">العربية</option>
             <option value="hi">हिंदी</option>
             <option value="zh-CN">中文（简体）</option>
@@ -70,7 +70,7 @@
 
           <small
             role ="status"
-            data-trnslation-target="status">
+            data-translation-target="status">
           </small>
 
           <small>
@@ -78,7 +78,8 @@
             <a href="https://translate.google.com/" target="_blank" rel="noopener noreferrer">Google Translate</a>
           </small>
       </div>
-    </header>
+    </div>
+  </header>
     <main id="main-content" class="page-width" tabindex="-1">
       <% if Rails.configuration.x.public_manager_testing %>
         <aside class="flash flash-alert" aria-label="Public test environment">
