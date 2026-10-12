@@ -1,11 +1,45 @@
 # AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb.
+# help_tip, role_summary and support_email: see the header in app/controllers/help_controller.rb.
 
 module ApplicationHelper
+  ROLE_SUMMARIES = {
+    "manager" => "Managers can browse and search the directory, and can add, change, remove, and restore any alumni record.",
+    "alumni_student" => "Alumni students can browse and search the directory, and can change their own linked profile.",
+    "isa_member" => "ISA members can browse and search the directory. Records are read-only."
+  }.freeze
+
   def display_optional(value)
     value.presence || "Not provided"
   end
 
   def user_role_label(user)
+    return "Manager (public testing)" if Rails.configuration.x.public_manager_testing && user.manager?
+
     { "manager" => "Manager", "alumni_student" => "Alumni student", "isa_member" => "ISA member" }.fetch(user.role)
+  end
+
+  def role_summary(user)
+    ROLE_SUMMARIES.fetch(user.role)
+  end
+
+  def support_email
+    ENV.fetch("SUPPORT_EMAIL", "frankzhao@tamu.edu")
+  end
+
+  # A small "?" button that reveals a short explanation and a link to the matching guide section.
+  def help_tip(topic, anchor: nil, &block)
+    tag.details(class: "help-tip", data: {
+      controller: "help-tip",
+      action: "toggle->help-tip#reposition keydown.esc->help-tip#close click@window->help-tip#closeOutside"
+    }) do
+      safe_join([
+        tag.summary do
+          safe_join([ tag.span("?", aria: { hidden: true }), tag.span("Help: #{topic}", class: "visually-hidden") ])
+        end,
+        tag.div(class: "help-tip-body", data: { help_tip_target: "body" }) do
+          safe_join([ tag.p(capture(&block)), link_to("Read more in the guide", help_path(anchor: anchor)) ])
+        end
+      ])
+    end
   end
 end

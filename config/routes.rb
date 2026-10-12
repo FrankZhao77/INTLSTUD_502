@@ -9,6 +9,7 @@ Rails.application.routes.draw do
   delete "logout", to: "sessions#destroy", as: :logout
 
   post "translate", to: "translations#create", as: :translate
+  get "help", to: "help#show", as: :help
 
   resources :alumni, only: [ :index, :show, :new, :create, :edit, :update, :destroy ] do
     collection do

@@ -43,8 +43,14 @@
                 <%= link_to "My profile", alumnus_path(profile) %>
               <% end %>
             <% end %>
+            <%= link_to "Help", help_path %>
             <span class="user-role"><%= user_role_label(current_user) %></span>
+            <%= help_tip("Your role", anchor: "roles") { role_summary(current_user) } %>
             <%= button_to "Sign Out", logout_path, method: :delete, class: "button button-secondary" %>
+          </nav>
+        <% else %>
+          <nav aria-label="Main navigation">
+            <%= link_to "Help", help_path %>
           </nav>
         <% end %>
         <div class="language-picker" translate="no">
@@ -75,6 +81,13 @@
     </div>
   </header>
     <main id="main-content" class="page-width" tabindex="-1">
+      <% if Rails.configuration.x.public_manager_testing %>
+        <aside class="flash flash-alert" aria-label="Public test environment">
+          <strong>Public test environment</strong>
+          Any verified Google account can test manager actions here. Use disposable test data only;
+          other testers can view, change, remove, and restore these records.
+        </aside>
+      <% end %>
       <% flash.each do |type, message| %>
         <div class="flash <%= type == "alert" ? "flash-alert" : "flash-notice" %>" role="<%= type == "alert" ? "alert" : "status" %>"><%= message %></div>
       <% end %>
