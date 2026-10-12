@@ -29,7 +29,7 @@
       <tbody>
         <% @alumni.each do |alumnus| %>
           <tr>
-            <th scope="row"><%= link_to alumnus.full_name, alumnus_path(alumnus) %></th>
+            <th scope="row"><%= link_to alumnus.full_name, alumnus_path(alumnus), translate: "no" %></th>
             <td><%= display_optional(alumnus.graduation_year) %></td>
           </tr>
         <% end %>
