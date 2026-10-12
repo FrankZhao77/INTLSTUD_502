@@ -139,3 +139,117 @@ div.form-actions { margin-block: 1rem; }
 .guide-role { border-left: 0.35rem solid #185b83; }
 .guide li + li { margin-top: 0.35rem; }
 .guide .table-scroll { margin-block: 1rem; }
+
+
+/* These following CSS lines overwrite the origional ones above for an A%M look*/
+/* This way if we do not like the design we can easily revert back to the original appearance*/
+
+:root {
+  --aggie-maroon: #500000;
+  --aggie-maroon-hover: #350000;
+  --aggie-background: #f7f5f2;
+  --aggie-border: #d6d0ca;
+
+  color: #292524;
+  background: var(--aggie-background);
+}
+
+a {
+  color: var(--aggie-maroon);
+}
+
+a:hover {
+  color: var(--aggie-maroon-hover);
+}
+
+.site-header {
+  background: var(--aggie-maroon);
+  color: #fff;
+  border-bottom: 4px solid #b8a78a;
+}
+
+.site-header a,
+.site-header .user-role {
+  color: #fff;
+}
+
+.site-header a:hover {
+  color: #f0dfc3;
+}
+
+.button,
+button[type="submit"],
+input[type="submit"] {
+  background: var(--aggie-maroon);
+  border-color: var(--aggie-maroon);
+  color: #fff;
+}
+
+.button:hover,
+button[type="submit"]:hover,
+input[type="submit"]:hover {
+  background: var(--aggie-maroon-hover);
+  border-color: var(--aggie-maroon-hover);
+  color: #fff;
+}
+
+.button-secondary,
+button.button-secondary {
+  background: #fff;
+  color: var(--aggie-maroon);
+  border-color: var(--aggie-maroon);
+}
+
+.button-secondary:hover,
+button.button-secondary:hover {
+  background: #f4eaea;
+  color: var(--aggie-maroon);
+}
+
+.site-header .button-secondary {
+  background: #fff;
+  color: var(--aggie-maroon);
+  border-color: #fff;
+}
+
+.site-header .button-secondary:hover {
+  background: #f4eaea;
+  color: var(--aggie-maroon);
+}
+
+.detail-card,
+.empty-state,
+.position-row,
+th,
+td {
+  border-color: var(--aggie-border);
+}
+
+thead {
+  background: #eee5e5;
+  color: var(--aggie-maroon);
+}
+
+tbody tr:hover {
+  background: #faf6f6;
+}
+
+h1,
+h2,
+.alumni-form legend {
+  color: var(--aggie-maroon);
+}
+
+.page-intro,
+.primary-label {
+  color: #625b55;
+}
+
+:focus-visible {
+  outline: 3px solid #9b6400;
+  outline-offset: 4px;
+}
+
+.site-header :focus-visible {
+  outline-color: #ffd780;
+}
