@@ -8,7 +8,7 @@ Rails.application.routes.draw do
   get "auth/failure", to: "sessions#failure"
   delete "logout", to: "sessions#destroy", as: :logout
 
-  post "translate", to: "translate#create", as: :translate
+  post "translate", to: "translations#create", as: :translate
 
   resources :alumni, only: [ :index, :show, :new, :create, :edit, :update, :destroy ] do
     collection do
