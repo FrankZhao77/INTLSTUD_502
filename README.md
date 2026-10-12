@@ -20,6 +20,8 @@ Alumni students with a linked, active profile see **My profile** in the main nav
 
 On create/edit forms, Enter in name, contact, and year fields does not submit the form. Save deliberately by clicking **Save** or focusing it and pressing Enter. Enter still submits the directory search.
 
+**Help** in the main navigation opens the in-app user and administration guide (`/help`). It is readable while signed out, where it covers signing in, roles, and support; once signed in it adds the sections that apply to the current role, including record management and account administration for managers. Small **?** buttons beside features open a short explanation with a link to the matching guide section; Escape or a click elsewhere closes one. The support address shown in the guide comes from `SUPPORT_EMAIL` when set.
+
 Manager deletion is **restorable**, per US-07/UAT v3. Delete asks "Are you sure?"; Cancel preserves the active record. Confirm marks the alumnus removed without destroying contacts, position history, or account links. Removed records disappear from the directory and search and are inaccessible to nonmanagers, including their linked owners. Managers can open **Recently deleted** to see who removed each record and when, inspect its retained details, and press **Restore** to return it to the directory and search. Restore clears removal metadata and records the current updater. Restore a removed record before editing it.
 
 Run migration `20260928000001_add_removal_metadata_to_alumni.rb` before deploying this revision. It adds indexed `deleted_at` and nullable `deleted_by_user_id` (foreign key to users) to `alumni`; Jesse should review this table change. It cannot recover data physically destroyed by older code. Rolling back the migration discards removal markers, so previously removed records would no longer be hidden.
@@ -148,3 +150,10 @@ prompts are archived in the project notebook appendix.
 
 **Reference:** oh-my-pi coding agent, gpt-6-astra. Code generated from
 team-written specifications for INTLSTUD_502, September 27–29, 2026.
+
+The in-app help guide and "?" help buttons were generated with Claude Code
+(Claude Opus 5.5) from the team's user quick guide; the prompt and response
+are summarized in the header of `app/controllers/help_controller.rb`.
+
+**Reference:** Claude Code, Claude Opus 5.5. Code generated for INTLSTUD_502,
+October 11, 2026.
