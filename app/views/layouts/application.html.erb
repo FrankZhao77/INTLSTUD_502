@@ -41,8 +41,14 @@
                 <%= link_to "My profile", alumnus_path(profile) %>
               <% end %>
             <% end %>
+            <%= link_to "Help", help_path %>
             <span class="user-role"><%= user_role_label(current_user) %></span>
+            <%= help_tip("Your role", anchor: "roles") { role_summary(current_user) } %>
             <%= button_to "Sign Out", logout_path, method: :delete, class: "button button-secondary" %>
+          </nav>
+        <% else %>
+          <nav aria-label="Main navigation">
+            <%= link_to "Help", help_path %>
           </nav>
         <% end %>
       </div>

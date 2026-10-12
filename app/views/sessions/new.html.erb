@@ -1,4 +1,7 @@
 <%# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb. %>
 <h1>Sign in</h1>
 <p>You are signed out. Sign in with your registered Google account to view the alumni directory.</p>
-<%= button_to "Sign in with Google", "/auth/google_oauth2", method: :post, form: { data: { turbo: false } } %>
+<div class="with-help">
+  <%= button_to "Sign in with Google", "/auth/google_oauth2", method: :post, form: { data: { turbo: false } } %>
+  <%= help_tip("Signing in", anchor: "signing-in") { "Choose the Google account that ISA registered for you. There is no separate password, and accounts cannot be created here. If your account is refused, it has not been registered yet." } %>
+</div>
