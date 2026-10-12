@@ -4,7 +4,7 @@ Rails 8.1 and PostgreSQL application for the International Student Association.
 
 ## Access and data model
 
-Google sign-in is restricted to **pre-registered, active accounts**. There is no public signup, role request, approval queue, or alumni self-profile creation. Roles are assigned during trusted account provisioning: `manager`, `alumni_student`, and `isa_member`.
+By default, and in production, Google sign-in is restricted to **pre-registered, active accounts**. There is no role request, approval queue, or alumni self-profile creation. Roles are assigned during trusted account provisioning: `manager`, `alumni_student`, and `isa_member`. The explicit staging-only public-testing exception below must never be enabled on production.
 
 The first successful Google sign-in binds the account to Google's user ID. Later attempts with a different identity are refused. Disabling `User.active` revokes access on the next protected request, including existing sessions. Account names, roles, and existing password digests are not overwritten by Google.
 
@@ -64,6 +64,37 @@ User.create!(first_name: "First", last_name: "Last",
 Use the approved role (`manager`, `alumni_student`, or `isa_member`); users cannot choose it through the app. Both name fields are required. Link an alumni-student account to the correct existing record through `Alumnus.user`; the database enforces one linked profile per account. Do not match people automatically by name.
 
 The Google migration preserves existing password digests and makes the column nullable for accounts without a local password. There is no password sign-in screen. Restoring the old NOT NULL constraint requires addressing passwordless rows first.
+
+### Public manager testing — isolated staging only
+
+Public testing is **off by default**. It requires both `PUBLIC_MANAGER_TESTING=true`
+and `APP_DEPLOYMENT=staging` in that app's environment. Enabling the flag without
+the exact staging marker aborts application startup. `RAILS_ENV=production` is not
+a deployment identifier: both Heroku apps use it.
+
+With this mode enabled, verified Google sign-in creates a passwordless manager
+account for a previously unknown email, tagged `public_test_account=true`.
+Missing Google profile-name fields use test-account labels to satisfy required
+names. Existing active users receive manager permissions without changing their
+stored role, name, password digest, or account linkage. Disabled accounts and
+conflicting Google identities remain denied. The interface displays a public-test
+warning and the effective manager role.
+
+Run migration `20261009000001_add_public_test_account_to_users.rb` before deploying
+the new code. Existing users retain `public_test_account=false`. Turning the flag
+off blocks public-only accounts on both sign-in and the next authenticated
+request, and existing registered users immediately return to their stored roles.
+Public account rows and their record-ownership links are retained, not deleted.
+
+Use only disposable, synthetic alumni/contact data: anyone with an accepted
+Google account can view, edit, remove, and restore it. This does not validate
+normal role restrictions; disable the mode for that testing. Google's OAuth
+audience/domain/test-user restrictions still apply independently.
+
+See [staging activation and rollback](docs/heroku-pipeline.md#public-manager-testing)
+for deployment checks and app-specific commands. Never copy staging config vars,
+test accounts, or its database into production.
+
 
 ## Demo data
 

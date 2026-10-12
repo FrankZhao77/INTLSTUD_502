@@ -20,7 +20,8 @@ class SessionsController < ApplicationController
     auth = request.env["omniauth.auth"]
     verified = auth&.dig("extra", "raw_info", "email_verified") || auth&.dig("extra", "raw_info", "verified_email")
     user = if auth&.dig("provider") == "google_oauth2" && verified == true
-      User.from_google(email: auth.dig("info", "email"), uid: auth["uid"], avatar_url: auth.dig("info", "image"))
+      User.from_google(email: auth.dig("info", "email"), uid: auth["uid"], avatar_url: auth.dig("info", "image"),
+                       first_name: auth.dig("info", "first_name"), last_name: auth.dig("info", "last_name"))
     end
 
     reset_session
