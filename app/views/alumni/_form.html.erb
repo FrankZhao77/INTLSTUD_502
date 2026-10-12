@@ -14,7 +14,10 @@
 
   <fieldset class="detail-card">
     <legend>Alumni details</legend>
-    <p>First name and last name are required. All other details are optional.</p>
+    <div class="with-help">
+      <p>First name and last name are required. All other details are optional.</p>
+      <%= help_tip("Alumni details", anchor: "editing") { "Graduation year, if given, must be a whole year between 1900 and 2100." } %>
+    </div>
     <div class="form-grid">
       <div class="form-field">
         <%= form.label :first_name, "First name" %>
@@ -33,6 +36,10 @@
 
   <fieldset class="detail-card">
     <legend>Contact information</legend>
+    <div class="with-help">
+      <p>Optional.</p>
+      <%= help_tip("Contact information", anchor: "editing") { "An email must be a complete address, such as name@example.com. To remove a contact that was saved earlier, clear its field and save." } %>
+    </div>
     <div class="form-grid">
       <%= form.fields_for :contact_methods, include_id: false do |contact| %>
         <div class="form-field" <%= "hidden" if contact.object.marked_for_destruction? %>>
@@ -55,7 +62,10 @@
 
   <fieldset class="detail-card" data-controller="position-fields">
     <legend>ISA position history</legend>
-    <p id="position-help">Optional. For each position entered, select a position and provide a start year. Leave the end year blank for an ongoing position.</p>
+    <div class="with-help">
+      <p id="position-help">Optional. For each position entered, select a position and provide a start year. Leave the end year blank for an ongoing position.</p>
+      <%= help_tip("ISA position history", anchor: "editing") { "Add position adds another entry. Remove position takes an entry off the form; on a saved record it is deleted when you save. The same position cannot be entered twice with the same start year." } %>
+    </div>
     <div data-position-fields-target="rows">
       <%= form.fields_for :alumni_positions, include_id: false do |position| %>
         <%= render "position_fields", position: position %>
@@ -72,5 +82,6 @@
   <div class="form-actions">
     <%= form.submit "Save" %>
     <%= link_to "Cancel", alumni_path %>
+    <%= help_tip("Saving", anchor: "editing") { "Select Save to keep your changes; pressing Enter in a text box does not save. If something needs fixing, nothing is saved and what you typed stays in the form. Cancel leaves without saving." } %>
   </div>
 <% end %>
