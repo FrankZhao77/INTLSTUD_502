@@ -1,3 +1,5 @@
+# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb.
+
 Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
 
@@ -5,6 +7,8 @@ Rails.application.routes.draw do
   match "auth/google_oauth2/callback", to: "sessions#create", via: [ :get, :post ]
   get "auth/failure", to: "sessions#failure"
   delete "logout", to: "sessions#destroy", as: :logout
+
+  get "help", to: "help#show", as: :help
 
   resources :alumni, only: [ :index, :show, :new, :create, :edit, :update, :destroy ] do
     collection do

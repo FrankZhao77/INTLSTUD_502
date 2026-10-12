@@ -16,6 +16,12 @@ Managers can use **Add Alumni** to create directory records. First and last name
 
 Managers can edit any directory record; alumni students can edit only the record already linked to their account. ISA members remain read-only, even if their account is linked to a record. Both edit-page and update requests enforce this rule. Editing preserves the record ID, account link, and creator; successful saves record the current updater. Clearing an existing contact deletes that contact, and removing a position deletes that history entry. Invalid edits save none of the changes.
 
+Alumni students with a linked, active profile see **My profile** in the main navigation. It opens their own profile from anywhere in the directory. The shortcut is hidden when no profile is linked or the linked record has been removed, and returns after restoration.
+
+On create/edit forms, Enter in name, contact, and year fields does not submit the form. Save deliberately by clicking **Save** or focusing it and pressing Enter. Enter still submits the directory search.
+
+**Help** in the main navigation opens the in-app user and administration guide (`/help`). It is readable while signed out, where it covers signing in, roles, and support; once signed in it adds the sections that apply to the current role, including record management and account administration for managers. Small **?** buttons beside features open a short explanation with a link to the matching guide section; Escape or a click elsewhere closes one. The support address shown in the guide comes from `SUPPORT_EMAIL` when set.
+
 Manager deletion is **restorable**, per US-07/UAT v3. Delete asks "Are you sure?"; Cancel preserves the active record. Confirm marks the alumnus removed without destroying contacts, position history, or account links. Removed records disappear from the directory and search and are inaccessible to nonmanagers, including their linked owners. Managers can open **Recently deleted** to see who removed each record and when, inspect its retained details, and press **Restore** to return it to the directory and search. Restore clears removal metadata and records the current updater. Restore a removed record before editing it.
 
 Run migration `20260928000001_add_removal_metadata_to_alumni.rb` before deploying this revision. It adds indexed `deleted_at` and nullable `deleted_by_user_id` (foreign key to users) to `alumni`; Jesse should review this table change. It cannot recover data physically destroyed by older code. Rolling back the migration discards removal markers, so previously removed records would no longer be hidden.
@@ -77,3 +83,46 @@ System tests need Chrome/Chromium. If autodetection cannot find it, set `CHROME_
 Tests simulate the Google provider response using OmniAuth test mode; application sessions, authorization, and PostgreSQL persistence remain real. Passing these tests does not validate a deployed Google OAuth client: verify real Google sign-in separately after credentials and callback URLs are configured. Browser coverage checks sign-out followed by Back, not just HTTP cache headers.
 
 Rails 8.1 session decoding uses the positional-options JSON API. The Gemfile constrains JSON to 2.x because JSON 3 breaks reading signed/encrypted session cookies.
+
+## AI and LLM Disclaimer
+
+AI and Large Language Models were used in the creation of this application.
+The section below will detail exactly what procedures team members used in ensuring that the AI assisted code that was created and used was implemented safely, tested thoroughly, and checked over extensively. File-level comments identify AI-assisted code and point to the prompt summaries and response descriptions documented below.
+
+
+### Safeguards to ensure AI was used safely
+
+Tools like AI can be used to speed up the process of writing code, but AI can also make mistakes. AI often lacks the full understanding and context of a project, especially one as complex as this. To make sure any code that wasn't entirely made by team members was functional and didn't affect the project negatively, the following steps were taken; 
+1. All changes, AI or not, are first written and tested on branches before being merged with main
+   Every time a team member writes code, they are required to first ensure they are working on a feature branch, not the main branch, by running `git status` in their terminal.
+   This means that when they push changes, they will not affect the main branch until they have verified and checked that the code is safe. When merging with main or making a pull request, the code will pass through the next requirement below.
+2. All pull requests must pass multiple tests before being merged
+   The GitHub repository used in this project has multiple tests and checks that run before any pull request can be merged. These include CI checks such as "CI / scan_js," "CI / scan_ruby" and "CI / system-test." Only once these checks have passed can code move onto the next step.
+3. Pull requests must have team member approval
+   Each pull request, once passing through the checks described above needs approval from at least one additional team member before it can affect the main branch. This means that any AI assisted code not only is reviewed by the initial team member and passed through many checks, but is also reviewed by another team member to ensure the code is safe, quality, and implements what the pull request says it is implementing before it can affect the main branch.
+4. All AI assisted code has comments stating that it is AI assisted
+   In a large repo such as this one, it can be hard to tell what code is AI and what is hand coded by a team member. File-level attribution comments identify AI-assisted code and either summarize the prompt and response or point to the primary headers. The complete task specifications are kept in the project notebook appendix.
+
+These checks reduce risk; passing them does not guarantee correctness or security.
+
+### Where AI was used and how it is documented
+
+AI coding tools (oh-my-pi coding agent, running gpt-6-astra) were used to
+generate portions of the application code and tests from written task
+specifications prepared by the team. Affected source files carry an
+"AI-assisted code" comment near the top. Three primary files —
+`app/controllers/alumni_controller.rb`, `app/models/alumnus.rb`, and
+`app/controllers/sessions_controller.rb` — summarize the prompts and
+describe the generated responses; the remaining annotated source files
+point back to those headers. The complete task specifications used as
+prompts are archived in the project notebook appendix.
+
+**Reference:** oh-my-pi coding agent, gpt-6-astra. Code generated from
+team-written specifications for INTLSTUD_502, September 27–29, 2026.
+
+The in-app help guide and "?" help buttons were generated with Claude Code
+(Claude Opus 5.5) from the team's user quick guide; the prompt and response
+are summarized in the header of `app/controllers/help_controller.rb`.
+
+**Reference:** Claude Code, Claude Opus 5.5. Code generated for INTLSTUD_502,
+October 11, 2026.

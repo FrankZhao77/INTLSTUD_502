@@ -1,23 +1,36 @@
+<%# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb. %>
 <% content_for :title, "#{@alumnus.full_name} | ISA Alumni Directory" %>
 
 <p><%= link_to "Back to directory", alumni_path %></p>
 <h1><%= @alumnus.full_name %></h1>
 <% if @alumnus.removed? && current_user.manager? %>
   <div class="detail-card">
+    <div class="with-help">
+      <p><strong>This record is deleted.</strong></p>
+      <%= help_tip("Deleted records", anchor: "deleting") { "This record is hidden from the directory and search, and only managers can open it. Restore returns it exactly as it was. Restore it before making changes." } %>
+    </div>
     <p>Removed on <time datetime="<%= @alumnus.deleted_at.iso8601 %>"><%= l(@alumnus.deleted_at, format: :long) %></time> by <%= display_optional([@alumnus.deleted_by_user&.first_name, @alumnus.deleted_by_user&.last_name].compact.join(" ")) %>.</p>
     <%= button_to "Restore", restore_alumnus_path(@alumnus), method: :patch %>
   </div>
 <% else %>
   <% if @alumnus.editable_by?(current_user) %>
-    <p><%= link_to "Edit", edit_alumnus_path(@alumnus), class: "button" %></p>
-  <% end %>
-  <% if current_user.manager? %>
-    <%= button_to "Delete", alumnus_path(@alumnus), method: :delete, form: { data: { turbo_confirm: "Are you sure?" } } %>
+    <div class="with-help">
+      <%= link_to "Edit", edit_alumnus_path(@alumnus), class: "button" %>
+      <% if current_user.manager? %>
+        <%= button_to "Delete", alumnus_path(@alumnus), method: :delete, form: { data: { turbo_confirm: "Are you sure?" } } %>
+        <%= help_tip("Changing and deleting", anchor: "deleting") { "Edit changes this record's details, contacts, and position history. Delete hides the record from the directory after you confirm; it can be restored later from Recently deleted." } %>
+      <% else %>
+        <%= help_tip("Updating your profile", anchor: "my-profile") { "This is your own record. Edit lets you update your details, contacts, and ISA position history." } %>
+      <% end %>
+    </div>
   <% end %>
 <% end %>
 
 <section class="detail-card" aria-labelledby="contact-heading">
-  <h2 id="contact-heading">Alumni details</h2>
+  <div class="with-help">
+    <h2 id="contact-heading">Alumni details</h2>
+    <%= help_tip("Alumni details", anchor: "viewing") { "\"Not provided\" means the information has not been entered. When a person has several emails or phone numbers, \"Primary\" marks the preferred one." } %>
+  </div>
   <dl class="record-details">
     <dt>First name</dt>
     <dd><%= @alumnus.first_name %></dd>
@@ -45,7 +58,10 @@
 </section>
 
 <section class="detail-card" aria-labelledby="positions-heading">
-  <h2 id="positions-heading">ISA position history</h2>
+  <div class="with-help">
+    <h2 id="positions-heading">ISA position history</h2>
+    <%= help_tip("ISA position history", anchor: "viewing") { "The positions this person held in ISA, oldest first. An end year of \"Not provided\" means none was recorded, for example because the position is ongoing." } %>
+  </div>
   <% if @position_history.empty? %>
     <p>Not provided</p>
   <% else %>

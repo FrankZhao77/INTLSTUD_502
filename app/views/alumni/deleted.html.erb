@@ -1,8 +1,12 @@
+<%# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb. %>
 <% content_for :title, "Recently deleted | ISA Alumni Directory" %>
 
 <p><%= link_to "Back to directory", alumni_path %></p>
 <h1>Recently deleted</h1>
-<p class="page-intro">Removed alumni records are hidden from the directory. Restore a record to make it available again with its details and history intact.</p>
+<div class="with-help">
+  <p class="page-intro">Removed alumni records are hidden from the directory. Restore a record to make it available again with its details and history intact.</p>
+  <%= help_tip("Restoring records", anchor: "deleting") { "Restore returns a record to the directory and search right away. Select a name first if you want to review the record before restoring it." } %>
+</div>
 
 <% if @alumni.empty? %>
   <p class="empty-state">No recently deleted alumni records.</p>

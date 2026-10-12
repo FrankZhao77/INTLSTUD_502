@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+<%# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb. %>
   <head>
     <title><%= content_for(:title) || "ISA Alumni Directory" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -34,8 +35,20 @@
         <% if logged_in? %>
           <nav aria-label="Main navigation">
             <%= link_to "Directory", alumni_path %>
+            <% if current_user.alumni_student? %>
+              <% profile = current_user.alumnus %>
+              <% if profile && !profile.removed? %>
+                <%= link_to "My profile", alumnus_path(profile) %>
+              <% end %>
+            <% end %>
+            <%= link_to "Help", help_path %>
             <span class="user-role"><%= user_role_label(current_user) %></span>
+            <%= help_tip("Your role", anchor: "roles") { role_summary(current_user) } %>
             <%= button_to "Sign Out", logout_path, method: :delete, class: "button button-secondary" %>
+          </nav>
+        <% else %>
+          <nav aria-label="Main navigation">
+            <%= link_to "Help", help_path %>
           </nav>
         <% end %>
       </div>

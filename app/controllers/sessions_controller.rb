@@ -1,3 +1,13 @@
+# AI-assisted code. Tool: oh-my-pi coding agent running gpt-6-astra, 2026-09-27.
+# Prompt (summarized): add Google sign-in (OmniAuth) on the team's existing User
+#   model so that only pre-registered, active accounts can sign in, the Google
+#   identity is bound on first sign-in and cannot be silently rebound,
+#   unregistered accounts are refused with an error, and sign-out clears the
+#   session, per the team's written specification and UAT US-01.
+# Response: the sign-in, callback, failure and sign-out actions in this file.
+# Reviewed, tested and edited by the INTLSTUD_502 team. Full specifications are
+#   archived in the project notebook appendix; see README, "AI and LLM Disclaimer".
+
 class SessionsController < ApplicationController
   skip_before_action :require_login, only: %i[new create failure]
   skip_forgery_protection only: :create

@@ -1,6 +1,8 @@
+<%# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb. %>
 <%= form_with url: alumni_path, method: :get, class: "search-form" do |form| %>
   <%= form.label :q, "Search by name" %>
   <%= form.search_field :q, value: @query %>
   <%= form.submit "Search" %>
   <%= link_to "Clear", alumni_path %>
+  <%= help_tip("Searching by name", anchor: "searching") { "Type all or part of a name; capital letters do not matter. Search looks at names only. Clear shows the whole directory again." } %>
 <% end %>
