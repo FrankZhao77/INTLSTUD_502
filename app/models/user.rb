@@ -1,3 +1,5 @@
+# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb.
+
 class User < ApplicationRecord
   has_secure_password validations: false
 
@@ -15,14 +17,27 @@ class User < ApplicationRecord
   validates :first_name, :last_name, presence: true
   validates :email, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
 
-  def self.from_google(email:, uid:, avatar_url: nil)
+  def login_allowed?
+    active? && (!public_test_account? || Rails.configuration.x.public_manager_testing)
+  end
+
+  def manager?
+    super || (Rails.configuration.x.public_manager_testing && login_allowed?)
+  end
+
+  def self.from_google(email:, uid:, avatar_url: nil, first_name: nil, last_name: nil)
     return nil if email.blank? || uid.blank?
 
     user = find_by(email: email.to_s.strip.downcase)
+    if !user && Rails.configuration.x.public_manager_testing
+      return create!(email: email, google_uid: uid, avatar_url: avatar_url,
+                     first_name: first_name.presence || "Test", last_name: last_name.presence || "User",
+                     role: :manager, active: true, public_test_account: true)
+    end
     return nil unless user
 
     user.with_lock(requires_new: true) do
-      return nil unless user.active?
+      return nil unless user.login_allowed?
       return nil if user.google_uid.present? && user.google_uid != uid
 
       user.google_uid = uid

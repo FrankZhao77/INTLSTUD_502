@@ -1,0 +1,185 @@
+//This controller was designed in part by Artifical Intelligence, so it would be worth checking over in case of error
+
+import { Controller } from "@hotwired/stimulus"
+
+export default class extends Controller {
+  static targets = ["language", "status"]
+  static values = { url: String }
+
+  connect() {
+    this.originals = []
+    this.currentLanguage = "en"
+
+    // Save the original English text without changing the page's HTML.
+    const walker = document.createTreeWalker(
+      this.element,
+      NodeFilter.SHOW_TEXT
+    )
+
+    while (walker.nextNode()) {
+      const node = walker.currentNode
+      const parent = node.parentElement
+
+      // Do not translate scripts, user input, or excluded content.
+      if (!parent || parent.closest(
+        'script, style, noscript, textarea, code, pre, ' +
+        '[translate="no"], .notranslate'
+      )) {
+        continue
+      }
+
+      if (!node.textContent.trim()) continue
+
+      this.originals.push({
+        node: node,
+        text: node.textContent
+      })
+    }
+
+    // Restore English before Turbo saves a page snapshot.
+    this.beforeCache = () => {
+      this.abortController?.abort()
+      this.restoreEnglish()
+    }
+
+    document.addEventListener("turbo:before-cache", this.beforeCache)
+
+    let savedLanguage = "en"
+
+    try {
+      savedLanguage = sessionStorage.getItem("isa-language") || "en"
+    } catch {
+      // Translation still works if browser storage is unavailable.
+    }
+
+    const supported = Array.from(this.languageTarget.options)
+      .some(option => option.value === savedLanguage)
+
+    this.languageTarget.value = supported ? savedLanguage : "en"
+
+    if (this.languageTarget.value !== "en") this.change()
+  }
+
+  disconnect() {
+    this.abortController?.abort()
+    document.removeEventListener("turbo:before-cache", this.beforeCache)
+  }
+
+  restoreEnglish() {
+    for (const item of this.originals) {
+      item.node.textContent = item.text
+    }
+
+    document.documentElement.lang = "en"
+    document.documentElement.dir = "ltr"
+  }
+
+  async change() {
+    const language = this.languageTarget.value
+    this.abortController?.abort()
+
+    if (language === "en") {
+      this.restoreEnglish()
+      this.currentLanguage = "en"
+      this.statusTarget.textContent = ""
+      this.saveLanguage("en")
+      return
+    }
+
+    this.abortController = new AbortController()
+    const signal = this.abortController.signal
+
+    this.languageTarget.disabled = true
+    this.statusTarget.textContent = "Translating…"
+
+    try {
+      // Translate repeated phrases only once per page.
+      const texts = [...new Set(this.originals.map(item => item.text))]
+      const batches = []
+      let batch = []
+      let characters = 0
+
+      for (const text of texts) {
+        if (text.length > 5000) {
+          throw new Error("A text section is too long to translate.")
+        }
+
+        if (batch.length === 100 || characters + text.length > 5000) {
+          batches.push(batch)
+          batch = []
+          characters = 0
+        }
+
+        batch.push(text)
+        characters += text.length
+      }
+
+      if (batch.length > 0) batches.push(batch)
+
+      const translated = new Map()
+
+      for (const texts of batches) {
+        const response = await fetch(this.urlValue, {
+          method: "POST",
+          credentials: "same-origin",
+          signal: signal,
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "X-CSRF-Token": document.querySelector(
+              'meta[name="csrf-token"]'
+            ).content
+          },
+          body: JSON.stringify({ language: language, texts: texts })
+        })
+
+        if (!response.ok) throw new Error("Translation request failed.")
+
+        const data = await response.json()
+
+        if (
+          !Array.isArray(data.translations) ||
+          data.translations.length !== texts.length ||
+          !data.translations.every(text => typeof text === "string")
+        ) {
+          throw new Error("Invalid translation response.")
+        }
+
+        texts.forEach((text, index) => {
+          translated.set(text, data.translations[index])
+        })
+      }
+
+      if (signal.aborted) return
+
+      // Apply only after every batch succeeds.
+      // textContent keeps translated text from becoming executable HTML.
+      for (const item of this.originals) {
+        item.node.textContent = translated.get(item.text)
+      }
+
+      document.documentElement.lang = language
+      document.documentElement.dir = language === "ar" ? "rtl" : "ltr"
+
+      this.currentLanguage = language
+      this.saveLanguage(language)
+      this.statusTarget.textContent = ""
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        this.languageTarget.value = this.currentLanguage
+        this.statusTarget.textContent =
+          "Translation unavailable. Please try again."
+      }
+    } finally {
+      this.languageTarget.disabled = false
+    }
+  }
+
+  saveLanguage(language) {
+    try {
+      sessionStorage.setItem("isa-language", language)
+    } catch {
+      // Saving the preference is optional.
+    }
+  }
+}

@@ -1,3 +1,4 @@
+/* AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb. */
 /*
  * This is a manifest file that'll be compiled into application.css.
  *
@@ -77,6 +78,11 @@ input, select { padding: 0.5rem; border: 1px solid #8b99a6; border-radius: 0.25r
 .position-row { border: 1px solid #d5dde5; border-radius: 0.35rem; padding: 1rem; margin: 0 0 1.25rem; }
 .position-row button { margin-top: 1rem; }
 .form-actions { display: flex; align-items: center; gap: 1.25rem; }
+.language-picker{display: flex; flex-direction: column; gap: 0.25rem;}
+.language-picker label{font-weight: 600;}
+.language-picker select{max-width: 14rem; background: white; color: #24313e;}
+.language-picker small{font-size: 0.75rem; color: #506071;}
+.language-picker select:disabled{cursor: wait; opacity: 0.65;}
 
 @media (max-width: 36rem) {
   .header-content, nav { gap: 0.8rem; }
@@ -85,3 +91,51 @@ input, select { padding: 0.5rem; border: 1px solid #8b99a6; border-radius: 0.25r
   .detail-card { padding: 1rem; }
   th, td { padding: 0.75rem; }
 }
+
+/* In-app help: "?" tips and the guide page. See the header in app/controllers/help_controller.rb. */
+.with-help { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 1rem; }
+.with-help > .help-tip { flex: none; }
+div.form-actions { margin-block: 1rem; }
+.with-help > h2, .with-help > p, .with-help form { margin-block: 0; }
+.help-tip { display: inline-block; position: relative; font-size: 1rem; font-weight: 400; }
+.help-tip summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid #185b83;
+  border-radius: 50%;
+  background: #fff;
+  color: #185b83;
+  font-weight: 700;
+  font-size: 0.9rem;
+  line-height: 1;
+  cursor: pointer;
+  list-style: none;
+}
+.help-tip summary::-webkit-details-marker { display: none; }
+.help-tip[open] summary, .help-tip summary:hover { background: #185b83; color: #fff; }
+.help-tip-body {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  z-index: 10;
+  width: max-content;
+  max-width: min(22rem, calc(100vw - 2rem));
+  padding: 0.85rem 1rem;
+  background: #fff;
+  color: #24313e;
+  border: 1px solid #8b99a6;
+  border-radius: 0.5rem;
+  box-shadow: 0 0.35rem 1rem rgb(36 49 62 / 18%);
+  text-align: left;
+}
+.help-tip-body p { margin: 0 0 0.5rem; }
+.guide { max-width: 48rem; }
+.guide section { scroll-margin-top: 1rem; margin-top: 2rem; }
+.guide h3 { font-size: 1.05rem; margin-bottom: 0.25rem; }
+.guide-contents { columns: 2 14rem; padding-left: 1.25rem; margin: 0; }
+.guide-role { border-left: 0.35rem solid #185b83; }
+.guide li + li { margin-top: 0.35rem; }
+.guide .table-scroll { margin-block: 1rem; }

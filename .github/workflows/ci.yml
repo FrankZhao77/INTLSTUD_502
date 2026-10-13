@@ -1,3 +1,4 @@
+# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb.
 name: CI
 
 on:
@@ -102,10 +103,20 @@ jobs:
       - name: Run tests
         env:
           RAILS_ENV: test
+          SIMPLECOV_COMMAND_NAME: unit
           DATABASE_URL: postgres://postgres:postgres@localhost:5432
           # RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
           # REDIS_URL: redis://localhost:6379/0
         run: bin/rails db:test:prepare test
+
+      - name: Upload unit coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-unit
+          path: coverage/
+          include-hidden-files: true
+          if-no-files-found: error
 
   system-test:
     runs-on: ubuntu-latest
@@ -141,10 +152,20 @@ jobs:
       - name: Run System Tests
         env:
           RAILS_ENV: test
+          SIMPLECOV_COMMAND_NAME: system
           DATABASE_URL: postgres://postgres:postgres@localhost:5432
           # RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
           # REDIS_URL: redis://localhost:6379/0
         run: bin/rails db:test:prepare test:system
+
+      - name: Upload system coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-system
+          path: coverage/
+          include-hidden-files: true
+          if-no-files-found: error
 
       - name: Keep screenshots from failed system tests
         uses: actions/upload-artifact@v4
@@ -153,3 +174,43 @@ jobs:
           name: screenshots
           path: ${{ github.workspace }}/tmp/screenshots
           if-no-files-found: ignore
+
+  coverage:
+    runs-on: ubuntu-latest
+    needs: [ test, system-test ]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Download unit coverage
+        uses: actions/download-artifact@v4
+        with:
+          name: coverage-unit
+          path: tmp/coverage-results/unit
+
+      - name: Download system coverage
+        uses: actions/download-artifact@v4
+        with:
+          name: coverage-system
+          path: tmp/coverage-results/system
+
+      - name: Merge coverage reports
+        run: |
+          bundle exec ruby -rsimplecov -e 'SimpleCov.collate [
+            "tmp/coverage-results/unit/.resultset.json",
+            "tmp/coverage-results/system/.resultset.json"
+          ], "rails"'
+
+      - name: Upload combined coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-combined
+          path: coverage/
+          include-hidden-files: true
+          if-no-files-found: error

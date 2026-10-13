@@ -1,3 +1,15 @@
+# AI-assisted code. Tool: oh-my-pi coding agent running gpt-6-astra, 2026-09-27 to 2026-09-28.
+# Prompt (summarized): on the team's existing Alumnus model (first_name, last_name,
+#   contact_methods, alumni_positions, audit fields), add validations, a
+#   case-insensitive full/partial name search scope, the edit-permission rule
+#   (manager, or the linked alumni-student owner only), nested contact and
+#   position handling, and restorable removal/restore with active/removed
+#   scopes, per the team's written specifications.
+# Response: the scopes, validations, nested-attribute rules and permission
+#   methods in this file.
+# Reviewed, tested and edited by the INTLSTUD_502 team. Full specifications are
+#   archived in the project notebook appendix; see README, "AI and LLM Disclaimer".
+
 class Alumnus < ApplicationRecord
   belongs_to :user, optional: true
   belongs_to :created_by_user, class_name: "User"

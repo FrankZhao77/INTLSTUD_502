@@ -1,5 +1,7 @@
+<%# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb. %>
 <% content_for :title, "Not permitted | ISA Alumni Directory" %>
 
 <h1>Not permitted</h1>
 <p>You do not have permission to manage alumni records.</p>
+<p>The <%= link_to "help guide", help_path(anchor: "roles") %> explains what each role can do.</p>
 <p><%= link_to "Back to directory", alumni_path %></p>

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+<%# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb. %>
   <head>
     <title><%= content_for(:title) || "ISA Alumni Directory" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -26,7 +27,9 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body data-private-page="<%= logged_in? %>">
+  <body data-private-page="<%= logged_in? %>"
+  data-controller="translation"
+  data-translation-url-value="<%= translate_path %>">
     <a class="skip-link" href="#main-content">Skip to main content</a>
     <header class="site-header">
       <div class="page-width header-content">
@@ -34,13 +37,56 @@
         <% if logged_in? %>
           <nav aria-label="Main navigation">
             <%= link_to "Directory", alumni_path %>
+            <% if current_user.alumni_student? %>
+              <% profile = current_user.alumnus %>
+              <% if profile && !profile.removed? %>
+                <%= link_to "My profile", alumnus_path(profile) %>
+              <% end %>
+            <% end %>
+            <%= link_to "Help", help_path %>
             <span class="user-role"><%= user_role_label(current_user) %></span>
+            <%= help_tip("Your role", anchor: "roles") { role_summary(current_user) } %>
             <%= button_to "Sign Out", logout_path, method: :delete, class: "button button-secondary" %>
           </nav>
+        <% else %>
+          <nav aria-label="Main navigation">
+            <%= link_to "Help", help_path %>
+          </nav>
         <% end %>
+        <div class="language-picker">
+          <label for="language-select">Language:</label>
+          <select id="language-select" data-action="change->translation#changeLanguage">
+            <option value="en" selected>English</option>
+            <option value="es">Español</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="zh">中文</option>
+            <option value="ar">العربية</option>
+            <option value="hi">हिंदी</option>
+            <option value="zh-CN">中文（简体）</option>
+            <option value="ja">日本語</option>
+            <option value="ko">한국어</option>
+          </select>
+
+          <small
+            role ="status"
+            data-trnslation-target="status">
+          </small>
+
+          <small>
+            Automatic translation by
+            <a href="https://translate.google.com/" target="_blank" rel="noopener noreferrer">Google Translate</a>
+          </small>
       </div>
     </header>
     <main id="main-content" class="page-width" tabindex="-1">
+      <% if Rails.configuration.x.public_manager_testing %>
+        <aside class="flash flash-alert" aria-label="Public test environment">
+          <strong>Public test environment</strong>
+          Any verified Google account can test manager actions here. Use disposable test data only;
+          other testers can view, change, remove, and restore these records.
+        </aside>
+      <% end %>
       <% flash.each do |type, message| %>
         <div class="flash <%= type == "alert" ? "flash-alert" : "flash-notice" %>" role="<%= type == "alert" ? "alert" : "status" %>"><%= message %></div>
       <% end %>
