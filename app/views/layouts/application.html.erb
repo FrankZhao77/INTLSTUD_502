@@ -37,6 +37,7 @@
         <% if logged_in? %>
           <nav aria-label="Main navigation">
             <%= link_to "Directory", alumni_path %>
+            <%= link_to "Users", users_path if current_user.manager? %>
             <% if current_user.alumni_student? %>
               <% profile = current_user.alumnus %>
               <% if profile && !profile.removed? %>

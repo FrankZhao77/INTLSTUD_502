@@ -19,6 +19,10 @@ class SessionsController < ApplicationController
   def create
     auth = request.env["omniauth.auth"]
     verified = auth&.dig("extra", "raw_info", "email_verified") || auth&.dig("extra", "raw_info", "verified_email")
+    identity_verified = auth&.dig("provider") == "google_oauth2" && verified == true && auth["uid"].present?
+    registered_user = User.find_by(email: auth.dig("info", "email").to_s.strip.downcase) if identity_verified
+    inactive_identity = registered_user && !registered_user.active? &&
+      (registered_user.google_uid.blank? || registered_user.google_uid == auth["uid"])
     user = if auth&.dig("provider") == "google_oauth2" && verified == true
       User.from_google(email: auth.dig("info", "email"), uid: auth["uid"], avatar_url: auth.dig("info", "image"),
                        first_name: auth.dig("info", "first_name"), last_name: auth.dig("info", "last_name"))
@@ -28,6 +32,8 @@ class SessionsController < ApplicationController
     if user
       session[:user_id] = user.id
       redirect_to alumni_path, notice: "Signed in with Google."
+    elsif inactive_identity
+      redirect_to login_path, alert: "This account has been deactivated. Contact support for help."
     else
       redirect_to login_path, alert: "Google sign-in was unsuccessful or this account is not authorized."
     end

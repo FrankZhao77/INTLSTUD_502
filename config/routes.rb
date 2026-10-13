@@ -11,6 +11,13 @@ Rails.application.routes.draw do
   post "translate", to: "translations#create", as: :translate
   get "help", to: "help#show", as: :help
 
+  resources :users, only: [ :index, :update ] do
+    member do
+      patch :deactivate
+      patch :reactivate
+    end
+  end
+
   resources :alumni, only: [ :index, :show, :new, :create, :edit, :update, :destroy ] do
     collection do
       get :deleted
