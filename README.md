@@ -43,11 +43,13 @@ For the included Compose setup, set a nonempty `POSTGRES_PASSWORD` in `.env`, th
 
 ## Page translation
 
-The language picker offers English plus 28 Google Cloud Translation Basic target languages, including separate Simplified Chinese (`zh-CN`) and Traditional Chinese (`zh-TW`) choices. English restores the original page without an API call. Arabic, Hebrew, Persian, and Urdu use right-to-left layout.
+The language picker covers every language and regional/script variant in Google's [Cloud Translation Basic/NMT language table](https://docs.cloud.google.com/translate/docs/languages#nmt), reviewed October 12, 2026. It uses one choice per documented language row, including separate Simplified Chinese (`zh-CN`) and Traditional Chinese (`zh-TW`) choices. Documented aliases are not duplicate choices: Chinese uses `zh-CN` rather than `zh`, Filipino uses `fil` rather than `tl`, Hebrew uses `he` rather than `iw`, and Javanese uses `jv` rather than `jw`. English restores the original page without an API call. Translation LLM/Adaptive Translation-only variants and Advanced-only romanization/transliteration are not offered.
+
+Arabic, Divehi, Hebrew, Kurdish (Sorani), Malay (Jawi), Pashto, Persian, Punjabi (Shahmukhi), Sindhi, Urdu, Uyghur, and Yiddish use right-to-left layout; related Latin or Indic script choices retain left-to-right layout. Existing native-language labels are preserved; newly added choices use the names in Google's table.
 
 Set `GOOGLE_TRANSLATE_API_KEY` through the deployment's secret/configuration settings and restrict that key to the **Cloud Translation API**. Translation requests originate on the Rails server, not in the browser; do not apply website-referrer restrictions to this server-side key or expose it in JavaScript.
 
-The picker labels, accepted target codes, and text directions come from `config/initializers/translation_languages.rb`. Update that catalog when adding a language, using Google's [Basic/NMT supported-language codes](https://docs.cloud.google.com/translate/docs/languages#nmt). The backend rejects targets outside the catalog.
+The picker labels, accepted target codes, and text directions come from `config/initializers/translation_languages.rb`. Keep that shared catalog and its language integration tests aligned with the **Neural Machine Translation model** table at the source above, not the separate Translation LLM table. The backend rejects targets outside the catalog. Catalog maintenance requires no API key or live Google call; translating uncached text still requires the configured API key.
 
 Rails caches successful translations for 24 hours in a bounded 16 MiB memory cache per process. Entries are keyed by the target language and a SHA-256 digest of the exact English source text. Repeated phrases can be reused across pages and users; each request sends only its unique cache misses to Google and preserves the original text order in its response. Provider failures and malformed responses are never cached.
 
@@ -55,7 +57,7 @@ The cache is temporary: deployments, restarts, expiration, and capacity eviction
 
 Only text sent to Google consumes the project's shared character quota; adding languages does not increase that quota. Switching back to English is free. Selecting another target still requests translations from Rails, but warm cache entries avoid Google calls. A provider or quota failure on uncached text leaves the previous page language intact and shows an error; fully cached requests can still succeed. Keep the configured spending controls in place while testing.
 
-Use only synthetic records on public staging. Personal-name exclusions in deleted-record views still need review before production translation is enabled.
+The selected language is remembered for one year in a SameSite=Lax cookie, including across navigation and sign-out/sign-in. Menus, labels, flash messages, validation errors, static submit buttons, and confirmation prompts are translated; choosing English restores their original text. Person-entered names, contact values, position titles, search terms, and editable fields are excluded with `translate="no"` / `.notranslate`; exclusions apply to active and removed profiles and audit names. Use only synthetic records on public staging.
 
 ## Google OAuth configuration
 

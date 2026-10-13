@@ -21,11 +21,11 @@
     <div class="form-grid">
       <div class="form-field">
         <%= form.label :first_name, "First name" %>
-        <%= form.text_field :first_name, required: true, autocomplete: "given-name" %>
+        <%= form.text_field :first_name, required: true, autocomplete: "given-name", translate: "no" %>
       </div>
       <div class="form-field">
         <%= form.label :last_name, "Last name" %>
-        <%= form.text_field :last_name, required: true, autocomplete: "family-name" %>
+        <%= form.text_field :last_name, required: true, autocomplete: "family-name", translate: "no" %>
       </div>
       <div class="form-field">
         <%= form.label :graduation_year, "Graduation year" %>
@@ -49,11 +49,11 @@
           <% label = { "email" => "Email", "phone" => "Phone", "linkedin" => "LinkedIn", "other" => "Other contact information" }.fetch(contact.object.contact_type, "Contact information") %>
           <%= contact.label :contact_value, label %>
           <% if contact.object.contact_type == "email" %>
-            <%= contact.email_field :contact_value, autocomplete: "email" %>
+            <%= contact.email_field :contact_value, autocomplete: "email", translate: "no" %>
           <% elsif contact.object.contact_type == "phone" %>
-            <%= contact.telephone_field :contact_value, autocomplete: "tel" %>
+            <%= contact.telephone_field :contact_value, autocomplete: "tel", translate: "no" %>
           <% else %>
-            <%= contact.text_field :contact_value %>
+            <%= contact.text_field :contact_value, translate: "no" %>
           <% end %>
         </div>
       <% end %>

@@ -38,6 +38,16 @@ export default class extends Controller {
       })
     }
 
+    for (const [selector, attribute] of [
+      ['input[type="submit"], input[type="button"]', "value"],
+      ["[data-turbo-confirm]", "data-turbo-confirm"]
+    ]) {
+      for (const node of this.element.querySelectorAll(selector)) {
+        if (node.closest('[translate="no"], .notranslate')) continue
+        this.originals.push({ node, attribute, text: node.getAttribute(attribute) })
+      }
+    }
+
     // Restore English before Turbo saves a page snapshot.
     this.beforeCache = () => {
       this.abortController?.abort()
@@ -49,7 +59,8 @@ export default class extends Controller {
     let savedLanguage = "en"
 
     try {
-      savedLanguage = sessionStorage.getItem("isa-language") || "en"
+      const preference = document.cookie.split("; ").find(cookie => cookie.startsWith("isa-language="))
+      savedLanguage = preference ? decodeURIComponent(preference.split("=")[1]) : "en"
     } catch {
       // Translation still works if browser storage is unavailable.
     }
@@ -69,11 +80,19 @@ export default class extends Controller {
 
   restoreEnglish() {
     for (const item of this.originals) {
-      item.node.textContent = item.text
+      this.setText(item, item.text)
     }
 
     document.documentElement.lang = "en"
     document.documentElement.dir = "ltr"
+  }
+
+  setText(item, text) {
+    if (item.attribute) {
+      item.node.setAttribute(item.attribute, text)
+    } else {
+      item.node.textContent = text
+    }
   }
 
   async change() {
@@ -157,7 +176,7 @@ export default class extends Controller {
       // Apply only after every batch succeeds.
       // textContent keeps translated text from becoming executable HTML.
       for (const item of this.originals) {
-        item.node.textContent = translated.get(item.text)
+        this.setText(item, translated.get(item.text))
       }
 
       document.documentElement.lang = language
@@ -179,7 +198,8 @@ export default class extends Controller {
 
   saveLanguage(language) {
     try {
-      sessionStorage.setItem("isa-language", language)
+      const secure = location.protocol === "https:" ? "; Secure" : ""
+      document.cookie = `isa-language=${encodeURIComponent(language)}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`
     } catch {
       // Saving the preference is optional.
     }

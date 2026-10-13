@@ -6,7 +6,7 @@
   <div class="form-grid">
     <div class="form-field">
       <%= position.label :isa_position_id, "Position" %>
-      <%= position.collection_select :isa_position_id, @isa_positions, :id, :title, { include_blank: "Select a position" }, { data: { position_value: true, position_required: true } } %>
+      <%= position.collection_select :isa_position_id, @isa_positions, :id, :title, { include_blank: "Select a position" }, { translate: "no", data: { position_value: true, position_required: true } } %>
     </div>
     <div class="form-field">
       <%= position.label :start_year, "Start year" %>
