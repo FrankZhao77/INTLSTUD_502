@@ -45,6 +45,7 @@ class TranslationTest < ApplicationSystemTestCase
     mock_google_auth(users(:manager))
     visit login_path
     click_button "Sign in with Google"
+    assert_current_path alumni_path
   end
 
   teardown do
