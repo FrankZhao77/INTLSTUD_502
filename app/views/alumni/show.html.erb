@@ -38,6 +38,14 @@
     <dd translate="no"><%= @alumnus.last_name %></dd>
     <dt>Graduation year</dt>
     <dd><%= display_optional(@alumnus.graduation_year) %></dd>
+    <dt>Nationality/country</dt>
+    <dd>
+      <% if @alumnus.nationality.present? %>
+        <span translate="no"><%= @alumnus.nationality %></span>
+      <% else %>
+        Not provided
+      <% end %>
+    </dd>
     <% { "email" => "Email", "phone" => "Phone", "linkedin" => "LinkedIn", "other" => "Other contact information" }.each do |type, label| %>
       <% contacts = @contacts_by_type.fetch(type, []) %>
       <% next if contacts.empty? && !%w[email phone].include?(type) %>

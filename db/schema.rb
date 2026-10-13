@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_13_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_13_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -31,8 +31,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_13_000001) do
     t.check_constraint "btrim(name::text) <> ''::text", name: "access_requests_name_present"
     t.check_constraint "email::text = lower(btrim(email::text)) AND email::text <> ''::text", name: "access_requests_normalized_email"
     t.check_constraint "graduation_year >= 1900 AND graduation_year <= 2100", name: "access_requests_valid_year"
-    t.check_constraint "requested_role::text = ANY (ARRAY['alumni_student'::character varying, 'isa_member'::character varying]::text[])", name: "access_requests_valid_role"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'approved'::character varying, 'rejected'::character varying]::text[])", name: "access_requests_valid_status"
+    t.check_constraint "requested_role::text = ANY (ARRAY['alumni_student'::character varying::text, 'isa_member'::character varying::text])", name: "access_requests_valid_role"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text])", name: "access_requests_valid_status"
   end
 
   create_table "alumni", force: :cascade do |t|
@@ -43,6 +43,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_13_000001) do
     t.string "first_name", null: false
     t.integer "graduation_year"
     t.string "last_name", null: false
+    t.string "nationality"
     t.datetime "updated_at", null: false
     t.bigint "updated_by_user_id", null: false
     t.bigint "user_id"

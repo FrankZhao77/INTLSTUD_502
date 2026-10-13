@@ -53,7 +53,10 @@ class AlumniDirectoryTest < ActionDispatch::IntegrationTest
     get alumnus_path(alumni(:name_only))
 
     assert_response :success
-    assert_select ".record-details dd", text: "Not provided", count: 3
+    %w[Email Phone].each do |label|
+      term = css_select(".record-details dt").find { |node| node.text == label }
+      assert_equal "Not provided", term.next_element.text.strip
+    end
     assert_select "section[aria-labelledby=positions-heading] p", text: "Not provided"
   end
 
