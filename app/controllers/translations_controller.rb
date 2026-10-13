@@ -1,10 +1,12 @@
 require "net/http"
 require "json"
+require "digest"
 
 class TranslationsController < ApplicationController
     skip_before_action :require_login, only: :create
 
     RATE_LIMIT_STORE = ActiveSupport::Cache::MemoryStore.new
+    TRANSLATION_CACHE = ActiveSupport::Cache::MemoryStore.new(size: 16.megabytes, expires_in: 24.hours)
 
     rate_limit to: 60,
         within: 1.minute,
@@ -33,13 +35,21 @@ class TranslationsController < ApplicationController
             return render json: { error: "Translation service is not configured." }, status: :service_unavailable
         end
 
+        cache_keys = texts.map { |text| "translation:v1:en:#{language}:#{Digest::SHA256.hexdigest(text)}" }
+        cached = TRANSLATION_CACHE.read_multi(*cache_keys)
+        missing = texts.zip(cache_keys).to_h.reject { |_text, cache_key| cached.key?(cache_key) }
+
+        if missing.empty?
+            return render json: { translations: cache_keys.map { |cache_key| cached.fetch(cache_key) } }
+        end
+
         uri = URI("https://translation.googleapis.com/language/translate/v2")
         uri.query = URI.encode_www_form(key: key)
 
         request = Net::HTTP::Post.new(uri)
         request["Content-Type"] = "application/json"
         request.body = {
-            q: texts,
+            q: missing.keys,
             source: "en",
             target: language,
             format: "text"
@@ -65,11 +75,15 @@ class TranslationsController < ApplicationController
                         .fetch("translations")
                         .map { |item| item.fetch("translatedText") }
 
-        unless translations.length == texts.length
+        unless translations.length == missing.length && translations.all? { |text| text.is_a?(String) }
         raise TypeError, "Unexpected translation response"
         end
 
-        render json: { translations: translations }
+        fresh = missing.values.zip(translations).to_h
+        TRANSLATION_CACHE.write_multi(fresh)
+        cached.merge!(fresh)
+
+        render json: { translations: cache_keys.map { |cache_key| cached.fetch(cache_key) } }
     rescue StandardError => error
         # Avoid logging page text, API keys, or Google's response body.
         Rails.logger.warn("Translation failed: #{error.class}")

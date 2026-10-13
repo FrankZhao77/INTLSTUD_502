@@ -49,7 +49,11 @@ Set `GOOGLE_TRANSLATE_API_KEY` through the deployment's secret/configuration set
 
 The picker labels, accepted target codes, and text directions come from `config/initializers/translation_languages.rb`. Update that catalog when adding a language, using Google's [Basic/NMT supported-language codes](https://docs.cloud.google.com/translate/docs/languages#nmt). The backend rejects targets outside the catalog.
 
-Every translation consumes the project's shared character quota; adding languages does not increase that quota. Switching back to English is free, but selecting another target sends the page text again. A provider or quota failure leaves the previous language intact and shows an error. Keep the configured spending controls in place while testing.
+Rails caches successful translations for 24 hours in a bounded 16 MiB memory cache per process. Entries are keyed by the target language and a SHA-256 digest of the exact English source text. Repeated phrases can be reused across pages and users; each request sends only its unique cache misses to Google and preserves the original text order in its response. Provider failures and malformed responses are never cached.
+
+The cache is temporary: deployments, restarts, expiration, and capacity eviction make entries cold again. Separate workers/dynos have separate caches, and simultaneous cold requests can each call Google. No Redis service or persistent translation database is required. The API key must remain configured even for cache hits.
+
+Only text sent to Google consumes the project's shared character quota; adding languages does not increase that quota. Switching back to English is free. Selecting another target still requests translations from Rails, but warm cache entries avoid Google calls. A provider or quota failure on uncached text leaves the previous page language intact and shows an error; fully cached requests can still succeed. Keep the configured spending controls in place while testing.
 
 Use only synthetic records on public staging. Personal-name exclusions in deleted-record views still need review before production translation is enabled.
 
