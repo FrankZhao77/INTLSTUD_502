@@ -10,9 +10,30 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_09_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_13_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "access_requests", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.datetime "decided_at"
+    t.bigint "decided_by_user_id"
+    t.string "email", null: false
+    t.string "google_uid"
+    t.integer "graduation_year"
+    t.string "name", null: false
+    t.string "requested_role", null: false
+    t.string "status", default: "pending", null: false
+    t.datetime "updated_at", null: false
+    t.index ["decided_by_user_id"], name: "index_access_requests_on_decided_by_user_id"
+    t.index ["email", "status"], name: "index_access_requests_on_email_and_status", unique: true, where: "((status)::text = 'pending'::text)"
+    t.index ["status"], name: "index_access_requests_on_status"
+    t.check_constraint "btrim(name::text) <> ''::text", name: "access_requests_name_present"
+    t.check_constraint "email::text = lower(btrim(email::text)) AND email::text <> ''::text", name: "access_requests_normalized_email"
+    t.check_constraint "graduation_year >= 1900 AND graduation_year <= 2100", name: "access_requests_valid_year"
+    t.check_constraint "requested_role::text = ANY (ARRAY['alumni_student'::character varying, 'isa_member'::character varying]::text[])", name: "access_requests_valid_role"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'approved'::character varying, 'rejected'::character varying]::text[])", name: "access_requests_valid_status"
+  end
 
   create_table "alumni", force: :cascade do |t|
     t.datetime "created_at", null: false
@@ -56,7 +77,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_09_000001) do
     t.datetime "updated_at", null: false
     t.index ["alumnus_id", "contact_type"], name: "index_contact_methods_one_primary_per_type", unique: true, where: "is_primary"
     t.index ["alumnus_id"], name: "index_contact_methods_on_alumnus_id"
-    t.check_constraint "contact_type::text = ANY (ARRAY['email'::character varying, 'phone'::character varying, 'linkedin'::character varying, 'other'::character varying]::text[])", name: "contact_methods_contact_type_check"
+    t.check_constraint "contact_type::text = ANY (ARRAY['email'::character varying::text, 'phone'::character varying::text, 'linkedin'::character varying::text, 'other'::character varying::text])", name: "contact_methods_contact_type_check"
   end
 
   create_table "isa_positions", force: :cascade do |t|
@@ -81,9 +102,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_09_000001) do
     t.datetime "updated_at", null: false
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["google_uid"], name: "index_users_on_google_uid", unique: true
-    t.check_constraint "role::text = ANY (ARRAY['manager'::character varying, 'alumni_student'::character varying, 'isa_member'::character varying]::text[])", name: "users_role_check"
+    t.check_constraint "role::text = ANY (ARRAY['manager'::character varying::text, 'alumni_student'::character varying::text, 'isa_member'::character varying::text])", name: "users_role_check"
   end
 
+  add_foreign_key "access_requests", "users", column: "decided_by_user_id"
   add_foreign_key "alumni", "users", column: "created_by_user_id", on_delete: :restrict
   add_foreign_key "alumni", "users", column: "deleted_by_user_id"
   add_foreign_key "alumni", "users", column: "updated_by_user_id", on_delete: :restrict

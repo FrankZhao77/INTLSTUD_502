@@ -90,7 +90,7 @@ class PublicManagerTestingTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "production configuration rejects both unknown and public-only accounts" do
+  test "production configuration blocks public-only accounts and requires approval for unknown identities" do
     callback(newcomer_auth)
     configure_mode("false", "production")
     assert_no_difference "User.count" do
@@ -98,22 +98,26 @@ class PublicManagerTestingTest < ActionDispatch::IntegrationTest
       assert_redirected_to login_path
       assert_nil session[:user_id]
       callback(newcomer_auth(uid: "other-google", info: { email: "other@example.com" }))
-      assert_redirected_to login_path
+      assert_redirected_to new_access_request_path
       assert_nil session[:user_id]
     end
+    get alumni_path
+    assert_redirected_to login_path
     sign_in_as(users(:isa_member))
     get new_alumnus_path
     assert_response :forbidden
   end
 
-  test "missing opt-in settings keep pre-registration and reject request-supplied switches" do
+  test "missing opt-in settings require approval and reject request-supplied switches" do
     configure_mode(nil, nil)
     OmniAuth.config.mock_auth[:google_oauth2] = newcomer_auth
     assert_no_difference "User.count" do
       get "/auth/google_oauth2/callback", params: { PUBLIC_MANAGER_TESTING: "true", APP_DEPLOYMENT: "staging" }
     end
-    assert_redirected_to login_path
+    assert_redirected_to new_access_request_path
     assert_nil session[:user_id]
+    get alumni_path
+    assert_redirected_to login_path
   end
 
   test "enabled public testing refuses to initialize without the staging deployment marker" do

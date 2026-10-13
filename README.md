@@ -4,7 +4,7 @@ Rails 8.1 and PostgreSQL application for the International Student Association.
 
 ## Access and data model
 
-By default, and in production, Google sign-in is restricted to **pre-registered, active accounts**. There is no role request, approval queue, or alumni self-profile creation. Roles are assigned during trusted account provisioning: `manager`, `alumni_student`, and `isa_member`. The explicit staging-only public-testing exception below must never be enabled on production.
+By default, and in production, directory access requires an **active account provisioned by an operator or approved by a manager**. Unknown verified Google identities can request `alumni_student` or `isa_member` access; they cannot browse the directory before approval. Manager accounts still require trusted provisioning. The explicit staging-only public-testing exception below must never be enabled on production.
 
 The first successful Google sign-in binds the account to Google's user ID. Later attempts with a different identity are refused. Disabling `User.active` revokes access on the next protected request, including existing sessions. Account names, roles, and existing password digests are not overwritten by Google.
 
@@ -77,7 +77,13 @@ User.create!(first_name: "First", last_name: "Last",
              email: "actual-google-email@example.com", role: "isa_member")
 ```
 
-Use the approved role (`manager`, `alumni_student`, or `isa_member`); users cannot choose it through the app. Both name fields are required. Link an alumni-student account to the correct existing record through `Alumnus.user`; the database enforces one linked profile per account. Do not match people automatically by name.
+Use the approved role (`manager`, `alumni_student`, or `isa_member`). Both name fields are required. Link an alumni-student account to the correct existing record through `Alumnus.user`; the database enforces one linked profile per account. Do not match people automatically by name.
+
+Alternatively, share `/access_requests/new` or choose **Request access** on the sign-in page. Google verifies and pre-fills the name and email; the requester can correct their name, choose alumnus/current ISA member, and provide a graduation year (1900–2100, optional if unknown). First and last names are required for the existing account model; single-name applicants should contact `SUPPORT_EMAIL` for assistance. Pending and rejected applicants see their status on subsequent sign-in, not a new form. A deactivated account cannot use this flow to regain access.
+
+The shared link automatically starts Google sign-in using a CSRF-protected POST, without an extra click. A **Continue with Google** button remains available when JavaScript is disabled.
+
+Managers open **Pending requests (n)** on the directory to review the newest pending requests first. Approval creates an active account with the requested role and verified Google identity in the same transaction as the decision; rejection grants no access. Decisions are final, and managers cannot decide their own requests. Approval never creates or links an alumni profile. Run migration `20261013000001_create_access_requests.rb` before deploying this flow.
 
 The Google migration preserves existing password digests and makes the column nullable for accounts without a local password. There is no password sign-in screen. Restoring the old NOT NULL constraint requires addressing passwordless rows first.
 
