@@ -60,7 +60,7 @@
 <section class="detail-card" aria-labelledby="positions-heading">
   <div class="with-help">
     <h2 id="positions-heading">ISA position history</h2>
-    <%= help_tip("ISA position history", anchor: "viewing") { "The positions this person held in ISA, oldest first. An end year of \"Not provided\" means none was recorded, for example because the position is ongoing." } %>
+    <%= help_tip("ISA position history", anchor: "viewing") { "The positions this person held in ISA, most recent first. \"To present\" means the position is ongoing." } %>
   </div>
   <% if @position_history.empty? %>
     <p>Not provided</p>
@@ -71,16 +71,14 @@
         <thead>
           <tr>
             <th scope="col">Position</th>
-            <th scope="col">Start year</th>
-            <th scope="col">End year</th>
+            <th scope="col">Years held</th>
           </tr>
         </thead>
         <tbody>
           <% @position_history.each do |position| %>
             <tr>
-              <th scope="row"><%= display_optional(position.isa_position.title) %></th>
-              <td><%= display_optional(position.start_year) %></td>
-              <td><%= display_optional(position.end_year) %></td>
+              <th scope="row" translate="no"><%= position.isa_position.title %></th>
+              <td><%= position.start_year %> – <%= position.end_year || "to present" %></td>
             </tr>
           <% end %>
         </tbody>
