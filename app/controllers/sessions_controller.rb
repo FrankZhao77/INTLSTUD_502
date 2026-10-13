@@ -19,7 +19,9 @@ class SessionsController < ApplicationController
   def create
     auth = request.env["omniauth.auth"]
     verified = auth&.dig("extra", "raw_info", "email_verified") || auth&.dig("extra", "raw_info", "verified_email")
-    user = if auth&.dig("provider") == "google_oauth2" && verified == true
+    trusted = auth&.dig("provider") == "google_oauth2" && verified == true &&
+      auth.dig("info", "email").present? && auth["uid"].present?
+    user = if trusted
       User.from_google(email: auth.dig("info", "email"), uid: auth["uid"], avatar_url: auth.dig("info", "image"),
                        first_name: auth.dig("info", "first_name"), last_name: auth.dig("info", "last_name"))
     end
@@ -28,6 +30,30 @@ class SessionsController < ApplicationController
     if user
       session[:user_id] = user.id
       redirect_to alumni_path, notice: "Signed in with Google."
+    elsif trusted
+      email = auth.dig("info", "email").to_s.strip.downcase
+      known_user = User.find_by(email: email)
+      if known_user
+        message = if !known_user.active? && (known_user.google_uid.blank? || known_user.google_uid == auth["uid"])
+          "This account has been deactivated. Contact support for help."
+        else
+          "Google sign-in was unsuccessful or this account is not authorized."
+        end
+        redirect_to login_path, alert: message
+      elsif User.exists?(google_uid: auth["uid"])
+        redirect_to login_path, alert: "Google sign-in was unsuccessful or this account is not authorized."
+      else
+        access_request = AccessRequest.where(email: email).newest_first.first
+        if access_request && (access_request.google_uid.blank? || access_request.google_uid == auth["uid"])
+          session[:access_request_id] = access_request.id
+          redirect_to access_request_status_path
+        elsif access_request
+          redirect_to login_path, alert: "Google sign-in was unsuccessful or this account is not authorized."
+        else
+          session[:access_request_identity] = { "uid" => auth["uid"], "email" => email, "name" => auth.dig("info", "name").to_s }
+          redirect_to new_access_request_path
+        end
+      end
     else
       redirect_to login_path, alert: "Google sign-in was unsuccessful or this account is not authorized."
     end

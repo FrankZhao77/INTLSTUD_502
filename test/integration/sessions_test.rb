@@ -31,16 +31,16 @@ class SessionsTest < ActionDispatch::IntegrationTest
     assert_redirected_to login_path
   end
 
-  test "US-01 AC 0.3 unregistered Google accounts are denied without creating users" do
+  test "US-14 AC 0.1 unregistered Google accounts request access without creating users" do
     sign_in_as(users(:manager))
     OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(users(:manager),
       uid: "unknown-google", info: { email: "unknown@example.com" })
     assert_no_difference "User.count" do
       get "/auth/google_oauth2/callback"
     end
-    assert_redirected_to login_path
+    assert_redirected_to new_access_request_path
     assert_nil session[:user_id]
-    assert flash[:alert].present?
+    assert_equal "unknown@example.com", session[:access_request_identity]["email"]
   end
 
   test "US-01 AC 0.4 signed-out deep links require sign-in" do

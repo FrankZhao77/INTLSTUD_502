@@ -1,0 +1,9 @@
+<h1>Access request status</h1>
+<% if @access_request.pending? %>
+  <p>Your request is waiting for approval. You will be able to sign in once a manager approves it.</p>
+<% elsif @access_request.rejected? %>
+  <p>Access was not granted. Contact <%= mail_to support_email, support_email, translate: "no" %> for help.</p>
+<% else %>
+  <p>Your request was approved. Sign in with Google to use the directory.</p>
+<% end %>
+<p><%= link_to "Sign in", login_path %></p>
