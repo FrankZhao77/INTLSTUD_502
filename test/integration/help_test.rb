@@ -9,9 +9,12 @@ class HelpTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", text: "Help guide"
     assert_select "section#signing-in"
+    assert_select "section#requesting-access h2"
+    assert_select "section#requesting-access a[href=?]", new_access_request_path
+    assert_select "section#language h2"
     assert_select "section#roles"
     assert_select "section#getting-help a[href=?]", "mailto:frankzhao@tamu.edu"
-    assert_select "section#browsing, section#adding, section#deleting, section#accounts, #your-role", count: 0
+    assert_select "section#browsing, section#adding, section#deleting, section#requests, section#accounts, #your-role", count: 0
     assert_select "header nav a[href=?]", help_path, text: "Help"
   end
 
@@ -33,7 +36,9 @@ class HelpTest < ActionDispatch::IntegrationTest
     assert_select "section#browsing"
     assert_select "section#searching"
     assert_select "section#viewing"
-    assert_select "section#my-profile, section#adding, section#editing, section#deleting, section#accounts", count: 0
+    assert_select "section#requesting-access h2"
+    assert_select "section#language h2"
+    assert_select "section#my-profile, section#adding, section#editing, section#deleting, section#requests, section#accounts", count: 0
     assert_contents_links_resolve
   end
 
@@ -45,7 +50,9 @@ class HelpTest < ActionDispatch::IntegrationTest
     assert_select "#your-role h2", text: /Alumni student/
     assert_select "section#my-profile"
     assert_select "section#editing"
-    assert_select "section#adding, section#deleting, section#accounts", count: 0
+    assert_select "section#requesting-access h2"
+    assert_select "section#language h2"
+    assert_select "section#adding, section#deleting, section#requests, section#accounts", count: 0
   end
 
   test "managers see record management and account administration" do
@@ -58,6 +65,10 @@ class HelpTest < ActionDispatch::IntegrationTest
     assert_select "section#editing"
     assert_select "section#deleting"
     assert_select "section#accounts"
+    assert_select "section#requests h2"
+    assert_select "section#requests a[href=?]", access_requests_path
+    assert_select "section#accounts a[href=?]", users_path
+    assert_select "section#language h2"
     assert_select "section#my-profile", count: 0
     assert_contents_links_resolve
   end

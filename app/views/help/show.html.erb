@@ -19,6 +19,8 @@
     <h2 id="guide-contents-heading">In this guide</h2>
     <ol class="guide-contents">
       <li><a href="#signing-in">Signing in and out</a></li>
+      <li><a href="#requesting-access">Requesting access</a></li>
+      <li><a href="#language">Changing the language</a></li>
       <li><a href="#roles">Roles and permissions</a></li>
       <% if logged_in? %>
         <li><a href="#browsing">Browsing the directory</a></li>
@@ -35,6 +37,7 @@
         <% end %>
         <% if manager %>
           <li><a href="#deleting">Deleting and restoring records</a></li>
+          <li><a href="#requests">Approving access requests</a></li>
           <li><a href="#accounts">User accounts and access</a></li>
         <% end %>
         <li><a href="#privacy">Protecting alumni information</a></li>
@@ -47,16 +50,32 @@
     <h2 id="signing-in-heading">Signing in and out</h2>
     <ol>
       <li>Select <strong>Sign in with Google</strong> on the sign-in page.</li>
-      <li>Choose the Google account that ISA registered for you. There is no separate password for this site.</li>
-      <li>After signing in you arrive at the alumni directory.</li>
+      <li>Choose your Google account. There is no separate password for this site.</li>
+      <li>An active registered account opens the directory. Otherwise, request access below and wait for a manager's decision.</li>
     </ol>
-    <p>Only accounts that ISA has registered in advance can sign in. You cannot create an account yourself. If you see "Google sign-in was unsuccessful or this account is not authorized," check that you picked the correct Google account; if you did, your account has not been registered yet, so <a href="#getting-help">contact support</a>.</p>
+    <p>If sign-in fails, check that you chose the correct Google account and <a href="#getting-help">contact support</a>. A deactivated account needs manager reactivation; submitting another request does not bypass deactivation.</p>
     <p>Select <strong>Sign Out</strong> at the top of any page when you are finished, especially on a shared or public computer. After you sign out, the browser's Back button does not bring the directory back.</p>
+  </section>
+
+  <section id="requesting-access" aria-labelledby="requesting-access-heading">
+    <h2 id="requesting-access-heading">Requesting access</h2>
+    <ol>
+      <li>Use <%= link_to "Request access", new_access_request_path %> on the sign-in page, or the same link ISA sends you, and sign in with Google.</li>
+      <li>Check your pre-filled name and read-only Google email. Correct your name if necessary, choose alumnus or current ISA member, and enter your graduation year if known.</li>
+      <li>Select <strong>Submit request</strong>. The confirmation says your request is waiting for approval. Sign in again to see its status.</li>
+    </ol>
+    <p>Pending requests cannot open the directory. Once approved, sign in again to enter. If rejected, contact the support address shown on the status page. Approval does not create or link an alumni profile; ask a manager to arrange that separately.</p>
+  </section>
+
+  <section id="language" aria-labelledby="language-heading">
+    <h2 id="language-heading">Changing the language</h2>
+    <p>Choose a language from <strong>Language</strong> at the top of any page. Menus, instructions, messages, and confirmations are translated automatically. Your choice stays in this browser across navigation and sign-in for one year; choose <strong>English</strong> to restore the original text.</p>
+    <p>Names, contact information, nationality, and entered position titles stay as entered. If translation is unavailable, the previous language remains; you can return to English without using the translation service.</p>
   </section>
 
   <section id="roles" aria-labelledby="roles-heading">
     <h2 id="roles-heading">Roles and permissions</h2>
-    <p>Every account has one role, shown at the top of the page next to Sign Out. Your role decides what you can do. Roles are assigned by ISA when your account is registered and cannot be changed from inside the site.</p>
+    <p>Every account has one role, shown at the top of the page next to Sign Out. Your role decides what you can do. Managers assign roles and can change them through <strong>Users</strong>; requesting access cannot grant manager permissions.</p>
     <div class="table-scroll">
       <table>
         <caption class="visually-hidden">What each role can do</caption>
@@ -74,6 +93,7 @@
           <tr><th scope="row">Change a record</th><td>No</td><td>Own profile only</td><td>Any record</td></tr>
           <tr><th scope="row">Add a record</th><td>No</td><td>No</td><td>Yes</td></tr>
           <tr><th scope="row">Delete and restore records</th><td>No</td><td>No</td><td>Yes</td></tr>
+          <tr><th scope="row">Approve requests and manage user access</th><td>No</td><td>No</td><td>Yes</td></tr>
         </tbody>
       </table>
     </div>
@@ -103,8 +123,8 @@
       <h2 id="viewing-heading">Viewing an alumni record</h2>
       <p>A record page has two parts:</p>
       <ul>
-        <li><strong>Alumni details</strong>: name, graduation year, and contact information such as email and phone. A person can have more than one of each; "Primary" marks the preferred one.</li>
-        <li><strong>ISA position history</strong>: each position the person held in ISA with its start and end year, oldest first. A blank end year, shown as "Not provided", means no end year was recorded, for example because the position is ongoing.</li>
+        <li><strong>Alumni details</strong>: name, graduation year, optional nationality/country, and contact information such as email and phone. A person can have more than one of each; "Primary" marks the preferred one.</li>
+        <li><strong>ISA position history</strong>: each position and its years held, most recent start year first. A blank end year is shown as "to present".</li>
       </ul>
       <p><strong>Back to directory</strong> returns to the full list. "Record not found" means the record was removed or the link is out of date.</p>
     </section>
@@ -143,6 +163,7 @@
         <ul>
           <li><strong>First name</strong> and <strong>Last name</strong> are required.</li>
           <li><strong>Graduation year</strong> is optional. Enter a whole year between 1900 and 2100.</li>
+          <li><strong>Nationality / country</strong> is optional plain text, shown as "Not provided" when blank and never translated.</li>
         </ul>
         <h3>Contact information</h3>
         <ul>
@@ -184,17 +205,25 @@
         <p>The record returns to the directory and search exactly as it was. A deleted record cannot be edited; restore it first.</p>
       </section>
 
+      <section id="requests" aria-labelledby="requests-heading">
+        <h2 id="requests-heading">Approving access requests</h2>
+        <ol>
+          <li>Open <%= link_to "Pending requests", access_requests_path %> from the directory. The link shows how many are waiting; the list shows newest pending requests first, with name, Google email, requested role, and request date.</li>
+          <li>Check that the requester is a genuine alumnus or ISA member. Select <strong>Approve</strong> to grant the requested role, or <strong>Reject</strong> to deny access.</li>
+          <li>The decision is final for that request; its buttons disappear. You cannot decide a request for your own email.</li>
+        </ol>
+        <p>Approved people can sign in immediately. Alumni students still need their existing profile linked by an authorized operator; approval never creates a directory record automatically.</p>
+      </section>
+
       <section id="accounts" aria-labelledby="accounts-heading">
         <h2 id="accounts-heading">User accounts and access</h2>
-        <p>Alumni records and sign-in accounts are separate. A record is an entry in the directory; an account lets a person sign in. Managers maintain records in the site. Accounts are set up by the support team, not from inside the site.</p>
-        <p><a href="#getting-help">Contact support</a> to:</p>
-        <ul>
-          <li><strong>Give someone access</strong>: send their full name, the Google email address they will sign in with, and the role they should have.</li>
-          <li><strong>Change someone's role</strong>, for example to make another officer a manager.</li>
-          <li><strong>Link an alumni student to their record</strong>, so they get <strong>My profile</strong> and can update their own details. Say which record is theirs; accounts are never matched to records by name automatically.</li>
-          <li><strong>Remove someone's access</strong>: a deactivated account is signed out the next time it loads a page and cannot sign back in.</li>
-        </ul>
-        <p>Each account works with one Google account only. If a person needs to sign in with a different Google account, ask support to update it.</p>
+        <ol>
+          <li>Open <%= link_to "Users", users_path %> to see registered names, emails, roles, and active status.</li>
+          <li>Choose manager, alumni student, or ISA member beside a user and select <strong>Save</strong>. The confirmation means the new permissions apply on their next request, including their next sign-in.</li>
+          <li>Select <strong>Deactivate</strong> to block sign-in and existing sessions, or <strong>Reactivate</strong> to restore access with the stored role.</li>
+        </ol>
+        <p>The last active manager cannot be demoted or deactivated. Assign another active manager first. Deleting an alumni record does not revoke its user's directory access; deactivate the account separately when necessary.</p>
+        <p>Records and accounts are separate. <a href="#getting-help">Contact support</a> for trusted pre-registration, linking an alumni student to the correct existing record, or changing a bound Google identity. Accounts are never matched to records by name automatically.</p>
       </section>
     <% end %>
 
