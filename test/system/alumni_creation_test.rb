@@ -65,8 +65,8 @@ class AlumniCreationTest < ApplicationSystemTestCase
     assert_text "979-555-0199"
     within ".positions-table" do
       assert_selector "tbody tr", count: 2
-      assert_selector "tr", text: "President 2023 2024"
-      assert_selector "tr", text: "Treasurer 2024 Not provided"
+      assert_selector "tr", text: "President 2023 – 2024"
+      assert_selector "tr", text: "Treasurer 2024 – to present"
     end
   end
 
