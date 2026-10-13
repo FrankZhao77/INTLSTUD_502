@@ -2,32 +2,34 @@
 
 # Heroku pipeline
 
-## Current deployment
+## Current deployment — read-only snapshot, 2026-10-13 UTC
 
 - Pipeline: https://dashboard.heroku.com/pipelines/52e7deeb-2aea-451a-804a-218a215c4ab1
 - Staging: https://isa-alumni-staging-frank-afc5f196de95.herokuapp.com/
-- Intended staging source: `test`, gated by passing CI. On 2026-10-09 the
-  GitHub integration was confirmed to have `branch=main`, `auto_deploy=true`,
-  and `wait_for_ci=true`. Attempts to change it through the authenticated
-  integration API returned HTTP 404; the setting was not changed.
-- At Gaston's explicit request to open staging immediately, commit `ab0c5a96`
-  from `feature/staging-public-manager-testing` (PR #34) was manually deployed
-  after all six CI checks passed. Release v17 ran the public-account migration;
-  release v18 enabled public testing. No branch was merged.
-- Before the next automatic deployment, the integration owner must pause
-  auto-deploys in the staging app's Deploy tab, bring `test` up to date through
-  reviewed PRs including the public-account safeguards, then select `test`
-  and retain the CI gate. Current `test` is older than the deployed code.
-  A push to `main` can otherwise overwrite this manual feature deployment.
-- Staging resources: one Basic web dyno and one Essential-0 Postgres database.
+  Current successful release **v27** uses commit
+  `44a71f372cfc7289efacce46538fd1e2026ef763` (translation caching, PR #43).
+  Its build succeeded at 2026-10-13T01:46:27Z; the release completed at
+  2026-10-13T01:47:02Z.
+- Staging GitHub integration is now verified as `branch=test`,
+  `auto_deploy=true`, `wait_for_ci=true`. This supersedes the October 9
+  `main` wiring and manual feature deployment recorded previously.
 - Production: https://isa-alumni-production-8eaccc654221.herokuapp.com/
-  (customer-owned). Its current release v7 contains code `7f53e23`.
-- The inspected pipeline contains the staging app only; production is not
-  attached to it. A staging-to-production pipeline promotion path is not
-  currently configured.
-- The two apps have distinct Postgres add-ons. Configuration and database
-  contents must remain separate; a code deployment does not copy either.
-- Deployment PR #13 and Sprint 1 application PRs #8–#12 are merged into `main`.
+  (customer-owned). Current successful release **v7** still uses
+  `7f53e23cc158ad812d2cc4ed4ffe7e83d57eceb8`; its last code deployment was
+  v5 on September 28. The v6/v7 releases changed configuration, not code.
+- Production GitHub integration is verified as `branch=main`,
+  `auto_deploy=false`, `wait_for_ci=true`. Merging the promotion PR does
+  **not** automatically deploy production.
+- The pipeline currently contains only the staging app in its staging stage.
+  Production is not attached; a staging-to-production pipeline promotion is
+  not available without separately approved owner configuration.
+- Evidence: Heroku releases, current slug commit metadata, build metadata,
+  pipeline couplings, and authenticated read-only GitHub-integration metadata
+  for each app UUID. No database was accessed or cloud setting changed.
+  Config values were not inspected; OAuth validity, translation credentials,
+  normal-role behavior, and current config-name inventory remain unverified.
+- Keep each app's configuration and database separate. A deployment does not
+  copy either. Never restore staging data into production.
 
 Deploy this application using the Heroku Ruby buildpack on heroku-24. The
 application uses import maps, so it does not need the guide's Node buildpack,
@@ -35,22 +37,20 @@ package.json, or Yarn installation.
 
 ## Branch flow
 
-The intended flow is `feature -> dev -> test -> main`: `dev` is integration,
-`test` is system testing with staging validation, and `main` is the
-customer-accepted production baseline. The current deployment wiring differs
-from that intended flow, as recorded above; merging a PR alone is not proof
-of deployment to either app.
+The agreed flow is **`feature/* -> test -> main`**. Create each feature branch
+from fresh `origin/test` and target its PR at `test`. `dev` is stale and is
+not an integration branch or PR target for this workflow.
 
-Sprint 1 features went directly into `main`. On 2026-09-28, catch-up PRs
-[#15](https://github.com/FrankZhao77/INTLSTUD_502/pull/15) (`main` into `test`)
-and [#16](https://github.com/FrankZhao77/INTLSTUD_502/pull/16) (`main` into `dev`)
-were opened using history-preserving merge branches and merged on 2026-09-28.
-Their current tips still differ from the newer `main`; synchronization at that
-time did not make them permanently identical.
+Require review and all six CI checks (`scan_ruby`, `scan_js`, `lint`, `test`,
+`system-test`, `coverage`) before a teammate merges. Validate the resulting
+`test` SHA on staging; then use a reviewed `test -> main` promotion PR.
+Do not push directly to long-lived branches. Draft
+[#38](https://github.com/FrankZhao77/INTLSTUD_502/pull/38) is the promotion
+vehicle, not evidence that all pending Sprint 2 work is merged or deployed.
 
-From Sprint 2 onward, create feature branches from `dev` and target feature
-PRs at `dev`. Promote reviewed work by PR `dev -> test -> main`, with passing
-CI before each merge. Do not push directly to the long-lived branches.
+Verify build and release SHAs after each deployment: a green PR, a branch
+merge, and a successful release are distinct evidence. Production remains
+behind both `main` and staging in the snapshot above.
 
 ## Configuration
 
@@ -68,31 +68,51 @@ CI before each merge. Do not push directly to the long-lived branches.
   `WEB_CONCURRENCY=1`. Never commit secrets or copy the local `.env` to Heroku.
 - The directory and Google sign-in are merged into `main`. A staging login page
   alone does not verify OAuth configuration, account provisioning, or role access.
+- OAuth uses `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`, with
+  each app's own Google callback allowlist. Translation uses
+  `GOOGLE_TRANSLATE_API_KEY`; `SUPPORT_EMAIL` supplies the help/rejection contact.
+- Require `APP_DEPLOYMENT=production` and `PUBLIC_MANAGER_TESTING=false`
+  (or unset) in production. These are required deployment settings, not
+  claims that current cloud values were inspected.
 
-## Dashboard workflow
+## Deployment workflow
 
-1. Create a pipeline connected to `FrankZhao77/INTLSTUD_502`.
-2. Create a staging app and attach it to the staging stage. Choose heroku-24,
-   configure the settings above, and connect it to the repository.
-3. Publish the reviewed deployment changes to the `test` branch. Create `dev`
-   if required by the course workflow, preserving existing branches.
-4. Deploy `test` to staging and inspect build and release logs. Verify `/` and
-   `/up` over HTTPS. Optionally enable automatic deployments after CI passes.
-5. Enable Review Apps with automatic creation/destruction options unchecked,
-   as requested by the course guide. Create a review app manually using the
-   dashboard's available branch or pull-request workflow. Each review database
-   is isolated and billable; the CI-only `in-dyno` plan is not supported here.
-6. Create a separate production app, configure its database and secrets, and
-   attach it to the production stage. Promote the validated staging build.
-   Keep the staging app in staging; moving it to production would remove the
-   separate staging environment. Verify the production release and endpoints.
+1. Merge reviewed feature PRs into `test` only after their six CI checks pass.
+   Staging auto-deploys `test` after CI; inspect its successful build and
+   release and match the full SHA rather than assuming the deployment ran.
+2. Verify `/` and `/up`, then perform authorized normal-role smoke checks.
+   Public-manager staging mode cannot prove manager/alumni/ISA authorization:
+   normal-role verification needs public testing disabled in an authorized
+   isolated environment. Never use real alumni data for evidence.
+3. Review the full `test -> main` diff, migration inventory, per-app ENV
+   requirements, and rollback compatibility before approving promotion.
+4. After a teammate merges the promotion, the production owner must manually
+   deploy the accepted `main` revision using the existing GitHub connection.
+   Auto-deploy is off. Do not use pipeline promotion while production is
+   unattached. Any wiring change is a separate owner-approved action.
+5. The `Procfile` release phase runs `bundle exec rails db:migrate` against
+   the target app's database before the new release serves traffic. A failed
+   release must be investigated, not bypassed with seeds or schema loading.
+   No operator should run migrations from this preparation task.
+6. Record the successful production release, full slug/build SHA, CI links,
+   and authorized post-deploy smoke evidence. Config and database contents
+   are not promoted with the code.
 
-## Later updates
+Review apps are optional, isolated, and billable. `app.json` selects the Ruby
+buildpack, heroku-24, and Essential-0 Postgres. Do not create apps, add-ons,
+or pipeline attachments as part of documentation preparation.
 
-Merge reviewed work to `test`, validate the staging deployment, then promote
-the build to production. Database contents and config vars are not promoted.
-Review migrations before promotion; the release command applies migrations
-to the target app's database.
+### Release rollback
+
+An authorized owner can select a known-good, schema-compatible release with
+`heroku releases:rollback vNN --app isa-alumni-production` (replace `vNN`
+only after inspecting release history). A code rollback is not a database
+rollback: migrations and new request/nationality data remain. Heroku rollback
+also restores the selected release's configuration, so re-check production
+safety settings without printing secrets. Do not blindly choose the old v7
+or run down migrations; old code may lack public-account safeguards and new
+authorization behavior. Prefer a reviewed forward fix when compatibility is
+uncertain. Never copy databases or seed production to recover a release.
 
 OAuth requires per-app callback URLs and credentials before deployed sign-in
 can be verified. Uploaded files will need persistent object storage before
@@ -106,11 +126,15 @@ alumni/contact data is safe for public access and modification**. The migration
 adds `users.public_test_account` with a false default; it does not promote or
 register existing production users.
 
-### Live staging verification — 2026-10-09
+### Historical staging verification — 2026-10-09
 
-- Staging release v18 has `APP_DEPLOYMENT=staging` and
-  `PUBLIC_MANAGER_TESTING=true`; production remains at v7 with the public flag
-  unset. Production code/configuration was not changed.
+The following is historical evidence, not a new database inspection or proof
+of current configuration. The read-only snapshot above supersedes its release
+and branch information.
+
+- Staging release v18 was recorded with `APP_DEPLOYMENT=staging` and
+  `PUBLIC_MANAGER_TESTING=true`; production was v7 with the public flag unset.
+  These values were not re-read during Sprint 2 promotion preparation.
 - Before opening access, staging contained eight demo profiles whose contact
   rows all used `example.com` email addresses, in its separate database.
 - `/up` returned the healthy page. The live login page showed the public-test
