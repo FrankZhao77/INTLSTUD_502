@@ -5,10 +5,12 @@
 <p class="page-intro">Connect with former members of the International Student Association.</p>
 
 <% if current_user.manager? %>
-  <p class="form-actions">
+  <div class="form-actions">
     <%= link_to "Add Alumni", new_alumnus_path, class: "button" %>
     <%= link_to "Recently deleted", deleted_alumni_path %>
-  </p>
+    <%= link_to "Pending requests (#{AccessRequest.pending.count})", access_requests_path %>
+    <%= help_tip("Managing records", anchor: "adding") { "Add Alumni creates a new directory record. Recently deleted lists removed records, which you can restore. To change or delete a record, open it from the list below." } %>
+  </div>
 <% end %>
 
 <%= render "search" %>
@@ -28,7 +30,7 @@
       <tbody>
         <% @alumni.each do |alumnus| %>
           <tr>
-            <th scope="row"><%= link_to alumnus.full_name, alumnus_path(alumnus) %></th>
+            <th scope="row"><%= link_to alumnus.full_name, alumnus_path(alumnus), translate: "no" %></th>
             <td><%= display_optional(alumnus.graduation_year) %></td>
           </tr>
         <% end %>

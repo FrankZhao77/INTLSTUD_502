@@ -27,7 +27,9 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body data-private-page="<%= logged_in? %>">
+  <body data-private-page="<%= logged_in? %>"
+  data-controller="translation"
+  data-translation-url-value="<%= translate_path %>">
     <a class="skip-link" href="#main-content">Skip to main content</a>
     <header class="site-header">
       <div class="page-width header-content">
@@ -35,18 +37,41 @@
         <% if logged_in? %>
           <nav aria-label="Main navigation">
             <%= link_to "Directory", alumni_path %>
+            <%= link_to "Users", users_path if current_user.manager? %>
             <% if current_user.alumni_student? %>
-              <% profile = current_user.alumnus %>
-              <% if profile && !profile.removed? %>
-                <%= link_to "My profile", alumnus_path(profile) %>
-              <% end %>
+              <%= link_to "My profile", my_profile_path %>
             <% end %>
+            <%= link_to "Help", help_path %>
             <span class="user-role"><%= user_role_label(current_user) %></span>
+            <%= help_tip("Your role", anchor: "roles") { role_summary(current_user) } %>
             <%= button_to "Sign Out", logout_path, method: :delete, class: "button button-secondary" %>
           </nav>
+        <% else %>
+          <nav aria-label="Main navigation">
+            <%= link_to "Help", help_path %>
+          </nav>
         <% end %>
+        <div class="language-picker" translate="no">
+          <label for="language-select">Language:</label>
+          <select id="language-select" data-translation-target="language" data-action="change->translation#change">
+            <option value="en" selected>English</option>
+            <% Rails.configuration.x.translation_languages.each do |code, language| %>
+              <%= tag.option(language.fetch(:label), value: code, data: { direction: language.fetch(:direction, "ltr") }) %>
+            <% end %>
+          </select>
+
+          <small
+            role ="status"
+            data-translation-target="status">
+          </small>
+
+          <small>
+            Automatic translation by
+            <a href="https://translate.google.com/" target="_blank" rel="noopener noreferrer">Google Translate</a>
+          </small>
       </div>
-    </header>
+    </div>
+  </header>
     <main id="main-content" class="page-width" tabindex="-1">
       <% if Rails.configuration.x.public_manager_testing %>
         <aside class="flash flash-alert" aria-label="Public test environment">

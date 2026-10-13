@@ -1,0 +1,246 @@
+<%# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/help_controller.rb. %>
+<% content_for :title, "Help guide | ISA Alumni Directory" %>
+<% manager = logged_in? && current_user.manager? %>
+<% alumni_student = logged_in? && current_user.alumni_student? %>
+
+<div class="guide">
+  <p><%= link_to logged_in? ? "Back to directory" : "Back to sign in", logged_in? ? alumni_path : login_path %></p>
+  <h1>Help guide</h1>
+  <p class="page-intro">What each part of the ISA Alumni Directory does and how to use it. Look for the <strong>?</strong> buttons next to features throughout the site for a short explanation in place.</p>
+
+  <% if logged_in? %>
+    <div class="detail-card guide-role" id="your-role">
+      <h2>You are signed in as: <%= user_role_label(current_user) %></h2>
+      <p><%= role_summary(current_user) %> This guide shows the sections that apply to your role.</p>
+    </div>
+  <% end %>
+
+  <div class="detail-card">
+    <h2 id="guide-contents-heading">In this guide</h2>
+    <ol class="guide-contents">
+      <li><a href="#signing-in">Signing in and out</a></li>
+      <li><a href="#requesting-access">Requesting access</a></li>
+      <li><a href="#language">Changing the language</a></li>
+      <li><a href="#roles">Roles and permissions</a></li>
+      <% if logged_in? %>
+        <li><a href="#browsing">Browsing the directory</a></li>
+        <li><a href="#searching">Searching by name</a></li>
+        <li><a href="#viewing">Viewing an alumni record</a></li>
+        <% if alumni_student %>
+          <li><a href="#my-profile">Updating your own profile</a></li>
+        <% end %>
+        <% if manager %>
+          <li><a href="#adding">Adding an alumni record</a></li>
+        <% end %>
+        <% if manager || alumni_student %>
+          <li><a href="#editing">Filling in the record form</a></li>
+        <% end %>
+        <% if manager %>
+          <li><a href="#deleting">Deleting and restoring records</a></li>
+          <li><a href="#requests">Approving access requests</a></li>
+          <li><a href="#accounts">User accounts and access</a></li>
+        <% end %>
+        <li><a href="#privacy">Protecting alumni information</a></li>
+      <% end %>
+      <li><a href="#getting-help">Getting help</a></li>
+    </ol>
+  </div>
+
+  <section id="signing-in" aria-labelledby="signing-in-heading">
+    <h2 id="signing-in-heading">Signing in and out</h2>
+    <ol>
+      <li>Select <strong>Sign in with Google</strong> on the sign-in page.</li>
+      <li>Choose your Google account. There is no separate password for this site.</li>
+      <li>An active registered account opens the directory. Otherwise, request access below and wait for a manager's decision.</li>
+    </ol>
+    <p>If sign-in fails, check that you chose the correct Google account and <a href="#getting-help">contact support</a>. A deactivated account needs manager reactivation; submitting another request does not bypass deactivation.</p>
+    <p>Select <strong>Sign Out</strong> at the top of any page when you are finished, especially on a shared or public computer. After you sign out, the browser's Back button does not bring the directory back.</p>
+  </section>
+
+  <section id="requesting-access" aria-labelledby="requesting-access-heading">
+    <h2 id="requesting-access-heading">Requesting access</h2>
+    <ol>
+      <li>Use <%= link_to "Request access", new_access_request_path %> on the sign-in page, or the same link ISA sends you, and sign in with Google.</li>
+      <li>Check your pre-filled name and read-only Google email. Correct your name if necessary, choose alumnus or current ISA member, and enter your graduation year if known.</li>
+      <li>Select <strong>Submit request</strong>. The confirmation says your request is waiting for approval. Sign in again to see its status.</li>
+    </ol>
+    <p>Pending requests cannot open the directory. Once approved, sign in again to enter. An approved alumnus receives a linked alumni record with their name and graduation year; use <strong>My profile</strong> to view it and <strong>Edit</strong> to add or change details. ISA-member accounts remain read-only. If rejected, contact the support address shown on the status page. If you already have an active account, Request access signs you in without changing your role.</p>
+  </section>
+
+  <section id="language" aria-labelledby="language-heading">
+    <h2 id="language-heading">Changing the language</h2>
+    <p>Choose a language from <strong>Language</strong> at the top of any page. Menus, instructions, messages, and confirmations are translated automatically. Your choice stays in this browser across navigation and sign-in for one year; choose <strong>English</strong> to restore the original text.</p>
+    <p>Names, contact information, nationality, and entered position titles stay as entered. If translation is unavailable, the previous language remains; you can return to English without using the translation service.</p>
+  </section>
+
+  <section id="roles" aria-labelledby="roles-heading">
+    <h2 id="roles-heading">Roles and permissions</h2>
+    <p>Every account has one role, shown at the top of the page next to Sign Out. Your role decides what you can do. Managers assign roles and can change them through <strong>Users</strong>; requesting access cannot grant manager permissions.</p>
+    <div class="table-scroll">
+      <table>
+        <caption class="visually-hidden">What each role can do</caption>
+        <thead>
+          <tr>
+            <th scope="col">Task</th>
+            <th scope="col">ISA member</th>
+            <th scope="col">Alumni student</th>
+            <th scope="col">Manager</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Browse and search the directory</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+          <tr><th scope="row">View an alumni record</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+          <tr><th scope="row">Change a record</th><td>No</td><td>Own profile only</td><td>Any record</td></tr>
+          <tr><th scope="row">Add a record</th><td>No</td><td>No</td><td>Yes</td></tr>
+          <tr><th scope="row">Delete and restore records</th><td>No</td><td>No</td><td>Yes</td></tr>
+          <tr><th scope="row">Approve requests and manage user access</th><td>No</td><td>No</td><td>Yes</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>If you open a page your role does not allow, you see a "Not permitted" message. Nothing is changed; use <strong>Back to directory</strong> to continue.</p>
+  </section>
+
+  <% if logged_in? %>
+    <section id="browsing" aria-labelledby="browsing-heading">
+      <h2 id="browsing-heading">Browsing the directory</h2>
+      <p>The <strong>Directory</strong> link at the top of every page opens the full list of alumni. The list is in alphabetical order by last name, then first name, and shows each person's name and graduation year.</p>
+      <p>Select a name to open that person's record. "Not provided" means the information has not been entered; it is not an error.</p>
+    </section>
+
+    <section id="searching" aria-labelledby="searching-heading">
+      <h2 id="searching-heading">Searching by name</h2>
+      <ul>
+        <li>Type all or part of a name in <strong>Search by name</strong> and select <strong>Search</strong> (or press Enter).</li>
+        <li>Capital letters do not matter: "amir", "AMIR", and "Amir" find the same people.</li>
+        <li>Search looks at the name as it is displayed, first name then last name, so "amir al" finds Amir Alum.</li>
+        <li>Search covers names only, not email addresses, graduation years, or positions.</li>
+        <li><strong>Clear</strong> removes the search and shows the whole directory again.</li>
+        <li>"No alumni found" means no name matches. Check the spelling or try fewer letters.</li>
+      </ul>
+    </section>
+
+    <section id="viewing" aria-labelledby="viewing-heading">
+      <h2 id="viewing-heading">Viewing an alumni record</h2>
+      <p>A record page has two parts:</p>
+      <ul>
+        <li><strong>Alumni details</strong>: name, graduation year, optional nationality/country, and contact information such as email and phone. A person can have more than one of each; "Primary" marks the preferred one.</li>
+        <li><strong>ISA position history</strong>: each position and its years held, most recent start year first. A blank end year is shown as "to present".</li>
+      </ul>
+      <p><strong>Back to directory</strong> returns to the full list. "Record not found" means the record was removed or the link is out of date.</p>
+    </section>
+
+    <% if alumni_student %>
+      <section id="my-profile" aria-labelledby="my-profile-heading">
+        <h2 id="my-profile-heading">Updating your own profile</h2>
+        <p>Open <strong>My profile</strong> at the top of the page, then select <strong>Edit</strong> to update your details, contacts, and position history. New alumni approvals include a linked profile. If your older account has no profile yet, select <strong>Create my profile</strong> to create it and open the edit form. See <a href="#editing">Filling in the record form</a>.</p>
+        <p>You can change only your own record. If you already appear in the directory but your account is not linked, <a href="#getting-help">contact support</a> to have that record linked instead of creating a duplicate. If your linked record has been removed, a manager must restore it before you can view or edit it; creating another profile does not bypass removal.</p>
+      </section>
+    <% end %>
+
+    <% if manager %>
+      <section id="adding" aria-labelledby="adding-heading">
+        <h2 id="adding-heading">Adding an alumni record</h2>
+        <ol>
+          <li>On the directory page, select <strong>Add Alumni</strong>.</li>
+          <li>Fill in the form. Only first name and last name are required. See <a href="#editing">Filling in the record form</a>.</li>
+          <li>Select <strong>Save</strong>. You return to the directory with the message "Alumni record created". <strong>Cancel</strong> leaves without saving.</li>
+        </ol>
+        <p>Adding a record does not create a sign-in account for that person. See <a href="#accounts">User accounts and access</a>.</p>
+      </section>
+    <% end %>
+
+    <% if manager || alumni_student %>
+      <section id="editing" aria-labelledby="editing-heading">
+        <h2 id="editing-heading">Filling in the record form</h2>
+        <p>
+          <% if manager %>
+            The same form is used to add a record and to change one. To change a record, open it and select <strong>Edit</strong>.
+          <% else %>
+            Open your record with <strong>My profile</strong> and select <strong>Edit</strong>.
+          <% end %>
+        </p>
+        <h3>Alumni details</h3>
+        <ul>
+          <li><strong>First name</strong> and <strong>Last name</strong> are required.</li>
+          <li><strong>Graduation year</strong> is optional. Enter a whole year between 1900 and 2100.</li>
+          <li><strong>Nationality / country</strong> is optional plain text, shown as "Not provided" when blank and never translated.</li>
+        </ul>
+        <h3>Contact information</h3>
+        <ul>
+          <li><strong>Email</strong> and <strong>Phone</strong> are optional. An email must be a complete address, such as name@example.com.</li>
+          <li>To remove a contact from an existing record, clear its field and save.</li>
+        </ul>
+        <h3>ISA position history</h3>
+        <ul>
+          <li>Positions are optional. For each one you enter, choose a <strong>Position</strong> and give a <strong>Start year</strong>.</li>
+          <li>Leave <strong>End year</strong> blank for a position that is still held. An end year cannot be earlier than the start year.</li>
+          <li><strong>Add position</strong> adds another entry, for people who held several positions or the same position more than once.</li>
+          <li><strong>Remove position</strong> takes an entry off the form. On an existing record, the entry is deleted when you save.</li>
+          <li>The same position cannot be entered twice with the same start year.</li>
+        </ul>
+        <h3>Saving</h3>
+        <ul>
+          <li>Select <strong>Save</strong> to keep your changes. Pressing Enter in a text box does not save, so a record is never saved by accident.</li>
+          <li>If something is wrong, a "Please correct the following errors" box lists what to fix. Nothing is saved until every error is fixed, and what you typed stays in the form.</li>
+          <li><strong>Cancel</strong> returns to the directory without saving.</li>
+        </ul>
+      </section>
+    <% end %>
+
+    <% if manager %>
+      <section id="deleting" aria-labelledby="deleting-heading">
+        <h2 id="deleting-heading">Deleting and restoring records</h2>
+        <p>Deleting is reversible. A deleted record is hidden, not erased, and keeps its details, contacts, and position history.</p>
+        <h3>Delete a record</h3>
+        <ol>
+          <li>Open the record and select <strong>Delete</strong>.</li>
+          <li>Confirm when asked "Are you sure?". Choosing Cancel leaves the record as it was.</li>
+        </ol>
+        <p>The record disappears from the directory and from search. ISA members and alumni students can no longer open it, including the alumni student it belongs to.</p>
+        <h3>Restore a record</h3>
+        <ol>
+          <li>On the directory page, select <strong>Recently deleted</strong>. The list shows who removed each record and when, most recent first.</li>
+          <li>Select <strong>Restore</strong> beside the record. You can also select the name first to review it, then restore it from its page.</li>
+        </ol>
+        <p>The record returns to the directory and search exactly as it was. A deleted record cannot be edited; restore it first.</p>
+      </section>
+
+      <section id="requests" aria-labelledby="requests-heading">
+        <h2 id="requests-heading">Approving access requests</h2>
+        <ol>
+          <li>Open <%= link_to "Pending requests", access_requests_path %> from the directory. The link shows how many are waiting; the list shows newest pending requests first, with name, Google email, requested role, and request date.</li>
+          <li>Check that the requester is a genuine alumnus or ISA member. Select <strong>Approve</strong> to grant the requested role, or <strong>Reject</strong> to deny access.</li>
+          <li>The decision is final for that request; its buttons disappear. You cannot decide a request for your own email.</li>
+        </ol>
+        <p>Approved people can sign in immediately. Alumni approval creates both the account and its linked directory record using the requested name and graduation year; the alumnus can then use <strong>My profile → Edit</strong>. ISA-member approval creates only a read-only account. If a person already has a directory record, arrange verified account linking through an authorized operator rather than assuming ownership from their name or contact email.</p>
+      </section>
+
+      <section id="accounts" aria-labelledby="accounts-heading">
+        <h2 id="accounts-heading">User accounts and access</h2>
+        <ol>
+          <li>Open <%= link_to "Users", users_path %> to see registered names, emails, roles, and active status.</li>
+          <li>Choose manager, alumni student, or ISA member beside a user and select <strong>Save</strong>. The confirmation means the new permissions apply on their next request, including their next sign-in.</li>
+          <li>Select <strong>Deactivate</strong> to block sign-in and existing sessions, or <strong>Reactivate</strong> to restore access with the stored role.</li>
+        </ol>
+        <p>The last active manager cannot be demoted or deactivated. Assign another active manager first. Deleting an alumni record does not revoke its user's directory access; deactivate the account separately when necessary.</p>
+        <p>Records and accounts are separate. <a href="#getting-help">Contact support</a> for trusted pre-registration, linking an alumni student to the correct existing record, or changing a bound Google identity. Accounts are never matched to records by name automatically.</p>
+      </section>
+    <% end %>
+
+    <section id="privacy" aria-labelledby="privacy-heading">
+      <h2 id="privacy-heading">Protecting alumni information</h2>
+      <p>The directory contains personal contact details. Use them only for appropriate ISA-related purposes, do not share them outside ISA, and sign out when you are finished.</p>
+    </section>
+  <% end %>
+
+  <section id="getting-help" aria-labelledby="getting-help-heading">
+    <h2 id="getting-help-heading">Getting help</h2>
+    <p>For access problems, incorrect records, or errors, email <%= mail_to support_email, support_email, translate: "no" %>. Include:</p>
+    <ul>
+      <li>the page or feature involved,</li>
+      <li>what you were trying to do, and</li>
+      <li>any error message you saw.</li>
+    </ul>
+    <p>A screenshot can help, but do not include passwords or sensitive personal information.</p>
+  </section>
+</div>

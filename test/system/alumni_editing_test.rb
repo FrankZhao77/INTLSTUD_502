@@ -37,9 +37,53 @@ class AlumniEditingTest < ApplicationSystemTestCase
     assert_current_path alumnus_path(record)
     assert_selector "h1", text: "Edited"
     assert_text "replacement@example.com"
-    assert_text "Treasurer 2030 Not provided"
+    assert_text "Treasurer 2030 – to present"
     assert_not ContactMethod.exists?(email.id)
     assert_not AlumniPosition.exists?(removed_term.id)
     assert_equal 1, record.reload.contact_methods.where(contact_type: "email").count
+  end
+
+  test "US-16 linked owner corrects year errors and saves repeated ongoing terms" do
+    record = alumni(:amir)
+    mock_google_auth(users(:alumni_student))
+    visit login_path
+    click_button "Sign in with Google"
+    assert_current_path alumni_path
+    visit edit_alumnus_path(record)
+
+    click_button "Add position"
+    within all(".position-row").last do
+      select "President", from: "Position"
+    end
+    click_button "Save"
+    assert_selector "[role=alert]", text: /Start year can't be blank/i
+    assert_equal 2, record.alumni_positions.count
+    within all(".position-row").last do
+      assert_selector :select, "Position", selected: "President"
+      fill_in "Start year", with: "2027"
+      fill_in "End year", with: "2026"
+    end
+    click_button "Save"
+    assert_selector "[role=alert]", text: /End year must be greater than or equal to 2027/i
+    assert_equal 2, record.alumni_positions.count
+    within all(".position-row").last do
+      assert_field "Start year", with: "2027"
+      assert_field "End year", with: "2026"
+      fill_in "End year", with: ""
+    end
+    click_button "Save"
+    assert_current_path alumnus_path(record)
+    assert_selector ".positions-table tbody tr", count: 3
+    assert_selector ".positions-table tbody tr:first-child", text: "President 2027 – to present"
+    assert_selector ".positions-table tbody tr", text: "President 2022 – 2024"
+
+    click_link "Edit"
+    within all(".position-row").find { |row| row.has_field?("Start year", with: "2027") } do
+      click_button "Remove position"
+    end
+    click_button "Save"
+    assert_current_path alumnus_path(record)
+    assert_no_selector ".positions-table tbody tr", text: "President 2027 – to present"
+    assert_selector ".positions-table tbody tr", text: "President 2022 – 2024"
   end
 end

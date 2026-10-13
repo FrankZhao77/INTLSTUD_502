@@ -3,7 +3,10 @@
 
 <p><%= link_to "Back to directory", alumni_path %></p>
 <h1>Recently deleted</h1>
-<p class="page-intro">Removed alumni records are hidden from the directory. Restore a record to make it available again with its details and history intact.</p>
+<div class="with-help">
+  <p class="page-intro">Removed alumni records are hidden from the directory. Restore a record to make it available again with its details and history intact.</p>
+  <%= help_tip("Restoring records", anchor: "deleting") { "Restore returns a record to the directory and search right away. Select a name first if you want to review the record before restoring it." } %>
+</div>
 
 <% if @alumni.empty? %>
   <p class="empty-state">No recently deleted alumni records.</p>
@@ -22,8 +25,8 @@
       <tbody>
         <% @alumni.each do |alumnus| %>
           <tr>
-            <th scope="row"><%= link_to alumnus.full_name, alumnus_path(alumnus) %></th>
-            <td><%= display_optional([alumnus.deleted_by_user&.first_name, alumnus.deleted_by_user&.last_name].compact.join(" ")) %></td>
+            <th scope="row"><%= link_to alumnus.full_name, alumnus_path(alumnus), translate: "no" %></th>
+            <td><span translate="no"><%= display_optional([alumnus.deleted_by_user&.first_name, alumnus.deleted_by_user&.last_name].compact.join(" ")) %></span></td>
             <td><time datetime="<%= alumnus.deleted_at.iso8601 %>"><%= l(alumnus.deleted_at, format: :long) %></time></td>
             <td><%= button_to "Restore", restore_alumnus_path(alumnus), method: :patch, aria: { label: "Restore #{alumnus.full_name}" } %></td>
           </tr>
