@@ -285,6 +285,21 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "approval conflicts preserve the pending request and explain the existing account" do
+    request = create_request
+    existing = User.create!(email: request.email, first_name: "Existing", last_name: "Member", role: "isa_member")
+    sign_in_as(users(:manager))
+    assert_no_difference "User.count" do
+      patch approve_access_request_path(request)
+    end
+    assert_redirected_to access_requests_path
+    assert_match /account already exists/, flash[:alert]
+    assert request.reload.pending?
+    assert_nil request.decided_at
+    assert_nil request.decided_by_user_id
+    assert_equal "isa_member", existing.reload.role
+  end
+
   test "a removed status record returns to the shareable entry rather than a redirect loop" do
     request = create_request
     applicant_auth

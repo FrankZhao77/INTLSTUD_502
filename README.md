@@ -148,6 +148,8 @@ bin/rubocop
 bin/brakeman --no-pager
 ```
 
+CI eager-loads the application (`CI=true`) and combines unit/integration and system SimpleCov artifacts as `coverage-combined`. Use `CI=true PARALLEL_WORKERS=1 bin/rails test` inside Docker for equivalent eager loading with low local load. Request regressions exercise simultaneous submissions against PostgreSQL's pending-email uniqueness constraint and ensure conflicting approvals leave requests pending without changing existing accounts. The obsolete, unrouted placeholder homepage has been removed; `/` remains the authenticated alumni directory and `/up` remains the health endpoint.
+
 System tests need Chrome/Chromium. If autodetection cannot find it, set `CHROME_BIN`; sandbox-restricted containers may also need `CHROME_NO_SANDBOX=1`. These options affect tests only.
 
 Tests simulate the Google provider response using OmniAuth test mode; application sessions, authorization, and PostgreSQL persistence remain real. Passing these tests does not validate a deployed Google OAuth client: verify real Google sign-in separately after credentials and callback URLs are configured. Browser coverage checks sign-out followed by Back, not just HTTP cache headers.
