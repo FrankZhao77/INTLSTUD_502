@@ -48,6 +48,7 @@ class AlumniEditingTest < ApplicationSystemTestCase
     mock_google_auth(users(:alumni_student))
     visit login_path
     click_button "Sign in with Google"
+    assert_current_path alumni_path
     visit edit_alumnus_path(record)
 
     click_button "Add position"
