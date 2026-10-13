@@ -16,6 +16,33 @@ class SessionsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "registered manager using Google Request access retains identity and role without registering again" do
+    manager = users(:manager)
+    manager.update!(google_uid: "existing-manager-google")
+    original_identity = manager.attributes.slice("id", "email", "google_uid", "first_name", "last_name", "role", "active")
+    OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(manager, uid: manager.google_uid)
+
+    assert_no_difference [ "User.count", "AccessRequest.count", "Alumnus.count" ] do
+      get new_access_request_path
+      assert_response :success
+      post "/auth/google_oauth2"
+      assert_redirected_to "/auth/google_oauth2/callback"
+      follow_redirect!
+      assert_redirected_to alumni_path
+      assert_equal manager.id, session[:user_id]
+      assert_nil session[:access_request_identity]
+      assert_nil session[:access_request_id]
+      post access_requests_path, params: { access_request: {
+        name: "Replacement Person", requested_role: "alumni_student", graduation_year: 2026
+      } }
+      assert_redirected_to new_access_request_path
+      follow_redirect!
+      assert_redirected_to alumni_path
+    end
+
+    assert_equal original_identity, manager.reload.attributes.slice(*original_identity.keys)
+  end
+
   test "US-01 AC 0.2 canceled or failed Google sign-in clears authentication and displays an error" do
     sign_in_as(users(:manager))
     OmniAuth.config.mock_auth[:google_oauth2] = :invalid_credentials

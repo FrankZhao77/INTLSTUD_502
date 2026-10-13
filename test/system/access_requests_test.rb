@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class AccessRequestsSystemTest < ApplicationSystemTestCase
-  test "unknown Google identity requests access manager approves and requester signs in" do
+  test "unknown Google identity requests access manager approves and requester edits their profile" do
     applicant = google_auth_for(users(:manager), uid: "system-requester-google",
       info: { email: "system-requester@example.com", name: "Taylor Example" })
     OmniAuth.config.mock_auth[:google_oauth2] = applicant
@@ -34,8 +34,20 @@ class AccessRequestsSystemTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Alumni directory"
     assert_link "Amir Alum"
     assert_no_link "Pending requests (0)"
-    assert_equal "alumni_student", User.find_by!(email: "system-requester@example.com").role
-    assert_nil User.find_by!(email: "system-requester@example.com").alumnus
+    user = User.find_by!(email: "system-requester@example.com")
+    assert_equal "alumni_student", user.role
+    click_link "My profile"
+    assert_current_path alumnus_path(user.alumnus)
+    assert_selector "h1", text: "Taylor Corrected"
+    click_link "Edit"
+    assert_field "First name", with: "Taylor"
+    assert_field "Last name", with: "Corrected"
+    assert_field "Graduation year", with: "2026"
+    fill_in "Graduation year", with: "2027"
+    click_button "Save"
+    assert_current_path alumnus_path(user.alumnus)
+    assert_equal 2027, user.alumnus.reload.graduation_year
+    assert_equal user, user.alumnus.updated_by_user
   end
 
   test "shared request access URL starts Google sign in without an extra click" do

@@ -26,6 +26,8 @@ Rails.application.routes.draw do
     end
   end
 
+  resource :my_profile, only: [ :show, :create ]
+
   resources :alumni, only: [ :index, :show, :new, :create, :edit, :update, :destroy ] do
     collection do
       get :deleted

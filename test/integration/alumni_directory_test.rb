@@ -123,21 +123,32 @@ class AlumniDirectoryTest < ActionDispatch::IntegrationTest
     link = css_select("nav a").find { |element| element.text == "My profile" }
     assert_not_nil link
     get link["href"]
+    assert_redirected_to alumnus_path(profile)
+    follow_redirect!
     assert_response :success
     assert_select "h1", text: profile.full_name
     assert_select "a[href=?]", edit_alumnus_path(profile), text: "Edit"
 
     profile.remove!(by: users(:manager))
     get alumni_path
-    assert_select "nav a", text: "My profile", count: 0
+    assert_select "nav a[href=?]", my_profile_path, text: "My profile"
+    get my_profile_path
+    assert_response :success
+    assert_select "form[action=?]", my_profile_path, count: 0
+    assert_select "a[href=?]", edit_alumnus_path(profile), count: 0
 
     profile.restore!(by: users(:manager))
     get alumni_path
-    assert_select "nav a[href=?]", alumnus_path(profile), text: "My profile"
+    assert_select "nav a[href=?]", my_profile_path, text: "My profile"
+    get my_profile_path
+    assert_redirected_to alumnus_path(profile)
 
     profile.update!(user: nil)
     get alumni_path
-    assert_select "nav a", text: "My profile", count: 0
+    assert_select "nav a[href=?]", my_profile_path, text: "My profile"
+    get my_profile_path
+    assert_response :success
+    assert_select "form[action=?][method=post]", my_profile_path
   end
 
   test "linked accounts in other roles do not receive alumni profile navigation" do
