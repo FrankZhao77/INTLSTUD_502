@@ -188,11 +188,11 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "US-15 0.3 approval grants requested role and allows next verified sign in without alumni creation" do
+  test "US-15 0.3 approval grants requested role and only alumni receive an editable profile" do
     %w[alumni_student isa_member].each do |role|
       request = create_request(email: "#{role}@example.com", google_uid: "#{role}-google", requested_role: role)
       sign_in_as(users(:manager))
-      assert_no_difference "Alumnus.count" do
+      assert_difference "Alumnus.count", role == "alumni_student" ? 1 : 0 do
         assert_difference "User.count", 1 do
           patch approve_access_request_path(request)
         end
@@ -200,7 +200,23 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
       assert_redirected_to access_requests_path
       applicant_auth(email: request.email, uid: request.google_uid)
       assert_redirected_to alumni_path
-      assert_equal role, User.find(session[:user_id]).role
+      user = User.find(session[:user_id])
+      assert_equal role, user.role
+      if role == "alumni_student"
+        profile = user.alumnus
+        get alumnus_path(profile)
+        assert_response :success
+        get edit_alumnus_path(profile)
+        assert_response :success
+        patch alumnus_path(profile), params: { alumnus: { graduation_year: 2027 } }
+        assert_redirected_to alumnus_path(profile)
+        assert_equal 2027, profile.reload.graduation_year
+        assert_equal user, profile.updated_by_user
+      else
+        assert_nil user.alumnus
+        patch alumnus_path(alumni(:amir)), params: { alumnus: { graduation_year: 2027 } }
+        assert_response :forbidden
+      end
     end
   end
 
@@ -212,7 +228,7 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
       first_status = request.reload.status
       get access_requests_path
       assert_select "#access_request_#{request.id} form", count: 0
-      assert_no_difference "User.count" do
+      assert_no_difference [ "User.count", "Alumnus.count" ] do
         patch approve_access_request_path(request)
         patch reject_access_request_path(request)
       end
@@ -289,7 +305,7 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
     request = create_request
     existing = User.create!(email: request.email, first_name: "Existing", last_name: "Member", role: "isa_member")
     sign_in_as(users(:manager))
-    assert_no_difference "User.count" do
+    assert_no_difference [ "User.count", "Alumnus.count" ] do
       patch approve_access_request_path(request)
     end
     assert_redirected_to access_requests_path

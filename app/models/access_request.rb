@@ -25,8 +25,12 @@ class AccessRequest < ApplicationRecord
 
       if decision == "approved"
         first_name, last_name = name.split(" ", 2)
-        User.create!(email: email, google_uid: google_uid, first_name: first_name, last_name: last_name,
-                     role: requested_role, active: true)
+        user = User.create!(email: email, google_uid: google_uid, first_name: first_name, last_name: last_name,
+                            role: requested_role, active: true)
+        if user.alumni_student?
+          Alumnus.create!(user: user, first_name: first_name, last_name: last_name,
+                          graduation_year: graduation_year, created_by_user: manager, updated_by_user: manager)
+        end
       end
       update!(status: decision, decided_by_user: manager, decided_at: Time.current)
     end

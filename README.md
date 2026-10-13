@@ -20,7 +20,7 @@ Managers can edit any directory record; alumni students can edit only the record
 
 Nationality/country is optional free text on create/edit forms. Managers and the linked alumni student can update it; ISA members cannot. The record page shows **Not provided** when it is blank, and entered nationality text is excluded from translation.
 
-Alumni students with a linked, active profile see **My profile** in the main navigation. It opens their own profile from anywhere in the directory. The shortcut is hidden when no profile is linked or the linked record has been removed, and returns after restoration.
+Alumni students see **My profile** in the main navigation. It opens their linked active record, where **Edit** updates their details. An approved alumni request creates that profile automatically with the requested name and graduation year. Existing or pre-registered alumni accounts without a linked record can choose **Create my profile** to create their own record and open the edit form. Repeated submissions reuse the same profile. If the linked profile was removed, **My profile** explains that a manager must restore it; a second record cannot be created to bypass removal.
 
 On create/edit forms, Enter in name, contact, and year fields does not submit the form. Save deliberately by clicking **Save** or focusing it and pressing Enter. Enter still submits the directory search.
 
@@ -83,13 +83,13 @@ User.create!(first_name: "First", last_name: "Last",
              email: "actual-google-email@example.com", role: "isa_member")
 ```
 
-Use the approved role (`manager`, `alumni_student`, or `isa_member`). Both name fields are required. Link an alumni-student account to the correct existing record through `Alumnus.user`; the database enforces one linked profile per account. Do not match people automatically by name.
+Use the approved role (`manager`, `alumni_student`, or `isa_member`). Both name fields are required. If the person already has a directory record, an authorized operator must verify ownership and link that record through `Alumnus.user` before they create another one. The database enforces one linked profile per account; never infer ownership from matching names or contact emails. Alumni students without an existing record can use **My profile → Create my profile** after signing in. ISA members remain read-only and cannot create a personal profile through this flow.
 
 Alternatively, share `/access_requests/new` or choose **Request access** on the sign-in page. Google verifies and pre-fills the name and email; the requester can correct their name, choose alumnus/current ISA member, and provide a graduation year (1900–2100, optional if unknown). First and last names are required for the existing account model; single-name applicants should contact `SUPPORT_EMAIL` for assistance. Pending and rejected applicants see their status on subsequent sign-in, not a new form. A deactivated account cannot use this flow to regain access.
 
 The shared link automatically starts Google sign-in using a CSRF-protected POST, without an extra click. A **Continue with Google** button remains available when JavaScript is disabled.
 
-Managers open **Pending requests (n)** on the directory to review the newest pending requests first. Approval creates an active account with the requested role and verified Google identity in the same transaction as the decision; rejection grants no access. Decisions are final, and managers cannot decide their own requests. Approval never creates or links an alumni profile. Run migration `20261013000001_create_access_requests.rb` before deploying this flow.
+Managers open **Pending requests (n)** on the directory to review the newest pending requests first. Approval creates an active account with the requested role and verified Google identity in the same transaction as the decision. For an alumni-student request, that transaction also creates its linked alumni profile with the request's name and graduation year, recording the approving manager as creator/updater. Any failure rolls back the account, profile, and decision together. ISA-member approvals create no profile; rejection grants no access. Decisions are final, and managers cannot decide their own requests. Existing registered accounts using **Request access** sign in with their existing role rather than registering again, including managers. Run migration `20261013000001_create_access_requests.rb` before deploying this flow; profile onboarding uses the existing schema.
 
 The Google migration preserves existing password digests and makes the column nullable for accounts without a local password. There is no password sign-in screen. Restoring the old NOT NULL constraint requires addressing passwordless rows first.
 
