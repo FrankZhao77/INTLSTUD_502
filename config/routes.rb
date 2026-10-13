@@ -19,6 +19,13 @@ Rails.application.routes.draw do
     end
   end
 
+  resources :users, only: [ :index, :update ] do
+    member do
+      patch :deactivate
+      patch :reactivate
+    end
+  end
+
   resources :alumni, only: [ :index, :show, :new, :create, :edit, :update, :destroy ] do
     collection do
       get :deleted

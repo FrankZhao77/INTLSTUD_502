@@ -89,6 +89,17 @@ Managers open **Pending requests (n)** on the directory to review the newest pen
 
 The Google migration preserves existing password digests and makes the column nullable for accounts without a local password. There is no password sign-in screen. Restoring the old NOT NULL constraint requires addressing passwordless rows first.
 
+### Managing accounts
+
+Managers can open **Users** to see every registered account, its stored role, and
+whether it is active. Choose Manager, Alumni student, or ISA member and press
+**Save** to change access. Permissions change on the user's next request or sign-in.
+**Deactivate** blocks sign-in and existing sessions; **Reactivate** restores access
+without changing the stored role. Neither action deletes the alumni record.
+The last active manager cannot be demoted or deactivated; first assign another
+active account the manager role. Public-testing effective permissions do not
+count toward this safeguard.
+
 ### Public manager testing — isolated staging only
 
 Public testing is **off by default**. It requires both `PUBLIC_MANAGER_TESTING=true`
