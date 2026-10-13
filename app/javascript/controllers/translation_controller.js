@@ -161,7 +161,7 @@ export default class extends Controller {
       }
 
       document.documentElement.lang = language
-      document.documentElement.dir = language === "ar" ? "rtl" : "ltr"
+      document.documentElement.dir = this.languageTarget.selectedOptions[0].dataset.direction || "ltr"
 
       this.currentLanguage = language
       this.saveLanguage(language)

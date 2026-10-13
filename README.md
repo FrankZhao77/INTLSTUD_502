@@ -41,6 +41,18 @@ Run Ruby, Bundler, Rails, and test commands inside the project's Docker environm
 
 For the included Compose setup, set a nonempty `POSTGRES_PASSWORD` in `.env`, then run `docker compose up --build`. Run migrations with `docker compose run --rm web bin/rails db:prepare`.
 
+## Page translation
+
+The language picker offers English plus 28 Google Cloud Translation Basic target languages, including separate Simplified Chinese (`zh-CN`) and Traditional Chinese (`zh-TW`) choices. English restores the original page without an API call. Arabic, Hebrew, Persian, and Urdu use right-to-left layout.
+
+Set `GOOGLE_TRANSLATE_API_KEY` through the deployment's secret/configuration settings and restrict that key to the **Cloud Translation API**. Translation requests originate on the Rails server, not in the browser; do not apply website-referrer restrictions to this server-side key or expose it in JavaScript.
+
+The picker labels, accepted target codes, and text directions come from `config/initializers/translation_languages.rb`. Update that catalog when adding a language, using Google's [Basic/NMT supported-language codes](https://docs.cloud.google.com/translate/docs/languages#nmt). The backend rejects targets outside the catalog.
+
+Every translation consumes the project's shared character quota; adding languages does not increase that quota. Switching back to English is free, but selecting another target sends the page text again. A provider or quota failure leaves the previous language intact and shows an error. Keep the configured spending controls in place while testing.
+
+Use only synthetic records on public staging. Personal-name exclusions in deleted-record views still need review before production translation is enabled.
+
 ## Google OAuth configuration
 
 Create a Google OAuth web client, configure its consent screen and permitted test users where applicable, and set `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` locally or through deployment secrets.
