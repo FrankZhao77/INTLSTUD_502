@@ -42,7 +42,7 @@ class AlumniDirectoryTest < ActionDispatch::IntegrationTest
       assert_select ".contact-list li", text: /#{Regexp.escape(value)}/
     end
     assert_select ".positions-table tbody tr" do |rows|
-      assert_equal [ [ "Treasurer", "2021", "2022" ], [ "President", "2022", "2024" ] ],
+      assert_equal [ [ "President", "2022 – 2024" ], [ "Treasurer", "2021 – 2022" ] ],
         rows.map { |row| row.css("th, td").map(&:text) }
     end
   end
@@ -53,7 +53,10 @@ class AlumniDirectoryTest < ActionDispatch::IntegrationTest
     get alumnus_path(alumni(:name_only))
 
     assert_response :success
-    assert_select ".record-details dd", text: "Not provided", count: 3
+    %w[Email Phone].each do |label|
+      term = css_select(".record-details dt").find { |node| node.text == label }
+      assert_equal "Not provided", term.next_element.text.strip
+    end
     assert_select "section[aria-labelledby=positions-heading] p", text: "Not provided"
   end
 
@@ -65,7 +68,7 @@ class AlumniDirectoryTest < ActionDispatch::IntegrationTest
 
     assert_select ".positions-table tbody tr" do |rows|
       president = rows.find { |row| row.at_css("th").text == "President" }
-      assert_equal [ "2022", "Not provided" ], president.css("td").map(&:text)
+      assert_equal [ "2022 – to present" ], president.css("td").map(&:text)
     end
   end
 

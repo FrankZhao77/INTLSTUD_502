@@ -25,6 +25,25 @@ class User < ApplicationRecord
     super || (Rails.configuration.x.public_manager_testing && login_allowed?)
   end
 
+  def update_access(attributes)
+    self.class.transaction do
+      # One transaction-scoped lock serializes all account-administration changes,
+      # including changes to different managers. Row locks alone cannot do that.
+      self.class.connection.execute("SELECT pg_advisory_xact_lock(431, 8)")
+      reload
+      was_active_manager = active? && role == "manager"
+      assign_attributes(attributes)
+
+      if was_active_manager && (!active? || role != "manager") &&
+          !self.class.where(role: "manager", active: true).where.not(id: id).exists?
+        errors.add(:base, "The last active manager cannot be demoted or deactivated.")
+        false
+      else
+        save
+      end
+    end
+  end
+
   def self.from_google(email:, uid:, avatar_url: nil, first_name: nil, last_name: nil)
     return nil if email.blank? || uid.blank?
 

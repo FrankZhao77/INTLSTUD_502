@@ -6,6 +6,7 @@ apply.</p>
 <% else %>
   <p>You are signed out. Sign in with your registered Google account to view the alumni directory.</p>
 <% end %>
+<p><%= link_to "Request access", new_access_request_path %></p>
 
 <div class="with-help">
   <%= button_to "Sign in with Google", "/auth/google_oauth2",
@@ -15,7 +16,7 @@ apply.</p>
     <% if Rails.configuration.x.public_manager_testing %>
       Any verified Google account can test manager actions in this public test environment.
     <% else %>
-      Use the Google account registered for you by ISA. If sign-in fails, contact support.
+      Use your Google account. New members can request access for manager approval.
     <% end %>
   <% end %>
 </div>

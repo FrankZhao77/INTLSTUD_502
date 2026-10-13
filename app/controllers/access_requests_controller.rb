@@ -1,0 +1,84 @@
+class AccessRequestsController < ApplicationController
+  skip_before_action :require_login, only: %i[new create status]
+  before_action :require_manager, only: %i[index approve reject]
+  before_action :require_request_identity, only: :create
+
+  def new
+    return redirect_to alumni_path if logged_in?
+    return redirect_to access_request_status_path if session[:access_request_id]
+
+    identity = session[:access_request_identity]
+    @access_request = AccessRequest.new(name: identity&.fetch("name"), email: identity&.fetch("email")) if identity
+  end
+
+  def create
+    identity = session[:access_request_identity]
+    if User.exists?(email: identity.fetch("email"))
+      reset_session
+      return redirect_to login_path, alert: "Please sign in again to check your account access."
+    end
+    existing = AccessRequest.where(email: identity.fetch("email")).newest_first.first
+    return show_status_for(existing) if existing
+
+    @access_request = AccessRequest.new(params.require(:access_request).permit(:name, :requested_role, :graduation_year))
+    @access_request.email = identity.fetch("email")
+    @access_request.google_uid = identity.fetch("uid")
+    if @access_request.save
+      show_status_for(@access_request, notice: "Your request was sent. You will be able to sign in once a manager approves it.")
+    else
+      render :new, status: :unprocessable_entity
+    end
+  rescue ActiveRecord::RecordNotUnique
+    show_status_for(AccessRequest.pending.find_by!(email: identity.fetch("email")))
+  end
+
+  def status
+    @access_request = AccessRequest.find_by(id: session[:access_request_id])
+    unless @access_request
+      session.delete(:access_request_id)
+      redirect_to new_access_request_path
+    end
+  end
+
+  def index
+    @access_requests = AccessRequest.order(Arel.sql("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")).newest_first
+  end
+
+  def approve
+    decide("approved")
+  end
+
+  def reject
+    decide("rejected")
+  end
+
+  private
+
+  def require_manager
+    render plain: "Not permitted", status: :forbidden unless current_user.manager?
+  end
+
+  def require_request_identity
+    redirect_to new_access_request_path unless session[:access_request_identity]
+  end
+
+  def show_status_for(access_request, notice: nil)
+    identity = session[:access_request_identity]
+    if access_request.google_uid.present? && access_request.google_uid != identity.fetch("uid")
+      reset_session
+      return redirect_to login_path, alert: "Google sign-in was unsuccessful or this account is not authorized."
+    end
+    session.delete(:access_request_identity)
+    session[:access_request_id] = access_request.id
+    redirect_to access_request_status_path, notice: notice, status: :see_other
+  end
+
+  def decide(decision)
+    AccessRequest.find(params[:id]).decide!(manager: current_user, decision: decision)
+    redirect_to access_requests_path, notice: "Access request #{decision}.", status: :see_other
+  rescue AccessRequest::DecisionError => error
+    redirect_to access_requests_path, alert: error.message, status: :see_other
+  rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
+    redirect_to access_requests_path, alert: "The request could not be approved. Check whether this account already exists.", status: :see_other
+  end
+end

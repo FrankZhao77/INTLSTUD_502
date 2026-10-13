@@ -4,7 +4,7 @@ Rails 8.1 and PostgreSQL application for the International Student Association.
 
 ## Access and data model
 
-By default, and in production, Google sign-in is restricted to **pre-registered, active accounts**. There is no role request, approval queue, or alumni self-profile creation. Roles are assigned during trusted account provisioning: `manager`, `alumni_student`, and `isa_member`. The explicit staging-only public-testing exception below must never be enabled on production.
+By default, and in production, directory access requires an **active account provisioned by an operator or approved by a manager**. Unknown verified Google identities can request `alumni_student` or `isa_member` access; they cannot browse the directory before approval. Manager accounts still require trusted provisioning. The explicit staging-only public-testing exception below must never be enabled on production.
 
 The first successful Google sign-in binds the account to Google's user ID. Later attempts with a different identity are refused. Disabling `User.active` revokes access on the next protected request, including existing sessions. Account names, roles, and existing password digests are not overwritten by Google.
 
@@ -14,7 +14,11 @@ All three roles can search the directory by a full or partial name, regardless o
 
 Managers can use **Add Alumni** to create directory records. First and last name are required; graduation year, contacts, and ISA history are optional. Each entered position requires a position and start year, with an optional end year. **Add position** and **Remove position** support repeated terms. Invalid submissions retain all entered values and save no partial record. Creator/updater IDs are assigned by the server; form submissions cannot assign an account owner or change audit IDs.
 
+The position drop-down includes all ISA positions. Use separate rows for repeated terms with different start years. End years cannot precede start years; leave the end year blank for an ongoing term displayed as **YYYY – to present**. Record pages show the most recent start year first, with saved-entry order breaking ties. Removing a row takes effect only after saving.
+
 Managers can edit any directory record; alumni students can edit only the record already linked to their account. ISA members remain read-only, even if their account is linked to a record. Both edit-page and update requests enforce this rule. Editing preserves the record ID, account link, and creator; successful saves record the current updater. Clearing an existing contact deletes that contact, and removing a position deletes that history entry. Invalid edits save none of the changes.
+
+Nationality/country is optional free text on create/edit forms. Managers and the linked alumni student can update it; ISA members cannot. The record page shows **Not provided** when it is blank, and entered nationality text is excluded from translation.
 
 Alumni students with a linked, active profile see **My profile** in the main navigation. It opens their own profile from anywhere in the directory. The shortcut is hidden when no profile is linked or the linked record has been removed, and returns after restoration.
 
@@ -43,11 +47,13 @@ For the included Compose setup, set a nonempty `POSTGRES_PASSWORD` in `.env`, th
 
 ## Page translation
 
-The language picker offers English plus 28 Google Cloud Translation Basic target languages, including separate Simplified Chinese (`zh-CN`) and Traditional Chinese (`zh-TW`) choices. English restores the original page without an API call. Arabic, Hebrew, Persian, and Urdu use right-to-left layout.
+The language picker covers every language and regional/script variant in Google's [Cloud Translation Basic/NMT language table](https://docs.cloud.google.com/translate/docs/languages#nmt), reviewed October 12, 2026. It uses one choice per documented language row, including separate Simplified Chinese (`zh-CN`) and Traditional Chinese (`zh-TW`) choices. Documented aliases are not duplicate choices: Chinese uses `zh-CN` rather than `zh`, Filipino uses `fil` rather than `tl`, Hebrew uses `he` rather than `iw`, and Javanese uses `jv` rather than `jw`. English restores the original page without an API call. Translation LLM/Adaptive Translation-only variants and Advanced-only romanization/transliteration are not offered.
+
+Arabic, Divehi, Hebrew, Kurdish (Sorani), Malay (Jawi), Pashto, Persian, Punjabi (Shahmukhi), Sindhi, Urdu, Uyghur, and Yiddish use right-to-left layout; related Latin or Indic script choices retain left-to-right layout. Existing native-language labels are preserved; newly added choices use the names in Google's table.
 
 Set `GOOGLE_TRANSLATE_API_KEY` through the deployment's secret/configuration settings and restrict that key to the **Cloud Translation API**. Translation requests originate on the Rails server, not in the browser; do not apply website-referrer restrictions to this server-side key or expose it in JavaScript.
 
-The picker labels, accepted target codes, and text directions come from `config/initializers/translation_languages.rb`. Update that catalog when adding a language, using Google's [Basic/NMT supported-language codes](https://docs.cloud.google.com/translate/docs/languages#nmt). The backend rejects targets outside the catalog.
+The picker labels, accepted target codes, and text directions come from `config/initializers/translation_languages.rb`. Keep that shared catalog and its language integration tests aligned with the **Neural Machine Translation model** table at the source above, not the separate Translation LLM table. The backend rejects targets outside the catalog. Catalog maintenance requires no API key or live Google call; translating uncached text still requires the configured API key.
 
 Rails caches successful translations for 24 hours in a bounded 16 MiB memory cache per process. Entries are keyed by the target language and a SHA-256 digest of the exact English source text. Repeated phrases can be reused across pages and users; each request sends only its unique cache misses to Google and preserves the original text order in its response. Provider failures and malformed responses are never cached.
 
@@ -55,7 +61,7 @@ The cache is temporary: deployments, restarts, expiration, and capacity eviction
 
 Only text sent to Google consumes the project's shared character quota; adding languages does not increase that quota. Switching back to English is free. Selecting another target still requests translations from Rails, but warm cache entries avoid Google calls. A provider or quota failure on uncached text leaves the previous page language intact and shows an error; fully cached requests can still succeed. Keep the configured spending controls in place while testing.
 
-Use only synthetic records on public staging. Personal-name exclusions in deleted-record views still need review before production translation is enabled.
+The selected language is remembered for one year in a SameSite=Lax cookie, including across navigation and sign-out/sign-in. Menus, labels, flash messages, validation errors, static submit buttons, and confirmation prompts are translated; choosing English restores their original text. Person-entered names, contact values, position titles, search terms, and editable fields are excluded with `translate="no"` / `.notranslate`; exclusions apply to active and removed profiles and audit names. Use only synthetic records on public staging.
 
 ## Google OAuth configuration
 
@@ -77,9 +83,26 @@ User.create!(first_name: "First", last_name: "Last",
              email: "actual-google-email@example.com", role: "isa_member")
 ```
 
-Use the approved role (`manager`, `alumni_student`, or `isa_member`); users cannot choose it through the app. Both name fields are required. Link an alumni-student account to the correct existing record through `Alumnus.user`; the database enforces one linked profile per account. Do not match people automatically by name.
+Use the approved role (`manager`, `alumni_student`, or `isa_member`). Both name fields are required. Link an alumni-student account to the correct existing record through `Alumnus.user`; the database enforces one linked profile per account. Do not match people automatically by name.
+
+Alternatively, share `/access_requests/new` or choose **Request access** on the sign-in page. Google verifies and pre-fills the name and email; the requester can correct their name, choose alumnus/current ISA member, and provide a graduation year (1900–2100, optional if unknown). First and last names are required for the existing account model; single-name applicants should contact `SUPPORT_EMAIL` for assistance. Pending and rejected applicants see their status on subsequent sign-in, not a new form. A deactivated account cannot use this flow to regain access.
+
+The shared link automatically starts Google sign-in using a CSRF-protected POST, without an extra click. A **Continue with Google** button remains available when JavaScript is disabled.
+
+Managers open **Pending requests (n)** on the directory to review the newest pending requests first. Approval creates an active account with the requested role and verified Google identity in the same transaction as the decision; rejection grants no access. Decisions are final, and managers cannot decide their own requests. Approval never creates or links an alumni profile. Run migration `20261013000001_create_access_requests.rb` before deploying this flow.
 
 The Google migration preserves existing password digests and makes the column nullable for accounts without a local password. There is no password sign-in screen. Restoring the old NOT NULL constraint requires addressing passwordless rows first.
+
+### Managing accounts
+
+Managers can open **Users** to see every registered account, its stored role, and
+whether it is active. Choose Manager, Alumni student, or ISA member and press
+**Save** to change access. Permissions change on the user's next request or sign-in.
+**Deactivate** blocks sign-in and existing sessions; **Reactivate** restores access
+without changing the stored role. Neither action deletes the alumni record.
+The last active manager cannot be demoted or deactivated; first assign another
+active account the manager role. Public-testing effective permissions do not
+count toward this safeguard.
 
 ### Public manager testing — isolated staging only
 
@@ -124,6 +147,8 @@ bin/rails test:system
 bin/rubocop
 bin/brakeman --no-pager
 ```
+
+CI eager-loads the application (`CI=true`) and combines unit/integration and system SimpleCov artifacts as `coverage-combined`. Use `CI=true PARALLEL_WORKERS=1 bin/rails test` inside Docker for equivalent eager loading with low local load. Request regressions exercise simultaneous submissions against PostgreSQL's pending-email uniqueness constraint and ensure conflicting approvals leave requests pending without changing existing accounts. The obsolete, unrouted placeholder homepage has been removed; `/` remains the authenticated alumni directory and `/up` remains the health endpoint.
 
 System tests need Chrome/Chromium. If autodetection cannot find it, set `CHROME_BIN`; sandbox-restricted containers may also need `CHROME_NO_SANDBOX=1`. These options affect tests only.
 

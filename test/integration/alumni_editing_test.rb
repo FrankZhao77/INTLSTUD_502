@@ -57,7 +57,7 @@ class AlumniEditingTest < ActionDispatch::IntegrationTest
     assert_select "dd", text: "2026"
     assert_select "li", text: /updated@example.com/
     assert_select "li", text: /979-555-1234/
-    assert_select ".positions-table tr", text: /President\s+2010\s+2011/
+    assert_select ".positions-table tr", text: /President\s+2010 – 2011/
     get alumni_path
     assert_select "a[href=?]", alumnus_path(@record), text: "Updated Graduate", count: 1
     assert_select "tr", text: /Updated Graduate\s+2026/

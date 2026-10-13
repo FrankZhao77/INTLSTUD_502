@@ -9,7 +9,7 @@
       <p><strong>This record is deleted.</strong></p>
       <%= help_tip("Deleted records", anchor: "deleting") { "This record is hidden from the directory and search, and only managers can open it. Restore returns it exactly as it was. Restore it before making changes." } %>
     </div>
-    <p>Removed on <time datetime="<%= @alumnus.deleted_at.iso8601 %>"><%= l(@alumnus.deleted_at, format: :long) %></time> by <%= display_optional([@alumnus.deleted_by_user&.first_name, @alumnus.deleted_by_user&.last_name].compact.join(" ")) %>.</p>
+    <p>Removed on <time datetime="<%= @alumnus.deleted_at.iso8601 %>"><%= l(@alumnus.deleted_at, format: :long) %></time> by <span translate="no"><%= display_optional([@alumnus.deleted_by_user&.first_name, @alumnus.deleted_by_user&.last_name].compact.join(" ")) %></span>.</p>
     <%= button_to "Restore", restore_alumnus_path(@alumnus), method: :patch %>
   </div>
 <% else %>
@@ -38,6 +38,14 @@
     <dd translate="no"><%= @alumnus.last_name %></dd>
     <dt>Graduation year</dt>
     <dd><%= display_optional(@alumnus.graduation_year) %></dd>
+    <dt>Nationality/country</dt>
+    <dd>
+      <% if @alumnus.nationality.present? %>
+        <span translate="no"><%= @alumnus.nationality %></span>
+      <% else %>
+        Not provided
+      <% end %>
+    </dd>
     <% { "email" => "Email", "phone" => "Phone", "linkedin" => "LinkedIn", "other" => "Other contact information" }.each do |type, label| %>
       <% contacts = @contacts_by_type.fetch(type, []) %>
       <% next if contacts.empty? && !%w[email phone].include?(type) %>
@@ -60,7 +68,7 @@
 <section class="detail-card" aria-labelledby="positions-heading">
   <div class="with-help">
     <h2 id="positions-heading">ISA position history</h2>
-    <%= help_tip("ISA position history", anchor: "viewing") { "The positions this person held in ISA, oldest first. An end year of \"Not provided\" means none was recorded, for example because the position is ongoing." } %>
+    <%= help_tip("ISA position history", anchor: "viewing") { "The positions this person held in ISA, most recent first. \"To present\" means the position is ongoing." } %>
   </div>
   <% if @position_history.empty? %>
     <p>Not provided</p>
@@ -71,16 +79,14 @@
         <thead>
           <tr>
             <th scope="col">Position</th>
-            <th scope="col">Start year</th>
-            <th scope="col">End year</th>
+            <th scope="col">Years held</th>
           </tr>
         </thead>
         <tbody>
           <% @position_history.each do |position| %>
             <tr>
-              <th scope="row"><%= display_optional(position.isa_position.title) %></th>
-              <td><%= display_optional(position.start_year) %></td>
-              <td><%= display_optional(position.end_year) %></td>
+              <th scope="row" translate="no"><%= position.isa_position.title %></th>
+              <td><%= position.start_year %> – <%= position.end_year || "to present" %></td>
             </tr>
           <% end %>
         </tbody>
