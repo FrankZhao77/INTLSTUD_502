@@ -16,6 +16,8 @@ Managers can use **Add Alumni** to create directory records. First and last name
 
 Managers can edit any directory record; alumni students can edit only the record already linked to their account. ISA members remain read-only, even if their account is linked to a record. Both edit-page and update requests enforce this rule. Editing preserves the record ID, account link, and creator; successful saves record the current updater. Clearing an existing contact deletes that contact, and removing a position deletes that history entry. Invalid edits save none of the changes.
 
+Nationality/country is optional free text on create/edit forms. Managers and the linked alumni student can update it; ISA members cannot. The record page shows **Not provided** when it is blank, and entered nationality text is excluded from translation.
+
 Alumni students with a linked, active profile see **My profile** in the main navigation. It opens their own profile from anywhere in the directory. The shortcut is hidden when no profile is linked or the linked record has been removed, and returns after restoration.
 
 On create/edit forms, Enter in name, contact, and year fields does not submit the form. Save deliberately by clicking **Save** or focusing it and pressing Enter. Enter still submits the directory search.

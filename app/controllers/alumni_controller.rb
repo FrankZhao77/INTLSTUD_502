@@ -112,7 +112,7 @@ class AlumniController < ApplicationController
 
   def alumnus_params
     params.require(:alumnus).permit(
-      :first_name, :last_name, :graduation_year,
+      :first_name, :last_name, :graduation_year, :nationality,
       contact_methods_attributes: [ :id, :contact_type, :contact_value, :_destroy ],
       alumni_positions_attributes: [ :id, :isa_position_id, :start_year, :end_year, :_destroy ]
     )

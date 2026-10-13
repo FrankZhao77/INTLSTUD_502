@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_09_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_13_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -22,6 +22,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_09_000001) do
     t.string "first_name", null: false
     t.integer "graduation_year"
     t.string "last_name", null: false
+    t.string "nationality"
     t.datetime "updated_at", null: false
     t.bigint "updated_by_user_id", null: false
     t.bigint "user_id"
@@ -56,7 +57,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_09_000001) do
     t.datetime "updated_at", null: false
     t.index ["alumnus_id", "contact_type"], name: "index_contact_methods_one_primary_per_type", unique: true, where: "is_primary"
     t.index ["alumnus_id"], name: "index_contact_methods_on_alumnus_id"
-    t.check_constraint "contact_type::text = ANY (ARRAY['email'::character varying, 'phone'::character varying, 'linkedin'::character varying, 'other'::character varying]::text[])", name: "contact_methods_contact_type_check"
+    t.check_constraint "contact_type::text = ANY (ARRAY['email'::character varying::text, 'phone'::character varying::text, 'linkedin'::character varying::text, 'other'::character varying::text])", name: "contact_methods_contact_type_check"
   end
 
   create_table "isa_positions", force: :cascade do |t|
@@ -81,7 +82,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_09_000001) do
     t.datetime "updated_at", null: false
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["google_uid"], name: "index_users_on_google_uid", unique: true
-    t.check_constraint "role::text = ANY (ARRAY['manager'::character varying, 'alumni_student'::character varying, 'isa_member'::character varying]::text[])", name: "users_role_check"
+    t.check_constraint "role::text = ANY (ARRAY['manager'::character varying::text, 'alumni_student'::character varying::text, 'isa_member'::character varying::text])", name: "users_role_check"
   end
 
   add_foreign_key "alumni", "users", column: "created_by_user_id", on_delete: :restrict
