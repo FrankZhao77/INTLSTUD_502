@@ -4,8 +4,6 @@ require "json"
 class TranslationsController < ApplicationController
     skip_before_action :require_login, only: :create
 
-    LANGUAGES = %w[es fr de pt ar hi zh-CN ja ko].freeze
-
     RATE_LIMIT_STORE = ActiveSupport::Cache::MemoryStore.new
 
     rate_limit to: 60,
@@ -21,7 +19,7 @@ class TranslationsController < ApplicationController
             texts = params[:texts]
 
         # Limit languages and size of request
-        valid = LANGUAGES.include?(language) && texts.is_a?(Array) && texts.length.between?(1, 100) &&
+        valid = Rails.configuration.x.translation_languages.key?(language) && texts.is_a?(Array) && texts.length.between?(1, 100) &&
             texts.all? { |text| text.is_a?(String) } &&
             texts.sum(&:length) <= 5_000
 
