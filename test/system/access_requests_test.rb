@@ -20,6 +20,7 @@ class AccessRequestsSystemTest < ApplicationSystemTestCase
     mock_google_auth(users(:manager))
     click_link "Sign in", exact: true
     click_button "Sign in with Google"
+    assert_current_path alumni_path
     click_link "Pending requests (1)"
     assert_text "Taylor Corrected"
     assert_text "system-requester@example.com"
@@ -28,10 +29,11 @@ class AccessRequestsSystemTest < ApplicationSystemTestCase
     assert_no_button "Approve"
     assert_no_button "Reject"
     click_button "Sign Out"
+    assert_current_path login_path
 
     OmniAuth.config.mock_auth[:google_oauth2] = applicant
     click_button "Sign in with Google"
-    assert_selector "h1", text: "Alumni directory"
+    assert_current_path alumni_path
     assert_link "Amir Alum"
     assert_no_link "Pending requests (0)"
     user = User.find_by!(email: "system-requester@example.com")

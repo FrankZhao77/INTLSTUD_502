@@ -13,13 +13,12 @@ module ApplicationHelper
   end
 
   def user_role_label(user)
-    return "Manager (public testing)" if Rails.configuration.x.public_manager_testing && user.manager?
-
-    { "manager" => "Manager", "alumni_student" => "Alumni student", "isa_member" => "ISA member" }.fetch(user.role)
+    label = { "manager" => "Manager", "alumni_student" => "Alumni student", "isa_member" => "ISA member" }.fetch(user.effective_role)
+    Rails.configuration.x.public_manager_testing ? "#{label} (public testing)" : label
   end
 
   def role_summary(user)
-    ROLE_SUMMARIES.fetch(user.role)
+    ROLE_SUMMARIES.fetch(user.effective_role)
   end
 
   def support_email
