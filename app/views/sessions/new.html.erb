@@ -1,6 +1,9 @@
 <%# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb. %>
 <h1>Sign in</h1>
-<% if Rails.configuration.x.public_manager_testing %>
+<% if UatContext.active? %>
+  <p>Use a simulated identity below. New applicants follow the real request form and approval flow;
+    registered identities use their current stored roles. No additional Google accounts are needed.</p>
+<% elsif Rails.configuration.x.public_manager_testing %>
   <p>Sign in with any Google account to test the directory as a manager. Google account restrictions may still
 apply.</p>
 <% else %>
@@ -8,15 +11,21 @@ apply.</p>
 <% end %>
 <p><%= link_to "Request access", new_access_request_path %></p>
 
-<div class="with-help">
-  <%= button_to "Sign in with Google", "/auth/google_oauth2",
-        method: :post, form: { data: { turbo: false } } %>
+<% if UatContext.active? %>
+  <%= render "uat_workspaces/identities", control_id: "uat-login-identity" %>
+  <p><%= link_to "Exercise cancelled or failed sign-in", "/auth/failure?message=access_denied" %>
+    tests the application's failure response, not Google's consent screen.</p>
+<% else %>
+  <div class="with-help">
+    <%= button_to "Sign in with Google", "/auth/google_oauth2",
+          method: :post, form: { data: { turbo: false } } %>
 
-  <%= help_tip("Signing in", anchor: "signing-in") do %>
-    <% if Rails.configuration.x.public_manager_testing %>
-      Any verified Google account can test manager actions in this public test environment.
-    <% else %>
-      Use your Google account. New members can request access for manager approval.
+    <%= help_tip("Signing in", anchor: "signing-in") do %>
+      <% if Rails.configuration.x.public_manager_testing %>
+        Any verified Google account can test manager actions in this public test environment.
+      <% else %>
+        Use your Google account. New members can request access for manager approval.
+      <% end %>
     <% end %>
-  <% end %>
-</div>
+  </div>
+<% end %>

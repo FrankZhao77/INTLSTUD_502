@@ -1,0 +1,8 @@
+<%= form_with url: sign_in_uat_workspace_path, method: :post, data: { turbo: false } do |form| %>
+  <%= label_tag control_id, "Simulated identity" %>
+  <%= select_tag :identity,
+        options_for_select(UatWorkspace.identities.map { |key, identity| [ "#{identity.fetch(:label)} — #{identity.fetch(:email)}", key ] }),
+        id: control_id, translate: "no" %>
+  <%= form.submit "Use test identity" %>
+<% end %>
+<p>Labels describe the initial setup. If you approve, reject, deactivate, or change a role, signing in again uses that changed state. Reset restores the initial setup.</p>

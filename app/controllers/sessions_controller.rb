@@ -9,7 +9,7 @@
 #   archived in the project notebook appendix; see README, "AI and LLM Disclaimer".
 
 class SessionsController < ApplicationController
-  skip_before_action :require_login, only: %i[new create failure]
+  skip_before_action :require_login, only: %i[new create failure uat_sign_in]
   skip_forgery_protection only: :create
 
   def new
@@ -17,6 +17,9 @@ class SessionsController < ApplicationController
   end
 
   def create
+    if UatContext.active? && !@uat_simulated_callback
+      return redirect_to uat_workspace_path, alert: "Exit the UAT workspace before using real Google sign-in."
+    end
     auth = request.env["omniauth.auth"]
     verified = auth&.dig("extra", "raw_info", "email_verified") || auth&.dig("extra", "raw_info", "verified_email")
     trusted = auth&.dig("provider") == "google_oauth2" && verified == true &&
@@ -57,6 +60,22 @@ class SessionsController < ApplicationController
     else
       redirect_to login_path, alert: "Google sign-in was unsuccessful or this account is not authorized."
     end
+  end
+
+  def uat_sign_in
+    return head :not_found unless UatWorkspace.enabled? && UatContext.active?
+
+    identity = UatWorkspace.identities[params[:identity]]
+    return head :bad_request unless identity
+
+    @uat_simulated_callback = true
+    request.env["omniauth.auth"] = {
+      "provider" => "google_oauth2", "uid" => identity[:uid],
+      "info" => { "email" => identity[:email], "first_name" => identity[:first_name],
+                  "last_name" => identity[:last_name], "name" => "#{identity[:first_name]} #{identity[:last_name]}" },
+      "extra" => { "raw_info" => { "email_verified" => true } }
+    }
+    create
   end
 
   def failure

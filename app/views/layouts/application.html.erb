@@ -73,13 +73,33 @@
     </div>
   </header>
     <main id="main-content" class="page-width" tabindex="-1">
-      <% if Rails.configuration.x.public_manager_testing %>
+      <% if UatContext.active? %>
+        <aside class="flash flash-alert" aria-label="Isolated UAT workspace">
+          <strong>Isolated staging UAT workspace — simulated identities</strong>
+          <p>Changes affect only this workspace. Stored roles and the normal approval rules apply.
+            This does not verify Google's authentication service.</p>
+          <p>
+            <%= link_to "UAT scenarios and workbook checklist", uat_workspace_path %>
+            <% if logged_in? %>
+              — Signed in as <span translate="no"><%= current_user.email %></span>
+              (<%= user_role_label(current_user) %>).
+            <% else %>
+              — Not signed in to the directory.
+            <% end %>
+          </p>
+          <details>
+            <summary>Switch test identity</summary>
+            <%= render "uat_workspaces/identities", control_id: "uat-banner-identity" %>
+          </details>
+        </aside>
+      <% elsif Rails.configuration.x.public_manager_testing %>
         <aside class="flash flash-alert" aria-label="Public test environment">
           <strong>Public test environment</strong>
           Any verified Google account can test manager actions here. Use disposable test data only;
           other testers can view, change, remove, and restore these records.
           <% if logged_in? %>
             <p>Testing as <strong><%= user_role_label(current_user) %></strong>. Switching mode does not change your stored account role.</p>
+            <p><%= link_to "Open isolated UAT workspace", uat_workspace_path %> to test all roles, requests, and account safeguards without changing shared staging data.</p>
             <div class="form-actions">
               <% if current_user.manager? %>
                 <%= button_to "Test as alumni student", public_testing_role_path, method: :patch, params: { role: "alumni_student" } %>

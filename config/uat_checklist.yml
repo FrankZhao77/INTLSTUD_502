@@ -1,0 +1,778 @@
+{
+  "source": "INTLSTUD-502_Sprint2_User_Acceptance_Test_Form_v4 (2).xlsx",
+  "sheets": [
+    {
+      "name": "Sprint 1",
+      "stories": [
+        {
+          "id": "US-01",
+          "title": "Google sign-in and sign-out",
+          "requirement": "I want to sign in with my Google account and receive the permissions assigned to my role",
+          "value": "so that I can access the system features appropriate for my role",
+          "setup": "Select each registered test identity to check stored-role permissions. Sign Out, browser Back, and protected links use real app behavior. The login failure link simulates the app callback only; verify actual Google consent and cancellation outside the workspace. Old unregistered-user rejection conflicts with US-14.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "Given a manager has registered my email with a role, when I sign in with that Google account, then I am taken to the alumni directory with the permissions of my role."
+            },
+            {
+              "number": "0.2",
+              "text": "If I cancel or the Google sign-in fails, then I see an error message and am not signed in."
+            },
+            {
+              "number": "0.3",
+              "text": "If I sign in with a Google account whose email has not been registered, then I see an error message and am not signed in."
+            },
+            {
+              "number": "0.4",
+              "text": "If I am signed out and paste a direct link to an alumni record, then I am sent to the sign-in page instead of seeing the record."
+            },
+            {
+              "number": "0.5",
+              "text": "A Sign Out button is available on every page."
+            },
+            {
+              "number": "0.6",
+              "text": "After I sign out, pressing the browser's Back button does not show the directory."
+            }
+          ]
+        },
+        {
+          "id": "US-02",
+          "title": "Browse and view directory",
+          "requirement": "I want to browse the alumni directory and view individual records",
+          "value": "so that I can learn about former members and find their contact information",
+          "setup": "Use Manager, Linked alumni student, and Read-only ISA member. Inspect complete and optional-field profiles, alphabetical order, missing-record link, and each role's controls.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "Given I am signed in, when I open the directory, then I see every saved alumnus with their name and graduation year."
+            },
+            {
+              "number": "0.2",
+              "text": "Alumni are listed in alphabetical order by name."
+            },
+            {
+              "number": "0.3",
+              "text": "Clicking a name opens that person's full record showing name, email, phone number, graduation year, and past ISA positions."
+            },
+            {
+              "number": "0.4",
+              "text": "Any information that was left blank is shown as \"Not provided\" rather than as an empty space."
+            },
+            {
+              "number": "0.5",
+              "text": "If I open a link to a record that no longer exists, then I see \"Record not found\" with a link back to the directory."
+            },
+            {
+              "number": "0.6",
+              "text": "Given I am signed in as an ISA member, then I do not see Add, Edit, or Delete buttons anywhere."
+            },
+            {
+              "number": "0.7",
+              "text": "Given I am signed in as an alumni student, then I see an Edit button only on my own record."
+            }
+          ]
+        },
+        {
+          "id": "US-03",
+          "title": "Search alumni",
+          "requirement": "I want to search alumni by name",
+          "value": "so that I can quickly locate a former member without scrolling",
+          "setup": "Search the seeded names using full, partial, mixed-case, and nonmatching queries; clear the search.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "Given I type a full name in the search box, then that person appears in the results."
+            },
+            {
+              "number": "0.2",
+              "text": "Typing part of a name shows everyone whose name contains those letters."
+            },
+            {
+              "number": "0.3",
+              "text": "Search works the same whether I type uppercase or lowercase letters."
+            },
+            {
+              "number": "0.4",
+              "text": "Clearing the search box brings back the full directory."
+            },
+            {
+              "number": "0.5",
+              "text": "If nothing matches, then I see \"No alumni found\" instead of an empty table."
+            }
+          ]
+        },
+        {
+          "id": "US-04",
+          "title": "Add alumni records",
+          "requirement": "I want to create alumni records",
+          "value": "so that former members can be included in the directory and ISA can stay in contact after graduation",
+          "setup": "Use Manager to create disposable records and exercise validation. Repeat direct Add access as alumni and ISA member.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "Given I am signed in as a manager, then I see an \"Add Alumni\" button on the directory page."
+            },
+            {
+              "number": "0.2",
+              "text": "When I fill in a name and the other alumni information and press Save, then I see a confirmation message."
+            },
+            {
+              "number": "0.3",
+              "text": "After saving, the new alumnus appears in the directory."
+            },
+            {
+              "number": "0.4",
+              "text": "I can save a record with only a name when I don't know the other information yet."
+            },
+            {
+              "number": "0.5",
+              "text": "If I leave the name blank and press Save, then the record is not created and I see a message saying the name is required."
+            },
+            {
+              "number": "0.6",
+              "text": "If I type an invalid email address (e.g., \"john@\") and press Save, then I see an error and the record is not saved."
+            },
+            {
+              "number": "0.7",
+              "text": "When a save fails, everything I already typed stays in the form so I don't have to re-enter it."
+            },
+            {
+              "number": "0.8",
+              "text": "If an alumni student or ISA member tries to open the Add page, then they see a \"Not permitted\" message."
+            }
+          ]
+        },
+        {
+          "id": "US-05",
+          "title": "Edit alumni records",
+          "requirement": "I want to edit any alumni record",
+          "value": "so that I can correct inaccurate information and keep the directory current",
+          "setup": "Use Manager to edit any synthetic record. Use alumni to attempt another profile's edit URL and ISA member to attempt any edit.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "Given I am signed in as a manager, then I see an Edit button on every alumni record."
+            },
+            {
+              "number": "0.2",
+              "text": "When I press Edit, the form opens already filled in with the current information."
+            },
+            {
+              "number": "0.3",
+              "text": "I can change the name, email, phone number, graduation year, and past ISA positions."
+            },
+            {
+              "number": "0.4",
+              "text": "After saving, the same record is updated and no duplicate person appears in the directory."
+            },
+            {
+              "number": "0.5",
+              "text": "After saving, the new information shows on the record page."
+            },
+            {
+              "number": "0.6",
+              "text": "After saving, the new information shows in the directory."
+            },
+            {
+              "number": "0.7",
+              "text": "If I clear the name and press Save, then I see an error and the record keeps its previous name."
+            },
+            {
+              "number": "0.8",
+              "text": "If an ISA member, or an alumni student editing someone else's record, opens an Edit page, then they see a \"Not permitted\" message."
+            }
+          ]
+        },
+        {
+          "id": "US-07",
+          "title": "Remove and restore records",
+          "requirement": "I want to remove incorrect or duplicate alumni records and restore records removed by mistake",
+          "value": "so that the directory remains accurate without losing information permanently",
+          "setup": "Use Manager and Recently deleted. Confirm/cancel removal, search, refresh, restore, and inspect audit data. Use alumni/member identities for denied operations; direct probes are available above.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "Given I am signed in as a manager, then I see a Delete button on every alumni record."
+            },
+            {
+              "number": "0.2",
+              "text": "When I press Delete, I am asked \"Are you sure?\" before anything is deleted."
+            },
+            {
+              "number": "0.3",
+              "text": "If I press Cancel, then the record is not deleted."
+            },
+            {
+              "number": "0.4",
+              "text": "If I confirm, then the record disappears from the directory."
+            },
+            {
+              "number": "0.5",
+              "text": "After I confirm, the record no longer appears in search results."
+            },
+            {
+              "number": "0.6",
+              "text": "A deleted record stays deleted after I refresh the page."
+            },
+            {
+              "number": "0.7",
+              "text": "If an alumni student or ISA member tries to delete a record, then they see a \"Not permitted\" message and nothing is deleted."
+            },
+            {
+              "number": "0.8",
+              "text": "Given I am signed in as a manager, then I can open a \"Recently deleted\" list showing removed records, who removed them, and when."
+            },
+            {
+              "number": "0.9",
+              "text": "When I press Restore on a removed record, it reappears in the directory and in search results with all its information intact."
+            },
+            {
+              "number": "0.10",
+              "text": "If an alumni student or ISA member opens the \"Recently deleted\" list or tries to restore a record, then they see a \"Not permitted\" message."
+            }
+          ]
+        },
+        {
+          "id": "US-06",
+          "title": "Edit your own profile",
+          "requirement": "I want to update my own profile",
+          "value": "so that my information remains accurate without asking a manager",
+          "setup": "Select Linked alumni student, open My profile, edit its data, then try a different profile. Select Alumni student without profile to test self-creation first.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "Given I am signed in as an alumni student, when I open my own record, then I see an Edit button."
+            },
+            {
+              "number": "0.2",
+              "text": "I can change my email, phone number, graduation year, and past ISA positions."
+            },
+            {
+              "number": "0.3",
+              "text": "After saving, my updated information shows on my record page."
+            },
+            {
+              "number": "0.4",
+              "text": "After saving, my updated information shows in the directory."
+            },
+            {
+              "number": "0.5",
+              "text": "If I type an invalid email address and press Save, then I see an error and my changes are not saved."
+            },
+            {
+              "number": "0.6",
+              "text": "When I view another alumnus's record, I do not see an Edit button."
+            },
+            {
+              "number": "0.7",
+              "text": "If I paste a link to another alumnus's Edit page, then I see a \"Not permitted\" message."
+            }
+          ]
+        },
+        {
+          "id": "US-09",
+          "title": "User help",
+          "requirement": "Documentation / online help is sufficient",
+          "value": "so that I can understand how to use the system",
+          "setup": "Read Help under each role and have a person complete tasks independently, including requests and language changes. Human evaluation, not an automatic pass.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "Use the application independently without the help of the dev team"
+            },
+            {
+              "number": "0.2",
+              "text": "The user guide explains how to sign in, search the directory, and update my own profile"
+            }
+          ]
+        },
+        {
+          "id": "US-10",
+          "title": "User training",
+          "requirement": "Training provided is sufficient",
+          "value": "so that I can train others in the use of the system",
+          "setup": "Have a tester teach another person the listed tasks. ISA members cannot edit profiles; distinguish their read-only workflow from alumni editing.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "Can train others without help of the dev team"
+            },
+            {
+              "number": "0.2",
+              "text": "After one walkthrough, I can show another alumni student or ISA member how to sign in and search the directory"
+            }
+          ]
+        },
+        {
+          "id": "US-11",
+          "title": "Customer deployment and ownership",
+          "requirement": "I want the system installed in my Heroku account",
+          "value": "so that the org can own it",
+          "setup": "External evidence required: ISA-owned Heroku app/dashboard, costs, office-network sign-in, and before/after production data. This isolated staging workspace cannot certify these criteria and does not change production.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "Existing data imported to the new system (if applicable)"
+            },
+            {
+              "number": "0.2",
+              "text": "App is visible in my Heroku dashboard"
+            },
+            {
+              "number": "0.3",
+              "text": "I am aware of the cost of subscription"
+            },
+            {
+              "number": "0.4",
+              "text": "I can sign in to the live site from the ISA office"
+            }
+          ]
+        },
+        {
+          "id": "US-12",
+          "title": "Administrator documentation",
+          "requirement": "Documentation / online help is sufficient",
+          "value": "so that I can understand how to use the system",
+          "setup": "Review Help and operational handoff documentation, then have a manager follow the instructions independently. Sprint 1 also explicitly requests screenshots.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "Set up and maintain the app without the help of the dev team"
+            },
+            {
+              "number": "0.2",
+              "text": "The guide explains what each role (manager, alumni student, ISA member) can and cannot do"
+            },
+            {
+              "number": "0.3",
+              "text": "The guide covers adding, searching, editing, and deleting alumni records with screenshots"
+            }
+          ]
+        },
+        {
+          "id": "US-13",
+          "title": "Administrator training and handoff",
+          "requirement": "Training provided is sufficient",
+          "value": "so that I can train others in the administration/maintenance of the system",
+          "setup": "Have a manager demonstrate training and locate the user guide, administrator guide, and site address. Requires human evidence.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "Can train others without help of the dev team"
+            },
+            {
+              "number": "0.2",
+              "text": "I know where the user guide and the site address are kept for next year's managers"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sprint 2",
+      "stories": [
+        {
+          "id": "US-14",
+          "title": "Request access",
+          "requirement": "I want to request access after signing in with my Google account",
+          "value": "so that a manager can approve me without creating my account by hand",
+          "setup": "Choose New applicant one or two, validate and submit the form, then choose that identity again. Try protected links while pending. Choose Rejected request for the denied-state screen. Request access on the signed-out page uses the same simulated identity entry; real Google remains external.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "Given my email is not yet registered, when I sign in with Google, then I see a page explaining that my access needs approval and a short form to request it."
+            },
+            {
+              "number": "0.2",
+              "text": "The form asks whether I am an alumnus or a current ISA member and my graduation year; my name is pre-filled from my Google account and can be corrected."
+            },
+            {
+              "number": "0.3",
+              "text": "When I submit the request, I see a confirmation that it was sent and that I will be able to sign in once a manager approves it."
+            },
+            {
+              "number": "0.4",
+              "text": "If I sign in again before approval, I see my request status (\"waiting for approval\") rather than the request form again."
+            },
+            {
+              "number": "0.5",
+              "text": "While my request is waiting, I cannot open the directory, search, or any alumni record, including by pasting a direct link."
+            },
+            {
+              "number": "0.6",
+              "text": "If I leave the name blank and press Submit, then I see a message saying the name is required and the request is not sent."
+            },
+            {
+              "number": "0.7",
+              "text": "If my request was rejected, when I sign in I see a message saying access was not granted and whom to contact."
+            },
+            {
+              "number": "0.8",
+              "text": "A \"Request access\" link is on the sign-in page, so ISA can send former students one link that takes them straight to Google sign-in and the request form. (Added 10/12/26 from customer feedback: keep the number of steps low.)"
+            },
+            {
+              "number": "0.9",
+              "text": "My name and email are pre-filled from my Google account; the only things I must enter are whether I am an alumnus or a current ISA member and my graduation year. (Added 10/12/26 from customer feedback.)"
+            }
+          ]
+        },
+        {
+          "id": "US-15",
+          "title": "Approve and reject requests",
+          "requirement": "I want to review access requests and approve or reject them",
+          "value": "so that only genuine alumni and ISA members can use the directory",
+          "setup": "Use Manager and Access requests. Older/newer pending fixtures support sorting. Switch to the applicant after approval/rejection. Direct probes exercise own-request and repeated-decision guards; alumni/member identities exercise authorization.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "Given I am signed in as a manager, then I see a \"Pending requests\" link on the directory page with the number of requests waiting."
+            },
+            {
+              "number": "0.2",
+              "text": "The pending list shows each requester's name, Google email, requested role, and the date requested, newest first."
+            },
+            {
+              "number": "0.3",
+              "text": "When I approve a request, the person gets the requested role and can sign in to the directory immediately."
+            },
+            {
+              "number": "0.4",
+              "text": "When I reject a request, the person cannot use the directory and sees the rejection message the next time they sign in."
+            },
+            {
+              "number": "0.5",
+              "text": "Each request can be decided only once; after a decision, the Approve and Reject buttons are no longer shown for it."
+            },
+            {
+              "number": "0.6",
+              "text": "I cannot approve or reject my own request."
+            },
+            {
+              "number": "0.7",
+              "text": "If an alumni student or ISA member opens the pending list or tries to approve a request, then they see a \"Not permitted\" message."
+            }
+          ]
+        },
+        {
+          "id": "US-08",
+          "title": "Manage roles and account access",
+          "requirement": "I want to assign and change user roles",
+          "value": "so that each user has appropriate access",
+          "setup": "Use Users as Manager, then sign in again as the changed identity. There is only one initial active manager, allowing safe last-manager tests. Change a second account to manager if needed. Deactivate/reactivate only synthetic identities; check roster denial as alumni/member.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "Given I am signed in as a manager, when I open the user list, then I see every registered user with their name, email, and current role."
+            },
+            {
+              "number": "0.2",
+              "text": "When I change a user's role to manager, alumni student, or ISA member and press Save, then I see a confirmation message."
+            },
+            {
+              "number": "0.3",
+              "text": "The next time that user signs in, they receive the permissions of their new role."
+            },
+            {
+              "number": "0.4",
+              "text": "If I try to change the last remaining manager to another role, then I see an error and the change is not saved."
+            },
+            {
+              "number": "0.5",
+              "text": "I can deactivate a user; a deactivated user cannot sign in and sees a message explaining why."
+            },
+            {
+              "number": "0.6",
+              "text": "I can reactivate a deactivated user, after which they can sign in again with their previous role."
+            },
+            {
+              "number": "0.7",
+              "text": "If an alumni student or ISA member tries to open the user list, then they see a \"Not permitted\" message."
+            }
+          ]
+        },
+        {
+          "id": "US-16",
+          "title": "Position history and years",
+          "requirement": "I want to choose ISA positions from a list and enter the years held",
+          "value": "so that position history is recorded consistently and is easy to enter",
+          "setup": "Edit the linked alumni profile as its owner or Manager; add/remove rows and exercise year validation and sorting.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "When adding or editing an alumni record, the \"Positions held\" section offers a drop-down list of all ISA positions."
+            },
+            {
+              "number": "0.2",
+              "text": "I can add several positions to one record, each with a start year and an optional end year."
+            },
+            {
+              "number": "0.3",
+              "text": "A position still held is shown as \"to present\" when the end year is left blank."
+            },
+            {
+              "number": "0.4",
+              "text": "If I choose a position but leave the start year blank and press Save, then I see a message that the start year is required and the record is not saved."
+            },
+            {
+              "number": "0.5",
+              "text": "If I enter an end year earlier than the start year and press Save, then I see an error and the record is not saved."
+            },
+            {
+              "number": "0.6",
+              "text": "I can remove a position from a record, and it no longer appears after saving."
+            },
+            {
+              "number": "0.7",
+              "text": "Positions held are displayed on the record page in order of start year, most recent first."
+            }
+          ]
+        },
+        {
+          "id": "US-17",
+          "title": "Language selection and translation",
+          "requirement": "I want to view the site in my own language",
+          "value": "so that non-English-speaking alumni and members can use the directory",
+          "setup": "Use staging's real language selector/provider on normal, signed-out, pending, rejected, validation, and permission-denied pages. Observe provider failures, missing controls, persistence, and unchanged personal fields rather than masking them.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "A language selector is available on every page, offering the languages Google Translate supports."
+            },
+            {
+              "number": "0.2",
+              "text": "Choosing a language translates the page's menus, buttons, labels, messages, and instructions into that language."
+            },
+            {
+              "number": "0.3",
+              "text": "My chosen language stays in effect as I move between pages and after I sign in again."
+            },
+            {
+              "number": "0.4",
+              "text": "Alumni names, email addresses, and phone numbers are shown exactly as entered and are not translated."
+            },
+            {
+              "number": "0.5",
+              "text": "Error messages and confirmations appear in the chosen language."
+            },
+            {
+              "number": "0.6",
+              "text": "Selecting English returns the site to its original text."
+            }
+          ]
+        },
+        {
+          "id": "US-09",
+          "title": "User help",
+          "requirement": "Documentation / online help is sufficient",
+          "value": "so that I can understand how to use the system",
+          "setup": "Read Help under each role and have a person complete tasks independently, including requests and language changes. Human evaluation, not an automatic pass.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "Use the application independently without the help of the dev team."
+            },
+            {
+              "number": "0.2",
+              "text": "The user guide explains how to sign in, request access, search the directory, update my own profile, and change the language."
+            }
+          ]
+        },
+        {
+          "id": "US-10",
+          "title": "User training",
+          "requirement": "Training provided is sufficient",
+          "value": "so that I can train others in the use of the system",
+          "setup": "Have a tester teach another person the listed tasks. ISA members cannot edit profiles; distinguish their read-only workflow from alumni editing.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "Can train others without help of the dev team."
+            },
+            {
+              "number": "0.2",
+              "text": "After one walkthrough, I can show another alumni student or ISA member how to sign in, search, and update a profile."
+            }
+          ]
+        },
+        {
+          "id": "US-11",
+          "title": "Customer deployment and ownership",
+          "requirement": "I want the system installed in my Heroku account",
+          "value": "so that the org can own it",
+          "setup": "External evidence required: ISA-owned Heroku app/dashboard, costs, office-network sign-in, and before/after production data. This isolated staging workspace cannot certify these criteria and does not change production.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "The current release is deployed to the ISA-owned Heroku app and the address has not changed."
+            },
+            {
+              "number": "0.2",
+              "text": "I am aware of the cost of the subscription and any add-ons."
+            },
+            {
+              "number": "0.3",
+              "text": "I can sign in to the live site from the ISA office."
+            },
+            {
+              "number": "0.4",
+              "text": "Existing records and user accounts are unchanged by the release."
+            }
+          ]
+        },
+        {
+          "id": "US-12",
+          "title": "Administrator documentation",
+          "requirement": "Documentation / online help is sufficient",
+          "value": "so that I can set up and maintain the system",
+          "setup": "Review Help and operational handoff documentation, then have a manager follow the instructions independently. Sprint 1 also explicitly requests screenshots.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "Set up and maintain the app without the help of the dev team."
+            },
+            {
+              "number": "0.2",
+              "text": "The guide explains what each role can do and how to approve access requests and change roles."
+            },
+            {
+              "number": "0.3",
+              "text": "The guide covers adding, searching, editing, removing, and restoring alumni records and entering positions held."
+            }
+          ]
+        },
+        {
+          "id": "US-13",
+          "title": "Administrator training and handoff",
+          "requirement": "Training provided is sufficient",
+          "value": "so that I can train others in the administration of the system",
+          "setup": "Have a manager demonstrate training and locate the user guide, administrator guide, and site address. Requires human evidence.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "Can train others without help of the dev team."
+            },
+            {
+              "number": "0.2",
+              "text": "I know where the user guide, the administrator guide, and the site address are kept for next year's managers."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Product Backlog",
+      "stories": [
+        {
+          "id": "B1",
+          "title": "Nationality",
+          "requirement": "I want to record each alumnus's country of origin",
+          "value": "so that I can find and contact alumni from a specific country",
+          "setup": "Add/edit nationality as Manager or the profile owner; check blank display. Already implemented, despite this sheet's backlog heading.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "A country field is available when adding or editing a record and is shown on the record page as \"Not provided\" when blank. (Pulled forward: accepted 10/6/26 as the \"nationality\" change for Sprint 2 — notebook 3.5; status confirmed at the Sprint 2 review.)"
+            }
+          ]
+        },
+        {
+          "id": "B2",
+          "title": "Graduation-year and country filters",
+          "requirement": "I want to filter the directory by graduation year and country",
+          "value": "so that I can find groups of alumni, e.g., everyone from a given country who graduated in a given year",
+          "setup": "Inspect Directory for combined filters and clearing behavior. These controls are not implemented; record missing functionality rather than treating the scenario as passed.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "Selecting a year and/or country shows only alumni matching all chosen filters; clearing the filters restores the full directory. (Scheduled for Sprint 3)"
+            }
+          ]
+        },
+        {
+          "id": "B3",
+          "title": "Self-create and link a profile",
+          "requirement": "I want to create my own profile after my access is approved",
+          "value": "so that a manager does not have to enter my information for me",
+          "setup": "Select Alumni student without profile and open My profile to test creation. Manager linking to an existing record has no UI; record that missing portion separately. You can also approve a new applicant and inspect the resulting profile.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "An approved alumni student with no linked record can create their own profile; a manager links it to any existing record to avoid duplicates. (Scheduled for Sprint 3)"
+            }
+          ]
+        },
+        {
+          "id": "B4",
+          "title": "Profession or employer",
+          "requirement": "I want an optional current profession / employer field",
+          "value": "so that I can see what alumni do now",
+          "setup": "Inspect Add/Edit and detail pages for the field and blank handling. The field is not implemented; record the missing feature.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "The field can be left blank and is shown as \"Not provided\" when empty. (Scheduled for Sprint 3)"
+            }
+          ]
+        },
+        {
+          "id": "B5",
+          "title": "Other languages",
+          "requirement": "I want the site available in other languages",
+          "value": "so that non-English-speaking alumni can use it",
+          "setup": "Moved to US-17; use its translation scenario.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "Moved to Sprint 2 as US-17."
+            }
+          ]
+        },
+        {
+          "id": "B6",
+          "title": "Request and approve access",
+          "requirement": "I want to request access after signing in with Google",
+          "value": "so that a manager can approve me without creating my account by hand",
+          "setup": "Moved to US-14/US-15; use their applicant and manager scenarios.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "Moved to Sprint 2 as US-14 and US-15."
+            }
+          ]
+        },
+        {
+          "id": "B7",
+          "title": "Contact-sharing privacy",
+          "requirement": "I want to choose whether my contact information is shared with other alumni",
+          "value": "so that I can be in the directory without exposing my email and phone to everyone",
+          "setup": "Inspect the own-profile editor for a sharing control, then view that profile as another alumnus or ISA member. Privacy controls are not implemented; do not mistake visibility for a passed privacy test.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "A \"Share my contact information with other alumni\" option is available when I create or edit my profile; when it is off, my email and phone are shown only to managers and to me, while my name, graduation year and positions stay visible to all signed-in users. (Added 10/12/26 from customer feedback; scheduled for Sprint 3. Until then, contact details remain visible to signed-in users as in Sprint 1 — interim accepted by the customer as an option.)"
+            }
+          ]
+        },
+        {
+          "id": "B8",
+          "title": "Removal revokes access and allows rejoining",
+          "requirement": "I want removing an alumni record to also remove that person's access to the directory",
+          "value": "so that only current, approved people can use the directory",
+          "setup": "As Manager, remove the linked alumni profile; select that alumnus again and observe access. Try requesting access after removal/deactivation and restoring the record. Automatic account revocation/restoration and re-request are not implemented; manual deactivation is the existing interim workaround. Reset recovers the disposable setup.",
+          "criteria": [
+            {
+              "number": "0.1",
+              "text": "When I remove an alumni record, the linked user can no longer sign in to the directory; restoring the record restores access. (Added 10/12/26 from customer feedback; scheduled for Sprint 3. Interim in Sprint 2: managers deactivate the user manually, US-08 0.5.)"
+            },
+            {
+              "number": "0.2",
+              "text": "A person whose record was removed can rejoin by submitting a new access request with their information. (Added 10/12/26; Sprint 3.)"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

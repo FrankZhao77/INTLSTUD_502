@@ -24,7 +24,7 @@ class User < ApplicationRecord
   end
 
   def effective_role
-    if Rails.configuration.x.public_manager_testing && login_allowed?
+    if !UatContext.active? && Rails.configuration.x.public_manager_testing && login_allowed?
       public_testing_role == "alumni_student" ? "alumni_student" : "manager"
     else
       role
@@ -66,7 +66,7 @@ class User < ApplicationRecord
     return nil if email.blank? || uid.blank?
 
     user = find_by(email: email.to_s.strip.downcase)
-    if !user && Rails.configuration.x.public_manager_testing
+    if !user && !UatContext.active? && Rails.configuration.x.public_manager_testing
       return create!(email: email, google_uid: uid, avatar_url: avatar_url,
                      first_name: first_name.presence || "Test", last_name: last_name.presence || "User",
                      role: :manager, active: true, public_test_account: true)

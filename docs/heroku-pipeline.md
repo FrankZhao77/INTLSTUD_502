@@ -143,8 +143,69 @@ until the tester switches back to manager mode.
 The switch endpoint is unavailable when public testing is disabled. Existing
 registered users then regain their stored permissions; public-only accounts
 remain blocked. Session test roles cannot enable this feature in production.
-These sessions are a testing convenience, not a replacement for normal-role UAT
-with public testing off.
+These shared-data sessions are a convenience, not normal-role UAT. Use the
+isolated workspace below to exercise stored roles and request decisions.
+
+### Isolated staging UAT workspace
+
+**Staging only, including the code.** The `feature/staging-uat-workspace` branch
+must not be merged/promoted into production, even with public testing disabled.
+Do not promote the staging slug. The earlier role-preview work is also
+staging-only; a blanket `test -> main` merge must not carry it into production.
+Runtime guards are additional protection, not permission to ship these controls.
+
+On staging, sign in once, choose **Open isolated UAT workspace**, then
+**Create isolated UAT workspace**. `/uat_workspace` contains all 122 criteria
+from the three sheets of the supplied v4 workbook, scenario instructions,
+identity selection, direct authorization probes, reset, and exit.
+
+Each workspace creates fresh application tables in a separate PostgreSQL schema.
+It does not copy real accounts, contacts, or shared staging records. The same
+controllers/models operate on synthetic data with ordinary stored-role and
+request-approval rules; the public manager override is disabled inside it.
+The database connection is pinned during requests, uses only that schema
+(no `public` fallback), and restores its previous path even after exceptions.
+No schema migration is added to the shared application database.
+
+- **Manager**, **Linked alumni student**, and **Read-only ISA member** cover
+  role boundaries. **Alumni student without profile** covers self-creation.
+- **New applicant one/two** open the real request form. Submit as an applicant,
+  switch to Manager to approve/reject, then select that applicant again.
+- Older/newer pending requests, a rejected request, and a deactivated account
+  cover status/ordering/denial. The manager's own pending request and the sole
+  initial manager allow self-approval and last-manager checks without real users.
+- Changing roles or active state affects subsequent simulated sign-ins.
+  Missing features and failing behavior are not repaired or reported as passed.
+- Synthetic sign-in feeds a fixed, clearly labelled identity to the existing
+  callback logic. It does **not** prove actual Google authentication/consent.
+  Real Google callbacks are refused while a workspace is active; exit first.
+- Sign Out clears directory authentication but leaves workspace controls usable.
+  **Reset** deletes only this workspace and recreates its fixtures.
+  **Exit** deletes it and restores the original active staging account.
+
+The encrypted workspace cookie expires after eight hours. Removing/tampering
+with it, disabling the feature, losing the schema, or deactivating the original
+account clears sandbox authentication before any ordinary account lookup.
+Browsers sharing cookies share a workspace; use separate browser profiles for
+independent testers. Do not enter real personal data in these workspaces.
+
+Explicit reset/exit drops workspace schemas. Expired/lost-cookie schemas are
+inaccessible but are not automatically deleted. A staging database operator may
+remove expired generated schemas with `UatWorkspace.destroy!(schema)` after
+checking `UatWorkspace.valid_schema?(schema)` and the creation timestamp encoded
+in `uat_<unix timestamp>_<24 hex digits>`. Never drop arbitrary schemas or use
+this cleanup on production.
+
+Heroku ownership/costs, production-data preservation, office-network access,
+and human training/handoff require separate customer evidence. Translation
+still calls staging's real provider and can fail due to configuration or quota.
+The checklist keeps the original workbook wording and identifies conflicts;
+testers record their actual acceptance results in the workbook.
+
+Deploy this branch only to `isa-alumni-staging-frank`. Existing automatic
+deployment from `test` can replace a manual branch deployment; no GitHub
+deployment wiring change is authorized by this feature. Check the release SHA
+before an audit and redeploy the isolated branch if required.
 
 
 ### Historical staging verification — 2026-10-09
@@ -206,10 +267,9 @@ not used to distinguish them. Administrators who can change both configuration
 values remain a trust boundary.
 
 Heroku pipeline promotion copies the application slug, not source-app config vars
-or database contents. Thus carrying this code into production does not enable
-the feature. Current production is not in the staging pipeline; any future
-pipeline attachment/promotion still requires the normal review and deployment
-approval.
+or database contents. Nevertheless, the testing controls are forbidden in
+production source and slugs, even when disabled. Current production is not in
+the staging pipeline; do not attach/promote it as part of UAT.
 
 **Rollback:** disable the flag first. Before reverting to code that predates
 the public-account check, deactivate all public-only accounts on staging through

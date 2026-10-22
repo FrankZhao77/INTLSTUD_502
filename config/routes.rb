@@ -8,6 +8,10 @@ Rails.application.routes.draw do
   get "auth/failure", to: "sessions#failure"
   delete "logout", to: "sessions#destroy", as: :logout
   patch "public_testing_role", to: "public_testing_roles#update", as: :public_testing_role
+  resource :uat_workspace, only: [ :show, :create, :destroy ] do
+    post :reset
+    post :sign_in, to: "sessions#uat_sign_in"
+  end
 
   post "translate", to: "translations#create", as: :translate
   get "help", to: "help#show", as: :help

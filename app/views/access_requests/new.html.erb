@@ -32,6 +32,10 @@
     </div>
     <%= form.submit "Submit request" %>
   <% end %>
+<% elsif UatContext.active? %>
+  <p>Choose New applicant one or two below to simulate a verified Google identity.
+    This opens the real request form; it does not grant directory access.</p>
+  <%= render "uat_workspaces/identities", control_id: "uat-request-identity" %>
 <% else %>
   <p>Continuing to Google to verify your email and pre-fill your name. If you are not redirected, use the button below. You will not receive directory access until approved.</p>
   <%= button_to "Continue with Google", "/auth/google_oauth2", method: :post,
