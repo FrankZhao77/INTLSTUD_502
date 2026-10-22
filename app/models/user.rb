@@ -6,6 +6,8 @@ class User < ApplicationRecord
   enum :role, { manager: "manager", alumni_student: "alumni_student", isa_member: "isa_member" },
        default: :isa_member, validate: true
 
+  attr_accessor :public_testing_role
+
   has_one :alumnus, dependent: :nullify
   has_many :created_alumni, class_name: "Alumnus", foreign_key: :created_by_user_id,
                             inverse_of: :created_by_user, dependent: :restrict_with_error
@@ -21,8 +23,24 @@ class User < ApplicationRecord
     active? && (!public_test_account? || Rails.configuration.x.public_manager_testing)
   end
 
+  def effective_role
+    if Rails.configuration.x.public_manager_testing && login_allowed?
+      public_testing_role == "alumni_student" ? "alumni_student" : "manager"
+    else
+      role
+    end
+  end
+
   def manager?
-    super || (Rails.configuration.x.public_manager_testing && login_allowed?)
+    effective_role == "manager"
+  end
+
+  def alumni_student?
+    effective_role == "alumni_student"
+  end
+
+  def isa_member?
+    effective_role == "isa_member"
   end
 
   def update_access(attributes)

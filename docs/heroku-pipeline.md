@@ -126,6 +126,27 @@ alumni/contact data is safe for public access and modification**. The migration
 adds `users.public_test_account` with a false default; it does not promote or
 register existing production users.
 
+### Switching between manager and alumni testing
+
+With public testing enabled, active Google sign-ins start with manager access.
+The public-test banner offers **Test as alumni student** and **Test as manager**.
+The selected mode belongs to the current browser session; it does not change
+the account's stored role or other browser sessions. Signing out resets it.
+
+Alumni mode enforces server-side alumni permissions, not just different buttons:
+testers can browse records and edit only their own linked profile. **My profile**
+offers **Create my profile** if the account is not linked yet. That creates a
+real staging profile, so use disposable data. Users, request decisions, record
+creation for other people, deletion, and edits to other profiles remain blocked
+until the tester switches back to manager mode.
+
+The switch endpoint is unavailable when public testing is disabled. Existing
+registered users then regain their stored permissions; public-only accounts
+remain blocked. Session test roles cannot enable this feature in production.
+These sessions are a testing convenience, not a replacement for normal-role UAT
+with public testing off.
+
+
 ### Historical staging verification — 2026-10-09
 
 The following is historical evidence, not a new database inspection or proof

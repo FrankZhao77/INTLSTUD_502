@@ -164,6 +164,120 @@ class PublicManagerTestingTest < ActionDispatch::IntegrationTest
     assert_nil session[:user_id]
   end
 
+  test "public visitors can test alumni ownership and return to manager without changing their stored role" do
+    callback(newcomer_auth)
+    user = User.find_by!(email: "visitor@example.com")
+    patch public_testing_role_path, params: { role: "alumni_student" }
+    assert_redirected_to alumni_path
+
+    [ users_path, access_requests_path, new_alumnus_path, edit_alumnus_path(alumni(:amir)) ].each do |path|
+      get path
+      assert_response :forbidden
+    end
+    assert_no_difference "Alumnus.count" do
+      post alumni_path, params: { alumnus: { first_name: "Other", last_name: "Record" } }
+      assert_response :forbidden
+      delete alumnus_path(alumni(:amir))
+      assert_response :forbidden
+    end
+    patch alumnus_path(alumni(:amir)), params: { alumnus: { first_name: "Unauthorized" } }
+    assert_response :forbidden
+    assert_equal "Amir", alumni(:amir).reload.first_name
+    assert_nil alumni(:amir).deleted_at
+
+    assert_difference "Alumnus.count", 1 do
+      post my_profile_path
+    end
+    profile = user.reload.alumnus
+    assert_redirected_to edit_alumnus_path(profile)
+    assert_equal user.id, profile.created_by_user_id
+    patch alumnus_path(profile), params: { alumnus: { nationality: "Testland" } }
+    assert_redirected_to alumnus_path(profile)
+    assert_equal "Testland", profile.reload.nationality
+    assert_no_difference "Alumnus.count" do
+      post my_profile_path
+    end
+    assert_equal "manager", user.reload.role
+
+    patch public_testing_role_path, params: { role: "manager" }
+    get users_path
+    assert_response :success
+    get edit_alumnus_path(alumni(:amir))
+    assert_response :success
+    assert_equal "manager", user.reload.role
+  end
+
+  test "testing mode is isolated between browser sessions and resets after sign out" do
+    user = users(:manager)
+    sign_in_as(user)
+    other_browser = open_session
+    other_browser.get "/auth/google_oauth2/callback"
+    patch public_testing_role_path, params: { role: "alumni_student" }
+    get users_path
+    assert_response :forbidden
+    other_browser.get users_path
+    other_browser.assert_response :success
+
+    delete logout_path
+    sign_in_as(user)
+    get users_path
+    assert_response :success
+    assert_nil session[:public_testing_role]
+  end
+
+  test "disabling public mode ignores existing test roles and prevents role switching" do
+    user = users(:isa_member)
+    sign_in_as(user)
+    patch public_testing_role_path, params: { role: "alumni_student" }
+    get my_profile_path
+    assert_response :success
+
+    configure_mode("false", "production")
+    patch public_testing_role_path, params: { role: "manager" }
+    assert_response :not_found
+    get my_profile_path
+    assert_response :forbidden
+    get users_path
+    assert_response :forbidden
+    assert_equal "isa_member", user.reload.role
+  end
+
+  test "invalid test roles do not change the current permission mode" do
+    sign_in_as(users(:manager))
+    patch public_testing_role_path, params: { role: "alumni_student" }
+    [ nil, "isa_member", "administrator" ].each do |role|
+      patch public_testing_role_path, params: { role: role }
+      assert_response :bad_request
+      get users_path
+      assert_response :forbidden
+    end
+  end
+
+  test "role switching requires an active authenticated account" do
+    patch public_testing_role_path, params: { role: "manager" }
+    assert_redirected_to login_path
+    assert_nil session[:public_testing_role]
+
+    user = users(:manager)
+    sign_in_as(user)
+    user.update!(active: false)
+    patch public_testing_role_path, params: { role: "alumni_student" }
+    assert_redirected_to login_path
+    assert_nil session[:public_testing_role]
+  end
+
+  test "public manager approval still creates a linked profile for the stored requested alumni role" do
+    request = AccessRequest.create!(name: "Approved Alumnus", email: "approved@example.com",
+      google_uid: "approved-google", requested_role: "alumni_student", graduation_year: 2026)
+    sign_in_as(users(:manager))
+    patch approve_access_request_path(request)
+    assert_redirected_to access_requests_path
+    user = User.find_by!(email: request.email)
+    assert_equal "alumni_student", user.role
+    assert_equal 2026, user.alumnus.graduation_year
+    assert_equal "approved", request.reload.status
+  end
+
   private
 
   def configure_mode(enabled, deployment)
