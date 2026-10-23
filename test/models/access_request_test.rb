@@ -98,7 +98,7 @@ class AccessRequestTest < ActiveSupport::TestCase
   test "conflicting existing user rolls back approval and leaves the decision pending" do
     request = AccessRequest.create!(request_attributes.merge(email: users(:isa_member).email))
     assert_no_difference [ "User.count", "Alumnus.count" ] do
-      assert_raises ActiveRecord::RecordInvalid do
+      assert_raises AccessRequest::DecisionError do
         request.decide!(manager: users(:manager), decision: "approved")
       end
     end
@@ -169,5 +169,76 @@ class AccessRequestTest < ActiveSupport::TestCase
       assert_raises(AccessRequest::DecisionError) { request.decide!(manager: users(:manager), decision: "approved") }
     end
     assert request.reload.rejected?
+  end
+  test "approval adopts a legacy account preserving its removed profile and audit ownership" do
+    user = users(:alumni_student)
+    user.update!(public_test_account: true, role: "manager", google_uid: "applicant-google")
+    profile = user.alumnus
+    profile.update!(created_by_user: user, updated_by_user: user, deleted_at: Time.current,
+                    deleted_by_user: users(:manager))
+    preserved_profile = profile.attributes
+    request = AccessRequest.create!(request_attributes.merge(email: user.email))
+    assert_no_difference [ "User.count", "Alumnus.count" ] do
+      request.decide!(manager: users(:manager), decision: "approved")
+    end
+    assert_equal user.id, User.find_by!(email: request.email).id
+    assert user.reload.login_allowed?
+    assert_equal "alumni_student", user.role
+    assert_equal "Taylor", user.first_name
+    assert_equal "Example", user.last_name
+    assert_equal request.google_uid, user.google_uid
+    assert_equal preserved_profile, profile.reload.attributes
+    assert request.reload.approved?
+  end
+
+  test "legacy approval creates a missing alumni profile and binds the verified identity" do
+    user = users(:isa_member)
+    user.update!(public_test_account: true)
+    request = AccessRequest.create!(request_attributes.merge(email: user.email))
+    assert_no_difference "User.count" do
+      assert_difference "Alumnus.count", 1 do
+        request.decide!(manager: users(:manager), decision: "approved")
+      end
+    end
+    assert user.reload.login_allowed?
+    assert_equal "applicant-google", user.google_uid
+    assert_equal "Taylor", user.alumnus.first_name
+    assert_equal 2026, user.alumnus.graduation_year
+  end
+
+  test "legacy approval refuses deactivated rebound and colliding identities without changing accounts" do
+    user = users(:isa_member)
+    request = AccessRequest.create!(request_attributes.merge(email: user.email))
+    [
+      { public_test_account: true, active: false, google_uid: nil },
+      { public_test_account: true, active: true, google_uid: "another-identity" }
+    ].each do |attributes|
+      user.update!(attributes)
+      assert_raises(AccessRequest::DecisionError) { request.decide!(manager: users(:manager), decision: "approved") }
+      assert request.reload.pending?
+      assert_equal attributes.stringify_keys, user.reload.attributes.slice("public_test_account", "active", "google_uid")
+    end
+    user.update!(active: true, google_uid: nil)
+    users(:alumni_student).update!(google_uid: request.google_uid)
+    assert_raises ActiveRecord::RecordNotUnique do
+      AccessRequest.transaction(requires_new: true) do
+        request.decide!(manager: users(:manager), decision: "approved")
+      end
+    end
+    assert request.reload.pending?
+    assert user.reload.public_test_account?
+    assert_nil user.google_uid
+  end
+
+  test "unapproved stored managers cannot decide and rejection does not approve legacy accounts" do
+    user = users(:isa_member)
+    user.update!(public_test_account: true, role: "manager")
+    request = AccessRequest.create!(request_attributes.merge(email: user.email))
+    other_request = AccessRequest.create!(request_attributes.merge(email: "other@example.com"))
+    assert_raises(AccessRequest::DecisionError) { other_request.decide!(manager: user, decision: "approved") }
+    request.decide!(manager: users(:manager), decision: "rejected")
+    assert user.reload.public_test_account?
+    assert_not user.login_allowed?
+    assert_raises(AccessRequest::DecisionError) { request.decide!(manager: users(:manager), decision: "approved") }
   end
 end

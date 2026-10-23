@@ -73,23 +73,6 @@
     </div>
   </header>
     <main id="main-content" class="page-width" tabindex="-1">
-      <% if Rails.configuration.x.public_manager_testing %>
-        <aside class="flash flash-alert" aria-label="Public test environment">
-          <strong>Public test environment</strong>
-          Any verified Google account can test manager actions here. Use disposable test data only;
-          other testers can view, change, remove, and restore these records.
-          <% if logged_in? %>
-            <p>Testing as <strong><%= user_role_label(current_user) %></strong>. Switching mode does not change your stored account role.</p>
-            <div class="form-actions">
-              <% if current_user.manager? %>
-                <%= button_to "Test as alumni student", public_testing_role_path, method: :patch, params: { role: "alumni_student" } %>
-              <% else %>
-                <%= button_to "Test as manager", public_testing_role_path, method: :patch, params: { role: "manager" } %>
-              <% end %>
-            </div>
-          <% end %>
-        </aside>
-      <% end %>
       <% flash.each do |type, message| %>
         <div class="flash <%= type == "alert" ? "flash-alert" : "flash-notice" %>" role="<%= type == "alert" ? "alert" : "status" %>"><%= message %></div>
       <% end %>

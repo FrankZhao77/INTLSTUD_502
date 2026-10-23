@@ -167,4 +167,26 @@ class SessionsTest < ActionDispatch::IntegrationTest
     assert_nil session[:user_id]
     assert_nil users(:manager).reload.google_uid
   end
+  test "obsolete public mode cannot override approved roles or retain an unapproved session" do
+    previous = Rails.configuration.x.public_manager_testing
+    previous_env = ENV["PUBLIC_MANAGER_TESTING"]
+    Rails.configuration.x.public_manager_testing = true
+    ENV["PUBLIC_MANAGER_TESTING"] = "true"
+    %i[alumni_student isa_member].each do |role|
+      user = users(role)
+      sign_in_as(user)
+      assert_redirected_to alumni_path
+      get users_path
+      assert_response :forbidden
+      assert_equal role.to_s, user.reload.role
+    end
+    user = users(:isa_member)
+    user.update!(public_test_account: true, role: "manager")
+    get alumni_path
+    assert_redirected_to login_path
+    assert_nil session[:user_id]
+  ensure
+    Rails.configuration.x.public_manager_testing = previous
+    ENV["PUBLIC_MANAGER_TESTING"] = previous_env
+  end
 end

@@ -25,9 +25,20 @@ class AccessRequest < ApplicationRecord
 
       if decision == "approved"
         first_name, last_name = name.split(" ", 2)
-        user = User.create!(email: email, google_uid: google_uid, first_name: first_name, last_name: last_name,
-                            role: requested_role, active: true)
-        if user.role == "alumni_student"
+        attributes = { google_uid: google_uid, first_name: first_name, last_name: last_name,
+                       role: requested_role, active: true, public_test_account: false }
+        user = User.find_by(email: email)
+        if user
+          user.with_lock do
+            unless user.eligible_for_access_request?(uid: google_uid)
+              raise DecisionError, "The request could not be approved. Check whether this account already exists."
+            end
+            user.update!(attributes)
+          end
+        else
+          user = User.create!(attributes.merge(email: email))
+        end
+        if user.alumni_student? && !user.alumnus
           Alumnus.create!(user: user, first_name: first_name, last_name: last_name,
                           graduation_year: graduation_year, created_by_user: manager, updated_by_user: manager)
         end

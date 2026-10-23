@@ -18,7 +18,6 @@ class ApplicationController < ActionController::Base
 
     @current_user = User.find_by(id: session[:user_id], active: true) if session[:user_id]
     @current_user = nil if @current_user && !@current_user.login_allowed?
-    @current_user.public_testing_role = session[:public_testing_role] if @current_user
     @current_user
   end
 

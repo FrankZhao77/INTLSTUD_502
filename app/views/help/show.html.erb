@@ -64,7 +64,7 @@
       <li>Check your pre-filled name and read-only Google email. Correct your name if necessary, choose alumnus or current ISA member, and enter your graduation year if known.</li>
       <li>Select <strong>Submit request</strong>. The confirmation says your request is waiting for approval. Sign in again to see its status.</li>
     </ol>
-    <p>Pending requests cannot open the directory. Once approved, sign in again to enter. An approved alumnus receives a linked alumni record with their name and graduation year; use <strong>My profile</strong> to view it and <strong>Edit</strong> to add or change details. ISA-member accounts remain read-only. If rejected, contact the support address shown on the status page. If you already have an active account, Request access signs you in without changing your role.</p>
+    <p>Pending requests cannot open the directory. Once approved, sign in again to enter. Alumni approval creates a linked record from your name and graduation year if you do not already have one; an existing linked record is preserved, including its removed status. Use <strong>My profile</strong> to view it and <strong>Edit</strong> to add or change details. ISA-member accounts remain read-only. If rejected, contact the support address shown on the status page. If you already have an approved, active account, Request access signs you in without changing your role. Inactive accounts cannot use requests to regain access.</p>
   </section>
 
   <section id="language" aria-labelledby="language-heading">
@@ -212,17 +212,18 @@
           <li>Check that the requester is a genuine alumnus or ISA member. Select <strong>Approve</strong> to grant the requested role, or <strong>Reject</strong> to deny access.</li>
           <li>The decision is final for that request; its buttons disappear. You cannot decide a request for your own email.</li>
         </ol>
-        <p>Approved people can sign in immediately. Alumni approval creates both the account and its linked directory record using the requested name and graduation year; the alumnus can then use <strong>My profile → Edit</strong>. ISA-member approval creates only a read-only account. If a person already has a directory record, arrange verified account linking through an authorized operator rather than assuming ownership from their name or contact email.</p>
+        <p>Approved people can sign in immediately. Alumni approval creates a linked directory record using the requested name and graduation year if the account does not already have one; the alumnus can then use <strong>My profile → Edit</strong>. An existing linked record is preserved, including its removed status. ISA-member approval creates no profile. If a person already has an unlinked directory record, arrange verified account linking through an authorized operator rather than assuming ownership from their name or contact email.</p>
       </section>
 
       <section id="accounts" aria-labelledby="accounts-heading">
         <h2 id="accounts-heading">User accounts and access</h2>
         <ol>
           <li>Open <%= link_to "Users", users_path %> to see registered names, emails, roles, and active status.</li>
-          <li>Choose manager, alumni student, or ISA member beside a user and select <strong>Save</strong>. The confirmation means the new permissions apply on their next request, including their next sign-in.</li>
-          <li>Select <strong>Deactivate</strong> to block sign-in and existing sessions, or <strong>Reactivate</strong> to restore access with the stored role.</li>
+          <li>Choose manager, alumni student, or ISA member beside a user and select <strong>Save</strong>. For approved accounts, the new permissions apply on their next request, including their next sign-in.</li>
+          <li>Select <strong>Deactivate</strong> to block sign-in and existing sessions, or <strong>Reactivate</strong> to restore an approved account's access with its stored role.</li>
         </ol>
-        <p>The last active manager cannot be demoted or deactivated. Assign another active manager first. Deleting an alumni record does not revoke its user's directory access; deactivate the account separately when necessary.</p>
+        <p>Accounts marked <strong>Awaiting approval</strong> must use Request access, verify with Google, and submit a request for manager approval. Changing their stored role or reactivating them does not approve access. Inactive accounts cannot request access to bypass deactivation.</p>
+        <p>The last approved, active manager cannot be demoted or deactivated. Assign another approved, active manager first. Deleting an alumni record does not revoke its user's directory access; deactivate the account separately when necessary.</p>
         <p>Records and accounts are separate. <a href="#getting-help">Contact support</a> for trusted pre-registration, linking an alumni student to the correct existing record, or changing a bound Google identity. Accounts are never matched to records by name automatically.</p>
       </section>
     <% end %>

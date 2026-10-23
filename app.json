@@ -6,8 +6,6 @@
   "addons": [{ "plan": "heroku-postgresql:essential-0" }],
   "env": {
     "RAILS_ENV": "production",
-    "PUBLIC_MANAGER_TESTING": "false",
-    "APP_DEPLOYMENT": "review",
     "SECRET_KEY_BASE": { "generator": "secret" },
     "RAILS_SERVE_STATIC_FILES": "true",
     "WEB_CONCURRENCY": "1"

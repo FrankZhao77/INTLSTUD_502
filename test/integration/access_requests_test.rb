@@ -18,6 +18,96 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
       name: "Taylor Example", requested_role: "alumni_student", graduation_year: 2026 }.merge(attributes))
   end
 
+  test "legacy public accounts use ordinary verified requests and approval keeps their identity" do
+    user = users(:isa_member)
+    user.update!(public_test_account: true, role: "manager", google_uid: "requester-google")
+    applicant_auth(email: user.email)
+    assert_redirected_to new_access_request_path
+    assert_nil session[:user_id]
+    assert_no_difference "User.count" do
+      assert_difference "AccessRequest.count", 1 do
+        submit_request
+      end
+    end
+    request = AccessRequest.find(session[:access_request_id])
+    assert request.pending?
+    applicant_auth(email: user.email)
+    assert_redirected_to access_request_status_path
+    assert_equal request.id, session[:access_request_id]
+    get alumni_path
+    assert_redirected_to login_path
+    sign_in_as(users(:manager))
+    assert_no_difference "User.count" do
+      assert_difference "Alumnus.count", 1 do
+        patch approve_access_request_path(request)
+      end
+    end
+    applicant_auth(email: user.email)
+    assert_redirected_to alumni_path
+    assert_equal user.id, session[:user_id]
+    assert user.reload.alumni_student?
+    assert_not user.public_test_account?
+    assert_equal "Taylor", user.alumnus.first_name
+    assert_equal "Corrected", user.alumnus.last_name
+    assert_equal 2026, user.alumnus.graduation_year
+    get access_requests_path
+    assert_response :forbidden
+  end
+
+  test "legacy pending rejection stays blocked and cannot be resubmitted" do
+    user = users(:isa_member)
+    user.update!(public_test_account: true)
+    request = create_request(email: user.email)
+    applicant_auth(email: user.email)
+    assert_redirected_to access_request_status_path
+    sign_in_as(users(:manager))
+    patch reject_access_request_path(request)
+    applicant_auth(email: user.email)
+    assert_redirected_to access_request_status_path
+    assert_equal request.id, session[:access_request_id]
+    assert_nil session[:user_id]
+    assert user.reload.public_test_account?
+    assert_no_difference "AccessRequest.count" do
+      submit_request
+    end
+    get alumni_path
+    assert_redirected_to login_path
+  end
+
+  test "legacy inactive changed and colliding Google identities cannot apply" do
+    user = users(:isa_member)
+    [
+      { active: false, google_uid: nil },
+      { active: true, google_uid: "different-google" }
+    ].each do |attributes|
+      user.update!(attributes.merge(public_test_account: true))
+      applicant_auth(email: user.email)
+      assert_redirected_to login_path
+      assert_nil session[:access_request_identity]
+      assert_nil session[:access_request_id]
+      assert_nil session[:user_id]
+    end
+    user.update!(google_uid: nil)
+    users(:alumni_student).update!(google_uid: "requester-google")
+    applicant_auth(email: user.email)
+    assert_redirected_to login_path
+    assert_nil session[:access_request_identity]
+    assert_nil session[:user_id]
+  end
+
+  test "legacy eligibility is checked again when the verified form is submitted" do
+    user = users(:isa_member)
+    user.update!(public_test_account: true)
+    applicant_auth(email: user.email)
+    assert_redirected_to new_access_request_path
+    user.update!(active: false)
+    assert_no_difference "AccessRequest.count" do
+      submit_request
+    end
+    assert_redirected_to login_path
+    assert_nil session[:access_request_identity]
+  end
+
   test "US-14 0.1 0.2 0.8 0.9 shareable entry verifies Google then prefills protected identity" do
     get login_path
     assert_select "a[href=?]", new_access_request_path, text: "Request access"

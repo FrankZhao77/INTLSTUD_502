@@ -6,8 +6,6 @@ class User < ApplicationRecord
   enum :role, { manager: "manager", alumni_student: "alumni_student", isa_member: "isa_member" },
        default: :isa_member, validate: true
 
-  attr_accessor :public_testing_role
-
   has_one :alumnus, dependent: :nullify
   has_many :created_alumni, class_name: "Alumnus", foreign_key: :created_by_user_id,
                             inverse_of: :created_by_user, dependent: :restrict_with_error
@@ -20,27 +18,11 @@ class User < ApplicationRecord
   validates :email, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
 
   def login_allowed?
-    active? && (!public_test_account? || Rails.configuration.x.public_manager_testing)
+    active? && !public_test_account?
   end
 
-  def effective_role
-    if Rails.configuration.x.public_manager_testing && login_allowed?
-      public_testing_role == "alumni_student" ? "alumni_student" : "manager"
-    else
-      role
-    end
-  end
-
-  def manager?
-    effective_role == "manager"
-  end
-
-  def alumni_student?
-    effective_role == "alumni_student"
-  end
-
-  def isa_member?
-    effective_role == "isa_member"
+  def eligible_for_access_request?(uid:)
+    public_test_account? && active? && (google_uid.blank? || google_uid == uid)
   end
 
   def update_access(attributes)
@@ -49,11 +31,11 @@ class User < ApplicationRecord
       # including changes to different managers. Row locks alone cannot do that.
       self.class.connection.execute("SELECT pg_advisory_xact_lock(431, 8)")
       reload
-      was_active_manager = active? && role == "manager"
+      was_active_manager = login_allowed? && manager?
       assign_attributes(attributes)
 
       if was_active_manager && (!active? || role != "manager") &&
-          !self.class.where(role: "manager", active: true).where.not(id: id).exists?
+          !self.class.where(role: "manager", active: true, public_test_account: false).where.not(id: id).exists?
         errors.add(:base, "The last active manager cannot be demoted or deactivated.")
         false
       else
@@ -62,15 +44,10 @@ class User < ApplicationRecord
     end
   end
 
-  def self.from_google(email:, uid:, avatar_url: nil, first_name: nil, last_name: nil)
+  def self.from_google(email:, uid:, avatar_url: nil)
     return nil if email.blank? || uid.blank?
 
     user = find_by(email: email.to_s.strip.downcase)
-    if !user && Rails.configuration.x.public_manager_testing
-      return create!(email: email, google_uid: uid, avatar_url: avatar_url,
-                     first_name: first_name.presence || "Test", last_name: last_name.presence || "User",
-                     role: :manager, active: true, public_test_account: true)
-    end
     return nil unless user
 
     user.with_lock(requires_new: true) do

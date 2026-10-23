@@ -1,7 +1,7 @@
 require "test_helper"
 
 class UserAccessTest < ActiveSupport::TestCase
-  test "last stored active manager remains active and manager" do
+  test "last approved active manager remains active and manager" do
     manager = users(:manager)
     assert_not manager.update_access(role: "isa_member")
     assert_includes manager.errors[:base], "The last active manager cannot be demoted or deactivated."
@@ -10,18 +10,14 @@ class UserAccessTest < ActiveSupport::TestCase
     assert manager.reload.active?
   end
 
-  test "inactive managers and public testing effective managers do not satisfy the safeguard" do
+  test "inactive and unapproved stored managers do not satisfy the safeguard" do
     users(:alumni_student).update!(role: "manager", active: false)
-    previous = Rails.configuration.x.public_manager_testing
-    Rails.configuration.x.public_manager_testing = true
-    assert users(:isa_member).manager?
+    users(:isa_member).update!(role: "manager", public_test_account: true)
     manager = users(:manager)
     assert_not manager.update_access(role: "alumni_student")
     assert_not manager.update_access(active: false)
     assert_equal "manager", manager.reload.role
     assert manager.active?
-  ensure
-    Rails.configuration.x.public_manager_testing = previous
   end
 
   test "two active managers allow changes and reactivation retains previous role" do

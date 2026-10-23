@@ -13,7 +13,9 @@ class AccessRequestsController < ApplicationController
 
   def create
     identity = session[:access_request_identity]
-    if User.exists?(email: identity.fetch("email"))
+    known_user = User.find_by(email: identity.fetch("email"))
+    if (known_user && !known_user.eligible_for_access_request?(uid: identity.fetch("uid"))) ||
+        User.where(google_uid: identity.fetch("uid")).where.not(id: known_user&.id).exists?
       reset_session
       return redirect_to login_path, alert: "Please sign in again to check your account access."
     end
