@@ -193,6 +193,33 @@ Google consent-screen audience/domain/test-user restrictions still apply.
   reported no warnings or errors. Google callbacks were mocked only in the
   disposable local smoke process, not in deployed web configuration.
 
+### Deployed staging evidence — 2026-10-29
+
+Staging release **v39** succeeded with code SHA
+`339700d9a79f72dd9a8e9ebb03486da2de5e22fe`; its build and slug SHA were checked.
+The public flag is enabled only on staging. Production was not modified.
+
+| Evidence | Observed behavior |
+|---|---|
+| [US-01: public entry](evidence/SPRINT2/STAGING_FEATURE_TESTING/US-01-open-google-feature-testing.png) | Ordinary staging URL displays the public feature-testing banner and Google entry. |
+| [US-08: role controls](evidence/SPRINT2/STAGING_FEATURE_TESTING/US-08-public-role-preview-controls.png) | Manager preview exposes management actions without persisting a manager role. |
+| [US-14: real request](evidence/SPRINT2/STAGING_FEATURE_TESTING/US-14-separate-real-access-request.png) | A fresh verified identity reaches the separate request form rather than automatic public registration. |
+| [US-18: profile creation](evidence/SPRINT2/STAGING_FEATURE_TESTING/US-18-public-alumni-create-profile.png) | Alumni preview exposes the real missing-profile creation action. |
+
+Live checks additionally exercised all three previews: Users returned HTTP 200
+for Manager and 403 for Alumni student/ISA member. A public tester created its
+linked profile, and another automatically provisioned public tester approved
+both a legacy and a fresh request through the real queue. Legacy approval retained
+the existing profile; fresh alumni approval created the requested linked profile.
+Stored public-entry roles remained ISA member until a real approval changed them.
+
+Google verification was simulated only in isolated one-off Rails processes to
+obtain disposable verification sessions; no OAuth mock was enabled in the web
+dyno. Google credential entry itself was not automated. Exactly three disposable
+accounts, two profiles and two requests were removed after verification; real
+tester data was preserved. These screenshots are staging-mode evidence, not
+production authorization sign-off.
+
 ### Previous cutover and rollback safety
 
 The October 23 v37 cutover removed public testing and rotated staging's session
