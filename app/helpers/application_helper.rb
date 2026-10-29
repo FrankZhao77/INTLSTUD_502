@@ -13,11 +13,12 @@ module ApplicationHelper
   end
 
   def user_role_label(user)
-    { "manager" => "Manager", "alumni_student" => "Alumni student", "isa_member" => "ISA member" }.fetch(user.role)
+    role = user.equal?(current_user) ? user.effective_role : user.role
+    { "manager" => "Manager", "alumni_student" => "Alumni student", "isa_member" => "ISA member" }.fetch(role)
   end
 
   def role_summary(user)
-    ROLE_SUMMARIES.fetch(user.role)
+    ROLE_SUMMARIES.fetch(user.equal?(current_user) ? user.effective_role : user.role)
   end
 
   def support_email

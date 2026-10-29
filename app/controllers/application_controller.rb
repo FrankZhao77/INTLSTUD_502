@@ -18,6 +18,10 @@ class ApplicationController < ActionController::Base
 
     @current_user = User.find_by(id: session[:user_id], active: true) if session[:user_id]
     @current_user = nil if @current_user && !@current_user.login_allowed?
+    if @current_user && Rails.configuration.x.public_manager_testing
+      role = session[:public_testing_role]
+      @current_user.public_testing_role = User.roles.key?(role) ? role : "manager"
+    end
     @current_user
   end
 

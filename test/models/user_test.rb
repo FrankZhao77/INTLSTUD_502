@@ -95,27 +95,4 @@ class UserTest < ActiveSupport::TestCase
     assert_nil user.reload.password_digest
     assert_not user.authenticate("password")
   end
-  test "legacy public mode cannot register users override roles or authorize unapproved accounts" do
-    previous = Rails.configuration.x.public_manager_testing
-    Rails.configuration.x.public_manager_testing = true
-    %i[manager alumni_student isa_member].each do |role|
-      user = users(role)
-      assert user.public_send("#{role}?")
-      assert_equal user, User.from_google(email: user.email, uid: "#{role}-google")
-      assert_equal role.to_s, user.reload.role
-    end
-    assert_no_difference "User.count" do
-      assert_nil User.from_google(email: "unknown@example.com", uid: "unknown")
-    end
-    user = users(:isa_member)
-    user.update!(public_test_account: true)
-    assert_not user.login_allowed?
-    assert_nil User.from_google(email: user.email, uid: user.google_uid)
-    assert user.eligible_for_access_request?(uid: user.google_uid)
-    assert_not user.eligible_for_access_request?(uid: "different")
-    user.update!(active: false)
-    assert_not user.eligible_for_access_request?(uid: user.google_uid)
-  ensure
-    Rails.configuration.x.public_manager_testing = previous
-  end
 end

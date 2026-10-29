@@ -2,7 +2,11 @@
 
 <h1>Users</h1>
 <p>Change stored roles and manage account access. At least one approved, active manager must remain.</p>
-<p>Accounts marked "Awaiting approval" cannot sign in to the directory. They must choose Request access, verify with Google, and submit a request for manager approval. Changing their role or reactivating them does not approve access.</p>
+<% if Rails.configuration.x.public_manager_testing %>
+  <p>This table shows stored roles, not session role previews. "Awaiting approval" marks accounts without normal approval, including public test accounts. Active accounts can enter public staging testing without approval; Request access separately tests manager approval. Changing a stored role or reactivating an account does not approve it.</p>
+<% else %>
+  <p>Accounts marked "Awaiting approval" cannot sign in to the directory. They must choose Request access, verify with Google, and submit a request for manager approval. Changing their role or reactivating them does not approve access.</p>
+<% end %>
 
 <table>
   <thead>

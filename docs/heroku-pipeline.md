@@ -71,9 +71,9 @@ behind both `main` and staging in the snapshot above.
 - OAuth uses `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`, with
   each app's own Google callback allowlist. Translation uses
   `GOOGLE_TRANSLATE_API_KEY`; `SUPPORT_EMAIL` supplies the help/rejection contact.
-- Authorization uses approved, active accounts and stored roles on every app;
-  environment settings cannot grant manager access. Retired public-mode
-  configuration is not part of the application setup.
+- Normal operation uses approved, active accounts and stored roles. Staging alone
+  may enable `PUBLIC_MANAGER_TESTING=true` with `APP_DEPLOYMENT=staging`.
+  Non-staging boot refuses an enabled flag; defaults and review apps leave it off.
 
 ## Deployment workflow
 
@@ -118,96 +118,93 @@ OAuth requires per-app callback URLs and credentials before deployed sign-in
 can be verified. Uploaded files will need persistent object storage before
 use on Heroku, and Action Cable requires a configured supported backend if enabled.
 
-## Ordinary staging UAT and cutover
+## Public feature testing on staging
 
-Use the ordinary staging URL directly:
+Use the ordinary staging URL:
 https://isa-alumni-staging-frank-afc5f196de95.herokuapp.com/.
-There is no separate simulator, automatic manager registration, or role-preview
-switch. Approved, active users sign in with Google and use their stored role.
-New and active unapproved users choose **Request access**, verify with Google,
-and complete the real form; existing pending/rejected requests show their status.
-Inactive users remain blocked and cannot request access to bypass deactivation.
+The visible **STAGING — PUBLIC FEATURE TESTING** banner distinguishes this mode
+from normal approval-gated operation. There is no isolated workspace or simulator.
 
-### Account setup and retained data
+### Two separate entry paths
 
-Use separate real Google identities for manager, alumni-student, and ISA-member
-UAT. An authorized operator can pre-register approved staging accounts as described
-in the README or assign a stored role to an existing approved account. Verify the
-intended email and identity before any change. Preserve other accounts' roles,
-activity, profiles, and audit ownership; no bulk unban or automatic approval.
-Google consent-screen audience, domain, and test-user restrictions still apply
-and are not bypassed by the application.
+- **Enter feature testing with Google** admits any verified active identity without
+  manager approval. A new account is marked `public_test_account=true`, with stored
+  ISA-member role. Existing stored roles, approval markers and profile links remain
+  unchanged. Deactivated accounts and conflicting identities remain blocked.
+- **Request access** deliberately skips public registration/login and enters the
+  real verified request form or existing status. Signed-in unapproved testers can
+  use this path too. Approved users sign in normally; use another unapproved
+  identity to test a new request. Pending/rejected requests do not block the
+  separate public feature-testing entry.
 
-Keep `users.public_test_account` and migration
-`20261009000001_add_public_test_account_to_users.rb`. Existing true values identify
-unapproved leftovers from retired automatic registration, even if their stored
-role is manager. They cannot log into the directory. **Users** labels them
-**Awaiting approval**; changing their role or reactivating them does not approve
-them. Only approved, active managers count toward the last-manager safeguard.
+The request form posts to `/auth/google_oauth2?entry_intent=request_access`.
+The callback requires both the server session's request intent and the intent
+retained by OmniAuth. Ordinary Google entry omits it, so abandoning a request page
+does not trap the next normal sign-in. Do not move the intent into POST body-only
+parameters: the request phase retains the query parameters for the callback.
 
-An active legacy account can submit a verified request when its Google binding
-is blank or matches. Approval adopts that account in place under lock, updates
-its verified identity/name and requested role, and clears the marker. Its user
-ID, linked profile, and audit links remain intact. Alumni approval creates a
-profile only when none exists; it does not duplicate or restore a removed one.
-Conflicting identities, inactive users, self-approval, and repeated decisions
-remain blocked. Rejection grants no access. Never delete retained accounts or
-drop their marker as cleanup.
+### Roles and retained data
 
-### Staging-only deployment checklist
+**Preview role → Switch role** selects Manager, Alumni student, or ISA member.
+Only the current browser's user object gets the preview; other loaded accounts
+and the stored role shown in **Users** remain unchanged. All three choices exercise
+the real application controllers. Actions modify shared staging data, so use
+synthetic directory/contact records and do not deactivate other testers.
 
-1. Confirm the target is `isa-alumni-staging-frank` and its database is distinct
-   from production. Use only synthetic directory/contact data.
-2. Before replacing the old isolated-workspace release, disable its retired
-   mode and rotate **staging's `SECRET_KEY_BASE`** using authorized secret
-   management. Do not print or commit its value. This rotation must invalidate
-   old sandbox user-ID cookies before the normal database is served, because
-   the same numeric IDs can identify different users across schemas. Do not
-   rotate production secrets or change production settings.
-3. Provision the intended staging manager through an existing approved account,
-   preserving its Google identity. Prepare real alumni and ISA-member accounts
-   by trusted pre-registration or the actual request/approval flow.
-4. Deploy the reviewed revision through the agreed branch/CI workflow and let
-   the release migration run. Confirm the full build/slug SHA and successful
-   release before recording the deployment as complete.
-5. On the ordinary URL, complete real Google sign-in for each stored role and
-   exercise the real unknown/legacy request and manager decision flows. Verify
-   inactive and unapproved users cannot enter the directory, and verify no
-   role-preview controls or manager bypass exists. Do not expand this cutover
-   into unrelated product/backlog fixes.
-6. Record release/SHA, CI links, and authorized smoke results separately.
-   Automated tests with synthetic OAuth payloads verify application handling;
-   seeing Google's sign-in page verifies only a redirect. Neither establishes
-   that a real account completed OAuth and obtained the expected stored role.
+Request approval adopts eligible legacy accounts in place and preserves their
+user ID, existing profile and audit ownership. An alumni approval creates a
+profile only if none exists. Another tester can approve from Manager preview;
+self-approval, repeated decisions, inactive identities and binding conflicts
+remain blocked. Stored approved active managers alone count for the last-manager
+safeguard. Never bulk approve, unban or delete existing accounts as preparation.
 
-No new release, CI pass, or live OAuth smoke result is asserted here. The
-historical snapshot above is not evidence for this cutover. Production code,
-configuration, secrets, accounts, and data remain outside this staging change.
-Never copy staging databases or secrets into production.
+Keep `users.public_test_account` and its migration. When public mode is disabled,
+those unapproved accounts lose directory access and every preview is ignored;
+approved users use their stored role. Public preview checks are not proof of
+normal-mode approval gating, which requires separate disabled-mode verification.
+Google consent-screen audience/domain/test-user restrictions still apply.
 
-### Local verification — 2026-10-23
+### Staging-only deployment and verification
 
-- Docker Minitest: **200 runs, 2,626 assertions, no failures or errors**.
-  Brakeman: no warnings or errors.
-- Actual browser: signed-out Request access, verified request form, pending
-  status, manager approval, approved ISA-member sign-in, and denied manager-only
-  action. Changing that approved member to alumni student exposed **My profile**
-  and **Create my profile**, without a simulator or role preview.
-- Google callbacks were mocked only in the disposable local smoke process;
-  these checks do not claim real Google credential entry or completed OAuth.
-- Before deployment, staging's retired override was disabled and its session
-  signing key rotated. The existing approved `gastonhschw@tamu.edu` account was
-  assigned manager for reviewing real tester requests. No other existing account
-  was approved, reactivated, or assigned a different role.
+1. Target only `isa-alumni-staging-frank`; keep its database and secrets separate
+   from production. Set `APP_DEPLOYMENT=staging` and `PUBLIC_MANAGER_TESTING=true`.
+   Never enable the mode or copy staging data/configuration into production.
+2. Deploy the source revision and verify both the successful release and full
+   slug SHA. An unmerged feature deployment is not the current Git `test` branch.
+   The existing `test` auto-deploy can replace a manually deployed revision.
+3. Verify the banner, open Google entry, all three role permissions, explicit
+   Request access, pending/rejected status and manager approval. Check both fresh
+   and legacy identities. For US18 use Alumni preview without a linked profile;
+   for US15.0.8 approve a separate alumni request without a pre-existing profile.
+4. Record browser evidence in the established shared evidence workflow.
+   Personal operator handoffs belong in the repository root and stay locally
+   excluded from Git; they are not shared screenshot evidence.
+5. Distinguish real OAuth completion from synthetic callback smoke checks.
+   A Google sign-in-page redirect alone is not a completed Google login.
 
-### Rollback safety
+### Local verification — 2026-10-29
 
-Prefer a reviewed forward fix. A rollback can restore old configuration and
-automatic authorization behavior; do not select a release that lacks the
-unapproved-account safeguard or reintroduces role previews. Retain the marker
-column and account/profile/audit links. Do not run demo seeds or destructive
-schema rollback on Heroku. An old isolated-workspace release also requires a
-separate reviewed cookie/schema compatibility plan, not a blind release rollback.
+- Docker Minitest: **211 runs, 2,821 assertions, no failures or errors**.
+- Browser: explicit Google request entry reached the real form/status; a pending
+  applicant could separately enter public testing; all three previews enforced
+  the expected Users permissions; Alumni preview exposed missing-profile creation;
+  another manager approved the request through the real queue.
+- A production-labelled boot with public testing enabled was refused. Brakeman
+  reported no warnings or errors. Google callbacks were mocked only in the
+  disposable local smoke process, not in deployed web configuration.
+
+### Previous cutover and rollback safety
+
+The October 23 v37 cutover removed public testing and rotated staging's session
+signing key before leaving the old isolated-workspace release. The user rejected
+approval-gated staging for public feature testing; this change restores open
+entry without restoring the workspace or losing real request testing.
+
+Retain the rotated session key and the public-account marker. Do not blindly
+roll back to the isolated-workspace release or restore its configuration:
+old sandbox numeric user IDs could be interpreted as real account IDs.
+Prefer a compatible forward deployment; never seed or restore staging data
+into production, or run destructive schema rollback to change testing mode.
 
 ## References
 

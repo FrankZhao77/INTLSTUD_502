@@ -4,7 +4,7 @@ Rails 8.1 and PostgreSQL application for the International Student Association.
 
 ## Access and data model
 
-Directory access requires an **active account provisioned by an operator or approved by a manager**, on staging as well as production. Unknown or active unapproved verified Google identities can request `alumni_student` or `isa_member` access; they cannot browse the directory before approval. Manager accounts require trusted provisioning. There is no environment-based authorization exception.
+Normal operation requires an **active account provisioned by an operator or approved by a manager**. Unknown or active unapproved verified Google identities can request `alumni_student` or `isa_member` access. Staging can separately enable [public feature testing](#public-feature-testing-on-staging), which opens Google entry and session-only role previews; production must never enable it.
 
 The first successful Google sign-in binds the account to Google's user ID. Later attempts with a different identity are refused. Disabling `User.active` revokes access on the next protected request, including existing sessions. Account names, roles, and existing password digests are not overwritten by Google.
 
@@ -103,52 +103,55 @@ approved account's access without changing its stored role. Neither deletes its
 alumni record. The last approved, active manager cannot be demoted or deactivated;
 first assign another approved, active account the manager role.
 
-**Awaiting approval** identifies retained legacy accounts, not authorized users.
-They must use **Request access**, verify with Google, and submit a request for
-manager approval. Changing their stored role or reactivating them is not approval.
+**Awaiting approval** identifies retained unapproved accounts. In normal operation
+they must use **Request access**, verify with Google, and obtain manager approval.
+Changing their stored role or reactivating them is not approval.
 Inactive accounts cannot use requests to bypass deactivation.
 
-### Ordinary staging UAT with real accounts
+### Public feature testing on staging
 
 Open the ordinary [staging URL](https://isa-alumni-staging-frank-afc5f196de95.herokuapp.com/).
-Registered, approved users sign in with Google and receive their stored role.
-Unknown or active unapproved users choose **Request access**, authenticate with
-Google, and complete the real request form (or see their existing request status).
-There is no automatic manager registration, role-preview control, or separate
-simulator entry. Google's audience/domain/test-user restrictions still apply.
+The **STAGING — PUBLIC FEATURE TESTING** banner must be visible. Choose
+**Enter feature testing with Google**: any verified Google identity may enter
+without manager approval, except deactivated accounts and identity conflicts.
+Google's consent-screen audience/domain/test-user restrictions still apply.
+There is no separate simulator or testing workspace.
 
-Use separate real Google accounts for manager, alumni-student, and ISA-member
-checks. An authorized staging operator may pre-register approved accounts using
-the provisioning example above or assign a stored role to an existing approved
-account. Do not overwrite another account's identity, bulk-reactivate users, or
-automatically approve legacy accounts. Use synthetic directory/contact records,
-not real alumni personal data. Approval and role changes are real staging writes.
+Use **Preview role → Switch role** to exercise Manager, Alumni student, and
+ISA member permissions. The preview affects only this browser session; it does
+not change the stored role displayed in **Users**. New testers are stored as
+unapproved ISA members, not permanently promoted to manager. Actions still write
+real staging data: use synthetic profiles and do not deactivate other testers.
+Only stored approved active managers count toward the last-manager safeguard.
 
-For **US18** (no linked record), submit and approve a new **ISA-member** request,
-which creates no profile. A manager then changes that approved account's stored
-role to **Alumni student** in **Users**. Sign in as that user and choose
-**My profile → Create my profile**. This uses only ordinary application controls,
-without a special seed. Use a separate **alumni-student** request for **US15.0.8**
-to verify that approval automatically creates the linked profile.
+**Request access** is a separate test path. It verifies Google and opens the real
+request form/status without automatically registering or signing in the applicant.
+An unapproved public tester can also choose it after entering feature testing.
+Pending or rejected requests do not prevent separate public feature entry.
+Another tester in Manager preview can review the request; self-approval is blocked.
+Approval adopts an existing unapproved account in place, preserving its user ID,
+profile, and audit links. Already approved identities sign in normally; use an
+unapproved Google identity for a new request, rather than deleting real requests.
 
-Keep migration `20261009000001_add_public_test_account_to_users.rb` and its
-`users.public_test_account` column. A true marker means an unapproved legacy
-account and always prevents directory login, regardless of environment settings.
-Approval clears the marker only through the verified request decision. Retain
-these rows and their profile/audit links; never delete them as cleanup.
+For **US18**, a tester with no linked profile selects Alumni student preview and
+opens **My profile → Create my profile**. For **US15.0.8**, use a separate alumni
+request from an identity with no profile and approve it to verify automatic
+creation. Approval must not duplicate an already-linked profile.
 
-Before replacing the old isolated-workspace staging release, an authorized
-operator must rotate **only staging's `SECRET_KEY_BASE`** to invalidate old
-user-ID cookies that could otherwise refer to different users in the normal
-database. Disable the retired mode before the cutover; do not copy any staging
-secrets, configuration, accounts, or database into production.
+Enable only on the staging app with `APP_DEPLOYMENT=staging` and
+`PUBLIC_MANAGER_TESTING=true`. Boot refuses this mode with any other deployment
+label. Defaults remain disabled, including review apps. With the mode off,
+previews are ignored, unapproved public accounts cannot enter the directory,
+and approved users use their stored roles. Public-mode results are not evidence
+that normal approval-gated sign-in is enforced; that boundary is checked separately.
+Keep `users.public_test_account` and its migration; do not bulk approve, unban,
+delete, or silently change the stored roles of existing accounts.
 
-A Google redirect or synthetic OAuth test is not evidence of a completed real
-Google login. Record actual OAuth completion and normal-role checks separately
-from automated results, with the deployed SHA/release and CI evidence. This
-documentation does not claim the new release or smoke checks have succeeded.
-See [ordinary staging UAT and cutover](docs/heroku-pipeline.md#ordinary-staging-uat-and-cutover).
-Production is outside this staging change and must remain untouched.
+Production code/configuration/data must remain untouched by staging testing.
+Never copy staging accounts, databases, or secrets into production. The previous
+isolated-workspace sessions were invalidated by the staging secret rotation before
+v37; do not reintroduce that workspace or roll back its old cookie configuration.
+See [staging feature testing](docs/heroku-pipeline.md#public-feature-testing-on-staging).
 
 
 ## Demo data

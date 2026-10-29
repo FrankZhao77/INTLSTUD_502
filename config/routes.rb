@@ -7,6 +7,7 @@ Rails.application.routes.draw do
   match "auth/google_oauth2/callback", to: "sessions#create", via: [ :get, :post ]
   get "auth/failure", to: "sessions#failure"
   delete "logout", to: "sessions#destroy", as: :logout
+  patch "public_testing_role", to: "public_testing_roles#update", as: :public_testing_role
 
   post "translate", to: "translations#create", as: :translate
   get "help", to: "help#show", as: :help
