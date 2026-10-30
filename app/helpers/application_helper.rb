@@ -4,9 +4,10 @@
 module ApplicationHelper
   ROLE_SUMMARIES = {
     "manager" => "Managers can browse and search the directory, and can add, change, remove, and restore any alumni record.",
-    "alumni_student" => "Alumni students can browse and search the directory, and can change their own linked profile.",
-    "isa_member" => "ISA members can browse and search the directory. Records are read-only."
+    "member" => "Members can browse and search the directory, and can change their own linked profile."
   }.freeze
+
+  ROLE_LABELS = { "manager" => "Manager", "member" => "Member" }.freeze
 
   def display_optional(value)
     value.presence || "Not provided"
@@ -14,7 +15,14 @@ module ApplicationHelper
 
   def user_role_label(user)
     role = user.equal?(current_user) ? user.effective_role : user.role
-    { "manager" => "Manager", "alumni_student" => "Alumni student", "isa_member" => "ISA member" }.fetch(role)
+    ROLE_LABELS.fetch(role)
+  end
+
+  def user_access_status(user)
+    return(user.active? ? "Awaiting approval" : "Inactive — awaiting approval") if user.public_test_account?
+    return "Inactive" unless user.active?
+
+    user.record_removed? ? "No access (alumni record removed)" : "Active"
   end
 
   def role_summary(user)

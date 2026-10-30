@@ -17,7 +17,8 @@
     <div class="with-help">
       <%= link_to "Edit", edit_alumnus_path(@alumnus), class: "button" %>
       <% if current_user.manager? %>
-        <%= button_to "Delete", alumnus_path(@alumnus), method: :delete, form: { data: { turbo_confirm: "Are you sure?" } } %>
+        <% confirm = @alumnus.user_id.present? ? "Are you sure? This person will no longer be able to sign in until the record is restored." : "Are you sure?" %>
+        <%= button_to "Delete", alumnus_path(@alumnus), method: :delete, form: { data: { turbo_confirm: confirm } } %>
         <%= help_tip("Changing and deleting", anchor: "deleting") { "Edit changes this record's details, contacts, and position history. Delete hides the record from the directory after you confirm; it can be restored later from Recently deleted." } %>
       <% else %>
         <%= help_tip("Updating your profile", anchor: "my-profile") { "This is your own record. Edit lets you update your details, contacts, and ISA position history." } %>

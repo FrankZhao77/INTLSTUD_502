@@ -10,7 +10,10 @@ class AccessRequest < ApplicationRecord
   validates :email, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :email, uniqueness: { conditions: -> { pending } }, if: :pending?
   validates :name, presence: { message: "is required" }
-  validates :requested_role, inclusion: { in: %w[alumni_student isa_member] }
+  # Sprint 3 (US-08, US-15): every approved person becomes a member, so the role
+  # is no longer chosen on the request form.
+  attribute :requested_role, :string, default: "member"
+  validates :requested_role, inclusion: { in: %w[member] }
   validates :graduation_year, numericality: { only_integer: true, in: 1900..2100 }, allow_nil: true
   validate :name_has_both_parts
 
@@ -26,7 +29,7 @@ class AccessRequest < ApplicationRecord
       if decision == "approved"
         first_name, last_name = name.split(" ", 2)
         attributes = { google_uid: google_uid, first_name: first_name, last_name: last_name,
-                       role: requested_role, active: true, public_test_account: false }
+                       role: "member", active: true, public_test_account: false }
         user = User.find_by(email: email)
         if user
           user.with_lock do
@@ -38,7 +41,7 @@ class AccessRequest < ApplicationRecord
         else
           user = User.create!(attributes.merge(email: email))
         end
-        if user.alumni_student? && !user.alumnus
+        unless user.alumnus
           Alumnus.create!(user: user, first_name: first_name, last_name: last_name,
                           graduation_year: graduation_year, created_by_user: manager, updated_by_user: manager)
         end

@@ -4,7 +4,7 @@ require "application_system_test_case"
 
 class AuthenticationTest < ApplicationSystemTestCase
   test "US-01 AC 0.6 browser Back does not reveal the directory after sign-out" do
-    mock_google_auth(users(:isa_member))
+    mock_google_auth(users(:unlinked_member))
     visit login_path
     click_button "Sign in with Google"
     assert_link "Amir Alum"

@@ -2,7 +2,7 @@ amir:
   first_name: Amir
   last_name: Alum
   graduation_year: 2024
-  user: alumni_student
+  user: member
   created_by_user: manager
   updated_by_user: manager
 

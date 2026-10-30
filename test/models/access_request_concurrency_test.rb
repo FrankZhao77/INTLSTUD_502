@@ -27,7 +27,7 @@ class AccessRequestConcurrencyTest < ActiveSupport::TestCase
 
   test "competing pending inserts leave exactly one request" do
     results = concurrently do
-      AccessRequest.create!(email: "race-applicant@example.com", name: "Taylor Example", requested_role: "isa_member")
+      AccessRequest.create!(email: "race-applicant@example.com", name: "Taylor Example", requested_role: "member")
       :saved
     rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
       :duplicate
@@ -38,7 +38,7 @@ class AccessRequestConcurrencyTest < ActiveSupport::TestCase
 
   test "competing approval and rejection produce one immutable decision with matching account state" do
     request = AccessRequest.create!(email: "race-applicant@example.com", google_uid: "race-google",
-      name: "Taylor Example", requested_role: "isa_member")
+      name: "Taylor Example", requested_role: "member")
     manager_id = users(:manager).id
     results = concurrently do |index|
       AccessRequest.find(request.id).decide!(manager: User.find(manager_id), decision: index.zero? ? "approved" : "rejected")

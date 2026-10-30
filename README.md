@@ -4,7 +4,7 @@ Rails 8.1 and PostgreSQL application for the International Student Association.
 
 ## Access and data model
 
-Normal operation requires an **active account provisioned by an operator or approved by a manager**. Unknown or active unapproved verified Google identities can request `alumni_student` or `isa_member` access. Staging can separately enable [public feature testing](#public-feature-testing-on-staging), which opens Google entry and session-only role previews; production must never enable it.
+Normal operation requires an **active account provisioned by an operator or approved by a manager**. Unknown or active unapproved verified Google identities can request access; every approved person becomes a `member`. Since Sprint 3 there are only two roles, `manager` and `member` (the old `alumni_student` and `isa_member` roles were merged into `member` by migration `20261029000001`). Removing a person's alumni record also blocks their sign-in until the record is restored. Staging can separately enable [public feature testing](#public-feature-testing-on-staging), which opens Google entry and session-only role previews; production must never enable it.
 
 The first successful Google sign-in binds the account to Google's user ID. Later attempts with a different identity are refused. Disabling `User.active` revokes access on the next protected request, including existing sessions. Account names, roles, and existing password digests are not overwritten by Google.
 
@@ -16,11 +16,11 @@ Managers can use **Add Alumni** to create directory records. First and last name
 
 The position drop-down includes all ISA positions. Use separate rows for repeated terms with different start years. End years cannot precede start years; leave the end year blank for an ongoing term displayed as **YYYY – to present**. Record pages show the most recent start year first, with saved-entry order breaking ties. Removing a row takes effect only after saving.
 
-Managers can edit any directory record; alumni students can edit only the record already linked to their account. ISA members remain read-only, even if their account is linked to a record. Both edit-page and update requests enforce this rule. Editing preserves the record ID, account link, and creator; successful saves record the current updater. Clearing an existing contact deletes that contact, and removing a position deletes that history entry. Invalid edits save none of the changes.
+Managers can edit any directory record; members can edit only the record already linked to their account. Both edit-page and update requests enforce this rule. Editing preserves the record ID, account link, and creator; successful saves record the current updater. Clearing an existing contact deletes that contact, and removing a position deletes that history entry. Invalid edits save none of the changes.
 
-Nationality/country is optional free text on create/edit forms. Managers and the linked alumni student can update it; ISA members cannot. The record page shows **Not provided** when it is blank, and entered nationality text is excluded from translation.
+Nationality/country is optional free text on create/edit forms. Managers and the linked member can update it; other members cannot. The record page shows **Not provided** when it is blank, and entered nationality text is excluded from translation.
 
-Alumni students see **My profile** in the main navigation. It opens their linked active record, where **Edit** updates their details. An approved alumni request creates that profile automatically with the requested name and graduation year. Existing or pre-registered alumni accounts without a linked record can choose **Create my profile** to create their own record and open the edit form. Repeated submissions reuse the same profile. If the linked profile was removed, **My profile** explains that a manager must restore it; a second record cannot be created to bypass removal.
+Members see **My profile** in the main navigation. It opens their linked active record, where **Edit** updates their details. An approved request creates that profile automatically with the requested name and graduation year. Existing or pre-registered member accounts without a linked record can choose **Create my profile** to create their own record and open the edit form. Repeated submissions reuse the same profile. If the linked profile is removed, the member cannot sign in until a manager restores it; they contact ISA to be let back in.
 
 On create/edit forms, Enter in name, contact, and year fields does not submit the form. Save deliberately by clicking **Save** or focusing it and pressing Enter. Enter still submits the directory search.
 
@@ -80,12 +80,12 @@ An authorized operator can use `bin/rails console` to create a registered user b
 
 ```ruby
 User.create!(first_name: "First", last_name: "Last",
-             email: "actual-google-email@example.com", role: "isa_member")
+             email: "actual-google-email@example.com", role: "member")
 ```
 
-Use the approved role (`manager`, `alumni_student`, or `isa_member`). Both name fields are required. If the person already has a directory record, an authorized operator must verify ownership and link that record through `Alumnus.user` before they create another one. The database enforces one linked profile per account; never infer ownership from matching names or contact emails. Alumni students without an existing record can use **My profile → Create my profile** after signing in. ISA members remain read-only and cannot create a personal profile through this flow.
+Use the approved role (`manager` or `member`). Both name fields are required. If the person already has a directory record, an authorized operator must verify ownership and link that record through `Alumnus.user` before they create another one. The database enforces one linked profile per account; never infer ownership from matching names or contact emails. Members without an existing record can use **My profile → Create my profile** after signing in.
 
-Alternatively, share `/access_requests/new` or choose **Request access** on the sign-in page. Google verifies and pre-fills the name and email; the requester can correct their name, choose alumnus/current ISA member, and provide a graduation year (1900–2100, optional if unknown). First and last names are required for the existing account model; single-name applicants should contact `SUPPORT_EMAIL` for assistance. Pending and rejected applicants see their status on subsequent sign-in, not a new form. A deactivated account cannot use this flow to regain access.
+Alternatively, share `/access_requests/new` or choose **Request access** on the sign-in page. Google verifies and pre-fills the name and email; the requester can correct their name and provide a graduation year (1900–2100, optional if unknown). First and last names are required for the existing account model; single-name applicants should contact `SUPPORT_EMAIL` for assistance. Pending and rejected applicants see their status on subsequent sign-in, not a new form. A deactivated account cannot use this flow to regain access.
 
 The shared link automatically starts Google sign-in using a CSRF-protected POST, without an extra click. A **Continue with Google** button remains available when JavaScript is disabled.
 
@@ -96,11 +96,13 @@ The Google migration preserves existing password digests and makes the column nu
 ### Managing accounts
 
 Managers can open **Users** to see each account's stored role and approval/active
-status. Choose Manager, Alumni student, or ISA member and press **Save** to change
+status. Choose Manager or Member and press **Save** to change
 an approved account's permissions on its next request or sign-in.
 **Deactivate** blocks sign-in and existing sessions; **Reactivate** restores an
 approved account's access without changing its stored role. Neither deletes its
-alumni record. The last approved, active manager cannot be demoted or deactivated;
+alumni record. Removing an account's linked alumni record also blocks its sign-in
+(status **No access (alumni record removed)**) until the record is restored. A manager
+cannot remove their own record or the record of the last manager who can sign in. The last approved, active manager cannot be demoted or deactivated;
 first assign another approved, active account the manager role.
 
 **Awaiting approval** identifies retained unapproved accounts. In normal operation
@@ -117,10 +119,10 @@ without manager approval, except deactivated accounts and identity conflicts.
 Google's consent-screen audience/domain/test-user restrictions still apply.
 There is no separate simulator or testing workspace.
 
-Use **Preview role → Switch role** to exercise Manager, Alumni student, and
-ISA member permissions. The preview affects only this browser session; it does
+Use **Preview role → Switch role** to exercise Manager and Member
+permissions. The preview affects only this browser session; it does
 not change the stored role displayed in **Users**. New testers are stored as
-unapproved ISA members, not permanently promoted to manager. Actions still write
+unapproved members, not permanently promoted to manager. Actions still write
 real staging data: use synthetic profiles and do not deactivate other testers.
 Only stored approved active managers count toward the last-manager safeguard.
 
@@ -133,8 +135,8 @@ Approval adopts an existing unapproved account in place, preserving its user ID,
 profile, and audit links. Already approved identities sign in normally; use an
 unapproved Google identity for a new request, rather than deleting real requests.
 
-For **US18**, a tester with no linked profile selects Alumni student preview and
-opens **My profile → Create my profile**. For **US15.0.8**, use a separate alumni
+For **US18**, a tester with no linked profile selects Member preview and
+opens **My profile → Create my profile**. For **US15.0.8**, use a separate
 request from an identity with no profile and approve it to verify automatic
 creation. Approval must not duplicate an already-linked profile.
 

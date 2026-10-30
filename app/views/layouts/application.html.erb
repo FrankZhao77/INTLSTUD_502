@@ -38,7 +38,7 @@
           <nav aria-label="Main navigation">
             <%= link_to "Directory", alumni_path %>
             <%= link_to "Users", users_path if current_user.manager? %>
-            <% if current_user.alumni_student? %>
+            <% if current_user.member? %>
               <%= link_to "My profile", my_profile_path %>
             <% end %>
             <%= link_to "Help", help_path %>
@@ -80,7 +80,7 @@
           <% if logged_in? %>
             <%= form_with url: public_testing_role_path, method: :patch do |form| %>
               <%= form.label :role, "Preview role" %>
-              <%= form.select :role, [["Manager", "manager"], ["Alumni student", "alumni_student"], ["ISA member", "isa_member"]], selected: current_user.effective_role %>
+              <%= form.select :role, ApplicationHelper::ROLE_LABELS.invert.to_a, selected: current_user.effective_role %>
               <%= form.submit "Switch role", class: "button" %>
             <% end %>
             <p>Role preview changes only this session, not stored account roles. Actions affect real staging records.</p>

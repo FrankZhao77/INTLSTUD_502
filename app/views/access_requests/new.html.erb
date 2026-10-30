@@ -6,7 +6,7 @@
   <p>Directory access needs manager approval.</p>
 <% end %>
 <% if @access_request %>
-  <p>Confirm your name, choose whether you are an alumnus or a current ISA member, and enter your graduation year.</p>
+  <p>Confirm your name and enter your graduation year. Approved current and former ISA members all join as members.</p>
   <% if @access_request.errors.any? %>
     <div role="alert">
       <h2>Please correct the following:</h2>
@@ -23,13 +23,6 @@
       <%= form.label :email, "Google email" %>
       <%= form.email_field :email, readonly: true, translate: "no" %>
     </div>
-    <fieldset>
-      <legend>I am an</legend>
-      <%= form.radio_button :requested_role, "alumni_student", required: true %>
-      <%= form.label :requested_role_alumni_student, "Alumnus" %>
-      <%= form.radio_button :requested_role, "isa_member", required: true %>
-      <%= form.label :requested_role_isa_member, "Current ISA member" %>
-    </fieldset>
     <div>
       <%= form.label :graduation_year, "Graduation year" %>
       <%= form.number_field :graduation_year, min: 1900, max: 2100, translate: "no" %>

@@ -21,7 +21,7 @@ class PositionsHeldTest < ActionDispatch::IntegrationTest
   end
 
   test "US-16 0.2 0.3 linked owner saves multiple and repeated terms with optional end years" do
-    sign_in_as(users(:alumni_student))
+    sign_in_as(users(:member))
     president = isa_positions(:president)
     assert_difference "AlumniPosition.count", 2 do
       patch alumnus_path(@record), params: { alumnus: { alumni_positions_attributes: [

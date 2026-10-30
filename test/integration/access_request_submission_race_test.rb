@@ -24,7 +24,7 @@ class AccessRequestSubmissionRaceTest < ActionDispatch::IntegrationTest
       Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
           browser.post access_requests_path, params: {
-            access_request: { name: "Race Applicant", requested_role: "isa_member", graduation_year: 2026 }
+            access_request: { name: "Race Applicant", graduation_year: 2026 }
           }
         end
       end

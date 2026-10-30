@@ -7,10 +7,10 @@ class UserTest < ActiveSupport::TestCase
     User.new({ first_name: "Test", last_name: "User", email: "test@example.com", password: "password" }.merge(attrs))
   end
 
-  test "valid with required attributes and defaults to isa_member" do
+  test "valid with required attributes and defaults to member" do
     user = build_user
     assert user.valid?
-    assert user.isa_member?
+    assert user.member?
     assert user.active?
   end
 
@@ -42,7 +42,7 @@ class UserTest < ActiveSupport::TestCase
 
   test "database rejects an unknown role" do
     assert_raises(ActiveRecord::StatementInvalid) do
-      users(:isa_member).update_column(:role, "admin")
+      users(:unlinked_member).update_column(:role, "admin")
     end
   end
 
@@ -52,7 +52,7 @@ class UserTest < ActiveSupport::TestCase
   end
 
   test "links to its alumni record" do
-    assert_equal alumni(:amir), users(:alumni_student).alumnus
+    assert_equal alumni(:amir), users(:member).alumnus
   end
 
   test "Google binds a registered account without changing names role or password" do
@@ -66,7 +66,7 @@ class UserTest < ActiveSupport::TestCase
   end
 
   test "Google rejects unknown inactive blank and changed identities without registering anyone" do
-    user = users(:isa_member)
+    user = users(:unlinked_member)
     assert_no_difference "User.count" do
       assert_nil User.from_google(email: "unknown@example.com", uid: "unknown")
       assert_nil User.from_google(email: user.email, uid: " ")
@@ -82,7 +82,7 @@ class UserTest < ActiveSupport::TestCase
 
   test "a Google identity cannot bind to two registered accounts" do
     users(:manager).update!(google_uid: "shared-google")
-    user = users(:isa_member)
+    user = users(:unlinked_member)
     assert_nil User.from_google(email: user.email, uid: "shared-google")
     assert_nil user.reload.google_uid
   end

@@ -26,33 +26,32 @@ class HelpTest < ActionDispatch::IntegrationTest
     assert_select "details.help-tip a[href=?]", help_path(anchor: "signing-in")
   end
 
-  test "ISA members see the read-only sections of the guide" do
-    sign_in_as(users(:isa_member))
+  test "Sprint 3 US-08 members with or without a linked profile see the member sections of the guide" do
+    %i[member unlinked_member].each do |fixture|
+      sign_in_as(users(fixture))
 
-    get help_path
+      get help_path
 
-    assert_response :success
-    assert_select "#your-role h2", text: /ISA member/
-    assert_select "section#browsing"
-    assert_select "section#searching"
-    assert_select "section#viewing"
-    assert_select "section#requesting-access h2"
-    assert_select "section#language h2"
-    assert_select "section#my-profile, section#adding, section#editing, section#deleting, section#requests, section#accounts", count: 0
-    assert_contents_links_resolve
+      assert_response :success
+      assert_select "#your-role h2", text: /Member/
+      assert_select "section#browsing"
+      assert_select "section#searching"
+      assert_select "section#viewing"
+      assert_select "section#my-profile"
+      assert_select "section#editing"
+      assert_select "section#requesting-access h2"
+      assert_select "section#language h2"
+      assert_select "section#adding, section#deleting, section#requests, section#accounts", count: 0
+      assert_contents_links_resolve
+    end
   end
 
-  test "alumni students also see how to update their own profile" do
-    sign_in_as(users(:alumni_student))
-
+  test "Sprint 3 US-08 the roles table lists only member and manager" do
     get help_path
-
-    assert_select "#your-role h2", text: /Alumni student/
-    assert_select "section#my-profile"
-    assert_select "section#editing"
-    assert_select "section#requesting-access h2"
-    assert_select "section#language h2"
-    assert_select "section#adding, section#deleting, section#requests, section#accounts", count: 0
+    assert_select "section#roles thead th", count: 3
+    assert_select "section#roles thead th", text: "Member"
+    assert_select "section#roles thead th", text: "Manager"
+    assert_select "section#roles", text: /ISA member|Alumni student/, count: 0
   end
 
   test "managers see record management and account administration" do
@@ -95,15 +94,15 @@ class HelpTest < ActionDispatch::IntegrationTest
   end
 
   test "the role help tip in the navigation describes the signed-in role" do
-    { isa_member: /read-only/, alumni_student: /own linked profile/, manager: /restore any alumni record/ }.each do |role, summary|
+    { unlinked_member: /own linked profile/, member: /own linked profile/, manager: /restore any alumni record/ }.each do |role, summary|
       sign_in_as(users(role))
       get alumni_path
       assert_select "header nav details.help-tip .help-tip-body p", text: summary
     end
   end
 
-  test "ISA member help tips do not point to sections their guide omits" do
-    sign_in_as(users(:isa_member))
+  test "member help tips do not point to sections their guide omits" do
+    sign_in_as(users(:unlinked_member))
     get help_path
     sections = css_select("section[id]").map { |section| section["id"] }
 

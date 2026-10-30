@@ -54,8 +54,13 @@ class AlumniController < ApplicationController
   end
 
   def destroy
-    Alumnus.active.find(params[:id]).remove!(by: current_user)
-    redirect_to alumni_path, notice: "Alumni record removed. You can restore it from Recently deleted.", status: :see_other
+    alumnus = Alumnus.active.find(params[:id])
+    alumnus.remove!(by: current_user)
+    notice = "Alumni record removed. You can restore it from Recently deleted."
+    notice += " #{alumnus.full_name} can no longer sign in until it is restored." if alumnus.user_id.present?
+    redirect_to alumni_path, notice: notice, status: :see_other
+  rescue Alumnus::RemovalError => error
+    redirect_to alumnus_path(alumnus), alert: error.message, status: :see_other
   rescue ActiveRecord::RecordNotFound
     render :not_found, status: :not_found
   end
@@ -67,7 +72,9 @@ class AlumniController < ApplicationController
   def restore
     @alumnus = Alumnus.removed.find(params[:id])
     @alumnus.restore!(by: current_user)
-    redirect_to alumnus_path(@alumnus), notice: "Alumni record restored.", status: :see_other
+    notice = "Alumni record restored."
+    notice += " #{@alumnus.full_name} can sign in again." if @alumnus.user&.login_allowed?
+    redirect_to alumnus_path(@alumnus), notice: notice, status: :see_other
   rescue ActiveRecord::RecordNotFound
     render :not_found, status: :not_found
   end

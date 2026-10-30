@@ -3,8 +3,9 @@
 class User < ApplicationRecord
   has_secure_password validations: false
 
-  enum :role, { manager: "manager", alumni_student: "alumni_student", isa_member: "isa_member" },
-       default: :isa_member, validate: true
+  # Sprint 3 (US-08, US-14, US-15): two kinds of users. Every approved person is a
+  # member; managers approve requests, change roles and maintain all records.
+  enum :role, { manager: "manager", member: "member" }, default: :member, validate: true
 
   has_one :alumnus, dependent: :nullify
   has_many :created_alumni, class_name: "Alumnus", foreign_key: :created_by_user_id,
@@ -31,16 +32,25 @@ class User < ApplicationRecord
     effective_role == "manager"
   end
 
-  def alumni_student?
-    effective_role == "alumni_student"
+  def member?
+    effective_role == "member"
   end
 
-  def isa_member?
-    effective_role == "isa_member"
-  end
+  # Accounts that can currently sign in normally: approved, active, and not
+  # linked to a removed alumni record (Sprint 3, US-24).
+  scope :with_access, -> {
+    where(active: true, public_test_account: false)
+      .where.not(id: Alumnus.removed.where.not(user_id: nil).select(:user_id))
+  }
 
   def login_allowed?
-    active? && (!public_test_account? || Rails.configuration.x.public_manager_testing)
+    active? && !record_removed? && (!public_test_account? || Rails.configuration.x.public_manager_testing)
+  end
+
+  # Removing a person's alumni record removes their access; restoring the record
+  # restores it (Sprint 3, US-24). Read fresh so a removal applies on the next request.
+  def record_removed?
+    persisted? && Alumnus.removed.exists?(user_id: id)
   end
 
   def eligible_for_access_request?(uid:)
@@ -57,7 +67,7 @@ class User < ApplicationRecord
       assign_attributes(attributes)
 
       if was_active_manager && (!active? || role != "manager") &&
-          !self.class.where(role: "manager", active: true, public_test_account: false).where.not(id: id).exists?
+          !self.class.with_access.where(role: "manager").where.not(id: id).exists?
         errors.add(:base, "The last active manager cannot be demoted or deactivated.")
         false
       else
@@ -84,12 +94,12 @@ class User < ApplicationRecord
       return create!(
         email: email, google_uid: uid, avatar_url: avatar_url,
         first_name: first_name.presence || "Public", last_name: last_name.presence || "Tester",
-        role: :isa_member, active: true, public_test_account: true
+        role: :member, active: true, public_test_account: true
       )
     end
 
     user.with_lock(requires_new: true) do
-      return nil unless user.active? && (!user.public_test_account? || public_entry)
+      return nil unless user.active? && !user.record_removed? && (!user.public_test_account? || public_entry)
       return nil if user.google_uid.present? && user.google_uid != uid
 
       user.google_uid = uid

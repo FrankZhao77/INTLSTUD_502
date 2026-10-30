@@ -88,7 +88,7 @@ class AlumniCreationTest < ActionDispatch::IntegrationTest
   end
 
   test "US-04 AC 0.8 both nonmanager roles are forbidden from opening or submitting creation" do
-    [ :alumni_student, :isa_member ].each do |role|
+    [ :member, :unlinked_member ].each do |role|
       sign_in_as(users(role))
       get new_alumnus_path
       assert_response :forbidden
@@ -104,9 +104,9 @@ class AlumniCreationTest < ActionDispatch::IntegrationTest
 
   test "owner audit and nested ownership injection cannot override manager ownership" do
     post alumni_path, params: { alumnus: names.merge(
-      user_id: users(:isa_member).id,
-      created_by_user_id: users(:isa_member).id,
-      updated_by_user_id: users(:alumni_student).id,
+      user_id: users(:unlinked_member).id,
+      created_by_user_id: users(:unlinked_member).id,
+      updated_by_user_id: users(:member).id,
       contact_methods_attributes: [ { contact_type: "email", contact_value: "nadia@example.com", alumnus_id: alumni(:amir).id, is_primary: true } ],
       alumni_positions_attributes: [ term.merge(alumnus_id: alumni(:amir).id) ]
     ) }

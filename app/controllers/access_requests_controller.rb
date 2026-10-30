@@ -28,7 +28,7 @@ class AccessRequestsController < ApplicationController
     existing = AccessRequest.where(email: identity.fetch("email")).newest_first.first
     return show_status_for(existing) if existing
 
-    @access_request = AccessRequest.new(params.require(:access_request).permit(:name, :requested_role, :graduation_year))
+    @access_request = AccessRequest.new(params.require(:access_request).permit(:name, :graduation_year))
     @access_request.email = identity.fetch("email")
     @access_request.google_uid = identity.fetch("uid")
     if @access_request.save

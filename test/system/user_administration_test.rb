@@ -2,7 +2,7 @@ require "application_system_test_case"
 
 class UserAdministrationSystemTest < ApplicationSystemTestCase
   test "US-08 manager changes roles deactivates and reactivates from Users" do
-    user = users(:isa_member)
+    user = users(:unlinked_member)
     mock_google_auth(users(:manager))
     visit login_path
     click_button "Sign in with Google"
@@ -11,13 +11,19 @@ class UserAdministrationSystemTest < ApplicationSystemTestCase
     within "#user_#{user.id}" do
       assert_text "#{user.first_name} #{user.last_name}"
       assert_text user.email
-      select "Alumni student", from: "Role"
+      select "Manager", from: "Role"
       click_button "Save"
     end
     assert_text "User role updated."
-    assert_equal "alumni_student", user.reload.role
+    assert_equal "manager", user.reload.role
     within "#user_#{user.id}" do
-      assert_text "Alumni student"
+      select "Member", from: "Role"
+      click_button "Save"
+    end
+    assert_text "User role updated."
+    assert_equal "member", user.reload.role
+    within "#user_#{user.id}" do
+      assert_text "Member"
       click_button "Deactivate"
     end
     assert_text "User deactivated."
@@ -29,14 +35,14 @@ class UserAdministrationSystemTest < ApplicationSystemTestCase
     assert_text "User reactivated."
     within "#user_#{user.id}" do
       assert_text "Active"
-      assert_select "Role", selected: "Alumni student"
+      assert_select "Role", selected: "Member"
       assert_button "Deactivate"
     end
     assert user.reload.active?
-    assert_equal "alumni_student", user.role
+    assert_equal "member", user.role
 
     within "#user_#{users(:manager).id}" do
-      select "ISA member", from: "Role"
+      select "Member", from: "Role"
       click_button "Save"
     end
     assert_text "The last active manager cannot be demoted or deactivated."

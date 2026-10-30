@@ -1,7 +1,7 @@
 <% content_for :title, "Users | ISA Alumni Directory" %>
 
 <h1>Users</h1>
-<p>Change stored roles and manage account access. At least one approved, active manager must remain.</p>
+<p>Change stored roles and manage account access. At least one approved, active manager must remain. A person whose alumni record has been removed cannot sign in until the record is restored from Recently deleted.</p>
 <% if Rails.configuration.x.public_manager_testing %>
   <p>This table shows stored roles, not session role previews. "Awaiting approval" marks accounts without normal approval, including public test accounts. Active accounts can enter public staging testing without approval; Request access separately tests manager approval. Changing a stored role or reactivating an account does not approve it.</p>
 <% else %>
@@ -17,12 +17,12 @@
       <tr id="<%= dom_id(user) %>">
         <td translate="no"><%= user.first_name %> <%= user.last_name %></td>
         <td translate="no"><%= user.email %></td>
-        <td><%= { "manager" => "Manager", "alumni_student" => "Alumni student", "isa_member" => "ISA member" }.fetch(user.role) %></td>
-        <td><%= user.public_test_account? ? (user.active? ? "Awaiting approval" : "Inactive — awaiting approval") : (user.active? ? "Active" : "Inactive") %></td>
+        <td><%= ApplicationHelper::ROLE_LABELS.fetch(user.role) %></td>
+        <td><%= user_access_status(user) %></td>
         <td>
           <%= form_with model: user do |form| %>
             <%= form.label :role, "Role", for: "role_#{user.id}" %>
-            <%= form.select :role, [["Manager", "manager"], ["Alumni student", "alumni_student"], ["ISA member", "isa_member"]], {}, id: "role_#{user.id}" %>
+            <%= form.select :role, ApplicationHelper::ROLE_LABELS.invert.to_a, {}, id: "role_#{user.id}" %>
             <%= form.submit "Save", class: "button" %>
           <% end %>
         </td>

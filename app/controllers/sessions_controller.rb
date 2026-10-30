@@ -37,8 +37,12 @@ class SessionsController < ApplicationController
       email = auth.dig("info", "email").to_s.strip.downcase
       known_user = User.find_by(email: email)
       if known_user && !known_user.eligible_for_access_request?(uid: auth["uid"])
-        message = if !known_user.active? && (known_user.google_uid.blank? || known_user.google_uid == auth["uid"])
+        own_identity = known_user.google_uid.blank? || known_user.google_uid == auth["uid"]
+        message = if own_identity && !known_user.active?
           "This account has been deactivated. Contact support for help."
+        elsif own_identity && known_user.record_removed?
+          # Sprint 3, US-24: removed people contact ISA rather than re-requesting access.
+          "Your alumni record has been removed, so this account can no longer sign in. Contact ISA to be let back in."
         else
           "Google sign-in was unsuccessful or this account is not authorized."
         end

@@ -4,7 +4,7 @@ require "application_system_test_case"
 
 class HelpTest < ApplicationSystemTestCase
   test "a help tip opens on click, closes with Escape, and leads to the guide" do
-    mock_google_auth(users(:isa_member))
+    mock_google_auth(users(:unlinked_member))
     visit login_path
     click_button "Sign in with Google"
     assert_selector "h1", text: "Alumni directory"

@@ -9,17 +9,17 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
 
   def submit_request(**attributes)
     post access_requests_path, params: { access_request: {
-      name: "Taylor Corrected", requested_role: "alumni_student", graduation_year: 2026
+      name: "Taylor Corrected", graduation_year: 2026
     }.merge(attributes) }
   end
 
   def create_request(**attributes)
     AccessRequest.create!({ email: "requester@example.com", google_uid: "requester-google",
-      name: "Taylor Example", requested_role: "alumni_student", graduation_year: 2026 }.merge(attributes))
+      name: "Taylor Example", graduation_year: 2026 }.merge(attributes))
   end
 
   test "legacy public accounts use ordinary verified requests and approval keeps their identity" do
-    user = users(:isa_member)
+    user = users(:unlinked_member)
     user.update!(public_test_account: true, role: "manager", google_uid: "requester-google")
     applicant_auth(email: user.email)
     assert_redirected_to new_access_request_path
@@ -45,7 +45,7 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
     applicant_auth(email: user.email)
     assert_redirected_to alumni_path
     assert_equal user.id, session[:user_id]
-    assert user.reload.alumni_student?
+    assert user.reload.member?
     assert_not user.public_test_account?
     assert_equal "Taylor", user.alumnus.first_name
     assert_equal "Corrected", user.alumnus.last_name
@@ -55,7 +55,7 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
   end
 
   test "legacy pending rejection stays blocked and cannot be resubmitted" do
-    user = users(:isa_member)
+    user = users(:unlinked_member)
     user.update!(public_test_account: true)
     request = create_request(email: user.email)
     applicant_auth(email: user.email)
@@ -75,7 +75,7 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
   end
 
   test "legacy inactive changed and colliding Google identities cannot apply" do
-    user = users(:isa_member)
+    user = users(:unlinked_member)
     [
       { active: false, google_uid: nil },
       { active: true, google_uid: "different-google" }
@@ -88,7 +88,7 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
       assert_nil session[:user_id]
     end
     user.update!(google_uid: nil)
-    users(:alumni_student).update!(google_uid: "requester-google")
+    users(:member).update!(google_uid: "requester-google")
     applicant_auth(email: user.email)
     assert_redirected_to login_path
     assert_nil session[:access_request_identity]
@@ -96,7 +96,7 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
   end
 
   test "legacy eligibility is checked again when the verified form is submitted" do
-    user = users(:isa_member)
+    user = users(:unlinked_member)
     user.update!(public_test_account: true)
     applicant_auth(email: user.email)
     assert_redirected_to new_access_request_path
@@ -124,7 +124,8 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select 'input[name="access_request[name]"][value="Taylor Example"][translate="no"]'
     assert_select 'input[name="access_request[email]"][value="requester@example.com"][readonly][translate="no"]'
-    assert_select 'input[type="radio"][name="access_request[requested_role]"]', count: 2
+    # Sprint 3 US-08: requesters no longer choose a role; everyone joins as a member.
+    assert_select 'input[name="access_request[requested_role]"]', count: 0
     assert_select 'input[name="access_request[graduation_year]"]'
   end
 
@@ -216,7 +217,7 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
       assert_redirected_to login_path
       assert_nil session[:access_request_identity]
     end
-    user = users(:isa_member)
+    user = users(:unlinked_member)
     user.update!(active: false)
     sign_in_as(user)
     assert_redirected_to login_path
@@ -230,7 +231,7 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
   end
 
   test "missing Google UID and an identity already bound to another email cannot start a request" do
-    users(:isa_member).update!(google_uid: "bound-google")
+    users(:unlinked_member).update!(google_uid: "bound-google")
     [ nil, "", "bound-google" ].each do |uid|
       assert_no_difference [ "User.count", "AccessRequest.count" ] do
         applicant_auth(uid: uid)
@@ -271,41 +272,32 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
     assert_select "#access_request_#{older.id}" do
       assert_select 'td[translate="no"]', text: older.name
       assert_select 'td[translate="no"]', text: older.email
-      assert_select "td", text: "Alumni student"
       assert_select "td", text: older.created_at.strftime("%Y-%m-%d %H:%M UTC")
     end
   end
 
-  test "US-15 0.3 approval grants requested role and only alumni receive an editable profile" do
-    %w[alumni_student isa_member].each do |role|
-      request = create_request(email: "#{role}@example.com", google_uid: "#{role}-google", requested_role: role)
-      sign_in_as(users(:manager))
-      assert_difference "Alumnus.count", role == "alumni_student" ? 1 : 0 do
-        assert_difference "User.count", 1 do
-          patch approve_access_request_path(request)
-        end
-      end
-      assert_redirected_to access_requests_path
-      applicant_auth(email: request.email, uid: request.google_uid)
-      assert_redirected_to alumni_path
-      user = User.find(session[:user_id])
-      assert_equal role, user.role
-      if role == "alumni_student"
-        profile = user.alumnus
-        get alumnus_path(profile)
-        assert_response :success
-        get edit_alumnus_path(profile)
-        assert_response :success
-        patch alumnus_path(profile), params: { alumnus: { graduation_year: 2027 } }
-        assert_redirected_to alumnus_path(profile)
-        assert_equal 2027, profile.reload.graduation_year
-        assert_equal user, profile.updated_by_user
-      else
-        assert_nil user.alumnus
-        patch alumnus_path(alumni(:amir)), params: { alumnus: { graduation_year: 2027 } }
-        assert_response :forbidden
-      end
+  test "US-15 0.3 approval grants member access with an editable profile of their own only" do
+    request = create_request
+    sign_in_as(users(:manager))
+    assert_difference [ "Alumnus.count", "User.count" ], 1 do
+      patch approve_access_request_path(request)
     end
+    assert_redirected_to access_requests_path
+    applicant_auth(email: request.email, uid: request.google_uid)
+    assert_redirected_to alumni_path
+    user = User.find(session[:user_id])
+    assert_equal "member", user.role
+    profile = user.alumnus
+    get alumnus_path(profile)
+    assert_response :success
+    get edit_alumnus_path(profile)
+    assert_response :success
+    patch alumnus_path(profile), params: { alumnus: { graduation_year: 2027 } }
+    assert_redirected_to alumnus_path(profile)
+    assert_equal 2027, profile.reload.graduation_year
+    assert_equal user, profile.updated_by_user
+    patch alumnus_path(alumni(:amir)), params: { alumnus: { graduation_year: 2027 } }
+    assert_response :forbidden
   end
 
   test "US-15 0.4 0.5 rejection and approval are final and decided rows have no buttons" do
@@ -340,7 +332,7 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
 
   test "US-15 0.7 nonmanagers cannot view or decide requests and see no queue link" do
     request = create_request
-    %i[alumni_student isa_member].each do |role|
+    %i[member unlinked_member].each do |role|
       sign_in_as(users(role))
       get alumni_path
       assert_select "a[href=?]", access_requests_path, count: 0
@@ -378,9 +370,15 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
     assert_nil session[:access_request_id]
   end
 
-  test "invalid role and graduation year cannot elevate access or bypass form constraints" do
+  test "a submitted role is ignored so a request can never ask for manager access" do
     applicant_auth
-    [ { requested_role: "manager" }, { graduation_year: 1899 }, { graduation_year: 2101 } ].each do |attributes|
+    submit_request(requested_role: "manager")
+    assert_equal "member", AccessRequest.find_by!(email: "requester@example.com").requested_role
+  end
+
+  test "invalid graduation year cannot bypass form constraints" do
+    applicant_auth
+    [ { graduation_year: 1899 }, { graduation_year: 2101 } ].each do |attributes|
       assert_no_difference "AccessRequest.count" do
         submit_request(**attributes)
       end
@@ -391,7 +389,7 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
 
   test "approval conflicts preserve the pending request and explain the existing account" do
     request = create_request
-    existing = User.create!(email: request.email, first_name: "Existing", last_name: "Member", role: "isa_member")
+    existing = User.create!(email: request.email, first_name: "Existing", last_name: "Member", role: "member")
     sign_in_as(users(:manager))
     assert_no_difference [ "User.count", "Alumnus.count" ] do
       patch approve_access_request_path(request)
@@ -401,7 +399,7 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
     assert request.reload.pending?
     assert_nil request.decided_at
     assert_nil request.decided_by_user_id
-    assert_equal "isa_member", existing.reload.role
+    assert_equal "member", existing.reload.role
   end
 
   test "a removed status record returns to the shareable entry rather than a redirect loop" do

@@ -1,7 +1,7 @@
 <%# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/help_controller.rb. %>
 <% content_for :title, "Help guide | ISA Alumni Directory" %>
 <% manager = logged_in? && current_user.manager? %>
-<% alumni_student = logged_in? && current_user.alumni_student? %>
+<% member = logged_in? && current_user.member? %>
 
 <div class="guide">
   <p><%= link_to logged_in? ? "Back to directory" : "Back to sign in", logged_in? ? alumni_path : login_path %></p>
@@ -26,13 +26,13 @@
         <li><a href="#browsing">Browsing the directory</a></li>
         <li><a href="#searching">Searching by name</a></li>
         <li><a href="#viewing">Viewing an alumni record</a></li>
-        <% if alumni_student %>
+        <% if member %>
           <li><a href="#my-profile">Updating your own profile</a></li>
         <% end %>
         <% if manager %>
           <li><a href="#adding">Adding an alumni record</a></li>
         <% end %>
-        <% if manager || alumni_student %>
+        <% if manager || member %>
           <li><a href="#editing">Filling in the record form</a></li>
         <% end %>
         <% if manager %>
@@ -52,12 +52,12 @@
       <li>Select <strong><%= Rails.configuration.x.public_manager_testing ? "Enter feature testing with Google" : "Sign in with Google" %></strong> on the sign-in page.</li>
       <li>Choose your Google account. There is no separate password for this site.</li>
       <% if Rails.configuration.x.public_manager_testing %>
-        <li>Public staging feature testing opens without manager approval. Use the banner's Preview role control to try Manager, Alumni student, or ISA member permissions.</li>
+        <li>Public staging feature testing opens without manager approval. Use the banner's Preview role control to try Manager or Member permissions.</li>
       <% else %>
         <li>An active registered account opens the directory. Otherwise, request access below and wait for a manager's decision.</li>
       <% end %>
     </ol>
-    <p>If sign-in fails, check that you chose the correct Google account and <a href="#getting-help">contact support</a>. A deactivated account needs manager reactivation; submitting another request does not bypass deactivation.</p>
+    <p>If sign-in fails, check that you chose the correct Google account and <a href="#getting-help">contact support</a>. If your account was deactivated or your alumni record was removed, contact ISA to be let back in; submitting another request does not restore access.</p>
     <p>Select <strong>Sign Out</strong> at the top of any page when you are finished, especially on a shared or public computer. After you sign out, the browser's Back button does not bring the directory back.</p>
   </section>
 
@@ -68,10 +68,10 @@
     <% end %>
     <ol>
       <li>Use <%= link_to "Request access", new_access_request_path %> on the sign-in page, or the same link ISA sends you, and sign in with Google.</li>
-      <li>Check your pre-filled name and read-only Google email. Correct your name if necessary, choose alumnus or current ISA member, and enter your graduation year if known.</li>
+      <li>Check your pre-filled name and read-only Google email. Correct your name if necessary and enter your graduation year if known.</li>
       <li>Select <strong>Submit request</strong>. The confirmation says your request is waiting for approval. <%= Rails.configuration.x.public_manager_testing ? "Use Request access and verify with Google again to see its status." : "Sign in again to see its status." %></li>
     </ol>
-    <p><% if Rails.configuration.x.public_manager_testing %>Pending requests do not prevent public staging feature testing. Approval below concerns normal account access, not the session role preview.<% else %>Pending requests cannot open the directory. Once approved, sign in again to enter.<% end %> Alumni approval creates a linked record from your name and graduation year if you do not already have one; an existing linked record is preserved, including its removed status. Use <strong>My profile</strong> to view it and <strong>Edit</strong> to add or change details. ISA-member accounts remain read-only. If rejected, contact the support address shown on the status page. If you already have an approved, active account, Request access signs you in without changing your role. Inactive accounts cannot use requests to regain access.</p>
+    <p><% if Rails.configuration.x.public_manager_testing %>Pending requests do not prevent public staging feature testing. Approval below concerns normal account access, not the session role preview.<% else %>Pending requests cannot open the directory. Once approved, sign in again to enter.<% end %> Every approved person becomes a member. Approval creates a linked record from your name and graduation year if you do not already have one; an existing linked record is preserved, including its removed status. Use <strong>My profile</strong> to view it and <strong>Edit</strong> to add or change details. If rejected, contact the support address shown on the status page. If you already have an approved, active account, Request access signs you in without changing your role. Inactive accounts cannot use requests to regain access.</p>
   </section>
 
   <section id="language" aria-labelledby="language-heading">
@@ -84,7 +84,7 @@
     <h2 id="roles-heading">Roles and permissions</h2>
     <p>Every account has one role, shown at the top of the page next to Sign Out. Your role decides what you can do. Managers assign roles and can change them through <strong>Users</strong>; requesting access cannot grant manager permissions.</p>
     <% if Rails.configuration.x.public_manager_testing %>
-      <p>In public staging testing, the displayed role is your session preview: Manager by default, or Alumni student / ISA member after switching in the banner. The preview does not change stored roles or create fake users or profiles. Actions affect real staging data. The <strong>Users</strong> table shows stored account roles, not previews.</p>
+      <p>In public staging testing, the displayed role is your session preview: Manager by default, or Member after switching in the banner. The preview does not change stored roles or create fake users or profiles. Actions affect real staging data. The <strong>Users</strong> table shows stored account roles, not previews.</p>
     <% end %>
     <div class="table-scroll">
       <table>
@@ -92,18 +92,17 @@
         <thead>
           <tr>
             <th scope="col">Task</th>
-            <th scope="col">ISA member</th>
-            <th scope="col">Alumni student</th>
+            <th scope="col">Member</th>
             <th scope="col">Manager</th>
           </tr>
         </thead>
         <tbody>
-          <tr><th scope="row">Browse and search the directory</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
-          <tr><th scope="row">View an alumni record</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
-          <tr><th scope="row">Change a record</th><td>No</td><td>Own profile only</td><td>Any record</td></tr>
-          <tr><th scope="row">Add a record</th><td>No</td><td>No</td><td>Yes</td></tr>
-          <tr><th scope="row">Delete and restore records</th><td>No</td><td>No</td><td>Yes</td></tr>
-          <tr><th scope="row">Approve requests and manage user access</th><td>No</td><td>No</td><td>Yes</td></tr>
+          <tr><th scope="row">Browse and search the directory</th><td>Yes</td><td>Yes</td></tr>
+          <tr><th scope="row">View an alumni record</th><td>Yes</td><td>Yes</td></tr>
+          <tr><th scope="row">Change a record</th><td>Own profile only</td><td>Any record</td></tr>
+          <tr><th scope="row">Add a record</th><td>No</td><td>Yes</td></tr>
+          <tr><th scope="row">Delete and restore records</th><td>No</td><td>Yes</td></tr>
+          <tr><th scope="row">Approve requests and manage user access</th><td>No</td><td>Yes</td></tr>
         </tbody>
       </table>
     </div>
@@ -139,11 +138,11 @@
       <p><strong>Back to directory</strong> returns to the full list. "Record not found" means the record was removed or the link is out of date.</p>
     </section>
 
-    <% if alumni_student %>
+    <% if member %>
       <section id="my-profile" aria-labelledby="my-profile-heading">
         <h2 id="my-profile-heading">Updating your own profile</h2>
-        <p>Open <strong>My profile</strong> at the top of the page, then select <strong>Edit</strong> to update your details, contacts, and position history. New alumni approvals include a linked profile. If your older account has no profile yet, select <strong>Create my profile</strong> to create it and open the edit form. See <a href="#editing">Filling in the record form</a>.</p>
-        <p>You can change only your own record. If you already appear in the directory but your account is not linked, <a href="#getting-help">contact support</a> to have that record linked instead of creating a duplicate. If your linked record has been removed, a manager must restore it before you can view or edit it; creating another profile does not bypass removal.</p>
+        <p>Open <strong>My profile</strong> at the top of the page, then select <strong>Edit</strong> to update your details, contacts, and position history. New approvals include a linked profile. If your older account has no profile yet, select <strong>Create my profile</strong> to create it and open the edit form. See <a href="#editing">Filling in the record form</a>.</p>
+        <p>You can change only your own record. If you already appear in the directory but your account is not linked, <a href="#getting-help">contact support</a> to have that record linked instead of creating a duplicate. If your linked record is removed, you can no longer sign in until a manager restores it; contact ISA to be let back in.</p>
       </section>
     <% end %>
 
@@ -159,7 +158,7 @@
       </section>
     <% end %>
 
-    <% if manager || alumni_student %>
+    <% if manager || member %>
       <section id="editing" aria-labelledby="editing-heading">
         <h2 id="editing-heading">Filling in the record form</h2>
         <p>
@@ -206,38 +205,38 @@
           <li>Open the record and select <strong>Delete</strong>.</li>
           <li>Confirm when asked "Are you sure?". Choosing Cancel leaves the record as it was.</li>
         </ol>
-        <p>The record disappears from the directory and from search. ISA members and alumni students can no longer open it, including the alumni student it belongs to.</p>
+        <p>The record disappears from the directory and from search, and members can no longer open it. If the record is linked to an account, that person can no longer sign in. You cannot remove your own record, or the record of the last manager who can sign in.</p>
         <h3>Restore a record</h3>
         <ol>
           <li>On the directory page, select <strong>Recently deleted</strong>. The list shows who removed each record and when, most recent first.</li>
           <li>Select <strong>Restore</strong> beside the record. You can also select the name first to review it, then restore it from its page.</li>
         </ol>
-        <p>The record returns to the directory and search exactly as it was. A deleted record cannot be edited; restore it first.</p>
+        <p>The record returns to the directory and search exactly as it was, and its linked person can sign in again (unless their account is deactivated). A deleted record cannot be edited; restore it first.</p>
       </section>
 
       <section id="requests" aria-labelledby="requests-heading">
         <h2 id="requests-heading">Approving access requests</h2>
         <ol>
-          <li>Open <%= link_to "Pending requests", access_requests_path %> from the directory. The link shows how many are waiting; the list shows newest pending requests first, with name, Google email, requested role, and request date.</li>
-          <li>Check that the requester is a genuine alumnus or ISA member. Select <strong>Approve</strong> to grant the requested role, or <strong>Reject</strong> to deny access.</li>
+          <li>Open <%= link_to "Pending requests", access_requests_path %> from the directory. The link shows how many are waiting; the list shows newest pending requests first, with name, Google email, graduation year, and request date.</li>
+          <li>Check that the requester is a genuine current or former ISA member. Select <strong>Approve</strong> to give them member access, or <strong>Reject</strong> to deny access.</li>
           <li>The decision is final for that request; its buttons disappear. You cannot decide a request for your own email.</li>
         </ol>
-        <p>Approved people can sign in immediately. Alumni approval creates a linked directory record using the requested name and graduation year if the account does not already have one; the alumnus can then use <strong>My profile → Edit</strong>. An existing linked record is preserved, including its removed status. ISA-member approval creates no profile. If a person already has an unlinked directory record, arrange verified account linking through an authorized operator rather than assuming ownership from their name or contact email.</p>
+        <p>Approved people can sign in immediately. Approval creates a member account and, if the account does not already have one, a linked directory record using the requested name and graduation year; the member can then use <strong>My profile → Edit</strong>. An existing linked record is preserved, including its removed status. If a person already has an unlinked directory record, arrange verified account linking through an authorized operator rather than assuming ownership from their name or contact email.</p>
       </section>
 
       <section id="accounts" aria-labelledby="accounts-heading">
         <h2 id="accounts-heading">User accounts and access</h2>
         <ol>
           <li>Open <%= link_to "Users", users_path %> to see registered names, emails, roles, and active status.</li>
-          <li>Choose manager, alumni student, or ISA member beside a user and select <strong>Save</strong>. For approved accounts, the new permissions apply on their next request, including their next sign-in.</li>
+          <li>Choose manager or member beside a user and select <strong>Save</strong>. For approved accounts, the new permissions apply on their next request, including their next sign-in.</li>
           <li>Select <strong>Deactivate</strong> to block sign-in and existing sessions, or <strong>Reactivate</strong> to restore an approved account's access with its stored role.</li>
         </ol>
         <p>Accounts marked <strong>Awaiting approval</strong> must use Request access, verify with Google, and submit a request for manager approval. Changing their stored role or reactivating them does not approve access. Inactive accounts cannot request access to bypass deactivation.</p>
         <% if Rails.configuration.x.public_manager_testing %>
           <p>In public staging testing, active accounts marked Awaiting approval can still enter through the open Google feature-testing button. The marker and manager decisions describe normal account approval, separately from testing access. Stored-role changes do not override a session's preview role.</p>
         <% end %>
-        <p>The last approved, active manager cannot be demoted or deactivated. Assign another approved, active manager first. Deleting an alumni record does not revoke its user's directory access; deactivate the account separately when necessary.</p>
-        <p>Records and accounts are separate. <a href="#getting-help">Contact support</a> for trusted pre-registration, linking an alumni student to the correct existing record, or changing a bound Google identity. Accounts are never matched to records by name automatically.</p>
+        <p>The last approved, active manager cannot be demoted or deactivated. Assign another approved, active manager first. Deleting an alumni record also blocks its linked person from signing in; restoring the record lets them back in. Status shows "No access (alumni record removed)" while that applies.</p>
+        <p>Records and accounts are separate. <a href="#getting-help">Contact support</a> for trusted pre-registration, linking a member to the correct existing record, or changing a bound Google identity. Accounts are never matched to records by name automatically.</p>
       </section>
     <% end %>
 
