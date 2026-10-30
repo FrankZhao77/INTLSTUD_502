@@ -19,7 +19,9 @@ module ApplicationHelper
   end
 
   def user_access_status(user)
-    return(user.active? ? "Awaiting approval" : "Inactive — awaiting approval") if user.public_test_account?
+    if user.public_test_account?
+      return user.active? ? "Awaiting approval" : "Inactive — awaiting approval"
+    end
     return "Inactive" unless user.active?
 
     user.record_removed? ? "No access (alumni record removed)" : "Active"
