@@ -66,6 +66,11 @@
         </div>
       <% end %>
     </div>
+    <div class="form-check">
+      <%= form.check_box :share_contact_info %>
+      <%= form.label :share_contact_info, @alumnus.user_id == current_user.id ? "Share my contact information with other members" : "Share this person's contact information with other members" %>
+      <%= help_tip("Sharing contact information", anchor: "editing") { "When this is off, other members see \"Not shared\" instead of the email and phone number. Managers and the person themselves still see them." } %>
+    </div>
   </fieldset>
 
   <fieldset class="detail-card" data-controller="position-fields">

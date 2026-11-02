@@ -108,6 +108,11 @@ class Alumnus < ApplicationRecord
     user.manager? || (!removed? && user.member? && user_id.present? && user_id == user.id)
   end
 
+  # Sprint 3 (US-22): managers and the record's owner always see its contact details.
+  def contact_info_visible_to?(viewer)
+    share_contact_info? || viewer.manager? || (user_id.present? && user_id == viewer.id)
+  end
+
   private
 
   def remove_cleared_contacts
