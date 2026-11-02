@@ -12,6 +12,8 @@ class SessionsTest < ActionDispatch::IntegrationTest
       follow_redirect!
       assert_response :success
       assert_equal role, user.reload.role
+      assert_select "header [translate='no']", text: [user.first_name, user.last_name].compact_blank.join(" ")
+      assert_select "header .user-role", text: role.capitalize
       delete logout_path
     end
   end
