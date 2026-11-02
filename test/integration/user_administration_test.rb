@@ -95,7 +95,7 @@ class UserAdministrationTest < ActionDispatch::IntegrationTest
     member_session.assert_redirected_to login_path
     member_session.sign_in_as(user.reload)
     member_session.assert_redirected_to login_path
-    assert_equal "This account has been deactivated. Contact support for help.", member_session.flash[:alert]
+    assert_match(/deactivated.*Contact ISA/, member_session.flash[:alert])
     assert_nil member_session.session[:user_id]
     patch reactivate_user_path(user), params: { user: { role: "manager" } }
     assert_redirected_to users_path
@@ -109,7 +109,37 @@ class UserAdministrationTest < ActionDispatch::IntegrationTest
     member_session.assert_response :forbidden
   end
 
-  test "US-08 0.7 other roles cannot list or directly mutate users" do
+  test "US-08 0.5 0.7 verified inactive identity cannot reopen or submit requests but another account can" do
+    previous_public_testing = Rails.configuration.x.public_manager_testing
+    Rails.configuration.x.public_manager_testing = false
+    begin
+      user = users(:member)
+      user.update!(active: false)
+      sign_in_as(user)
+      assert_redirected_to login_path
+      assert_match(/deactivated.*Contact ISA/, flash[:alert])
+      assert_nil session[:access_request_identity]
+
+      assert_no_difference "AccessRequest.count" do
+        get new_access_request_path
+        assert_redirected_to login_path
+        assert_match(/Contact ISA/, flash[:alert])
+        follow_redirect!
+        assert_select "form[action=?]", access_requests_path, count: 0
+        post access_requests_path, params: { access_request: { name: "Amir Alum", graduation_year: 2024 } }
+        assert_redirected_to login_path
+        assert_match(/Contact ISA/, flash[:alert])
+      end
+
+      sign_in_as(users(:unlinked_member))
+      assert_redirected_to alumni_path
+      assert_nil session[:access_request_denial]
+    ensure
+      Rails.configuration.x.public_manager_testing = previous_public_testing
+    end
+  end
+
+  test "US-08 0.8 other roles cannot list or directly mutate users" do
     %i[member unlinked_member].each do |role|
       sign_in_as(users(role))
       get alumni_path
@@ -141,7 +171,8 @@ class UserAdministrationTest < ActionDispatch::IntegrationTest
       get "/auth/google_oauth2/callback"
       assert_redirected_to login_path
       assert_nil session[:user_id]
-      assert_not_equal "This account has been deactivated. Contact support for help.", flash[:alert]
+      assert_no_match(/Contact ISA/, flash[:alert])
+      assert_nil session[:access_request_denial]
       assert_equal "original-google", user.reload.google_uid
     end
     user.update_access(active: true)
