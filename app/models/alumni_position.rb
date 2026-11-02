@@ -6,7 +6,7 @@ class AlumniPosition < ApplicationRecord
   validates :start_year, :end_year, numericality: { only_integer: true }, allow_nil: true
   validates :end_year, numericality: { greater_than_or_equal_to: :start_year },
                        if: -> { start_year.present? && end_year.present? }
-  validates :title, presence: true, uniqueness: { scope: [ :alumnus_id, :start_year ], case_sensitive: false }
+  validates :title, presence: true
 
   def current?
     start_year.present? && end_year.nil?

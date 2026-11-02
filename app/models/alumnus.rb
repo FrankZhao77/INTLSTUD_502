@@ -30,7 +30,6 @@ class Alumnus < ApplicationRecord
     }
 
   before_validation :remove_cleared_contacts
-  validate :unique_position_terms
 
   validates :first_name, :last_name, presence: true
   validates :user_id, uniqueness: true, allow_nil: true
@@ -118,20 +117,6 @@ class Alumnus < ApplicationRecord
   def remove_cleared_contacts
     contact_methods.each do |contact|
       contact.mark_for_destruction if contact.persisted? && contact.contact_value.blank?
-    end
-  end
-
-  def unique_position_terms
-    terms = {}
-    alumni_positions.each do |position|
-      next if position.marked_for_destruction? || position.title.blank? || position.start_year.blank?
-
-      key = [ position.title.downcase, position.start_year ]
-      if terms.key?(key)
-        errors.add(:alumni_positions, "cannot repeat the same position and start year")
-      else
-        terms[key] = true
-      end
     end
   end
 end
