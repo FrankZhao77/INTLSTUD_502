@@ -47,6 +47,14 @@
         Not provided
       <% end %>
     </dd>
+    <dt>Current profession / employer</dt>
+    <dd>
+      <% if @alumnus.profession.present? %>
+        <span translate="no"><%= @alumnus.profession %></span>
+      <% else %>
+        Not provided
+      <% end %>
+    </dd>
     <% { "email" => "Email", "phone" => "Phone", "linkedin" => "LinkedIn", "other" => "Other contact information" }.each do |type, label| %>
       <% contacts = @contacts_by_type.fetch(type, []) %>
       <% next if contacts.empty? && !%w[email phone].include?(type) %>
