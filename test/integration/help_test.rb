@@ -114,6 +114,28 @@ class HelpTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "T-14 US-12 managers get export and rollback guidance and members do not" do
+    sign_in_as(users(:manager))
+    get help_path
+    assert_select "section#exporting h2", text: "Exporting the directory"
+    assert_select "section#maintaining", text: /roll back/
+    assert_contents_links_resolve
+
+    sign_in_as(users(:member))
+    get help_path
+    assert_select "section#exporting", count: 0
+    assert_select "section#maintaining", count: 0
+    assert_contents_links_resolve
+  end
+
+  test "T-14 US-09 members get guidance for sort, filter and the contact-sharing choice" do
+    sign_in_as(users(:member))
+    get help_path
+    assert_select "section#searching", text: /Graduation year/
+    assert_select "section#searching", text: /reverse the order/
+    assert_select "section#editing", text: /Share my contact information/
+  end
+
   private
 
   def assert_contents_links_resolve

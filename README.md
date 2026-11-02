@@ -10,15 +10,19 @@ The first successful Google sign-in binds the account to Google's user ID. Later
 
 Directory records use `Alumnus` (`alumni`), contacts use `ContactMethod`, and years of ISA service belong to `AlumniPosition`. The directory is ordered by last name, then first name. Missing optional information displays as "Not provided".
 
-All three roles can search the directory by a full or partial name, regardless of case. Search matches the displayed first-name/last-name combination, preserves directory ordering, and treats `%` and `_` as literal characters. Clear restores the complete directory; unmatched queries display "No alumni found".
+All three roles can search the directory by a full or partial name, regardless of case. Search matches the displayed first-name/last-name combination, preserves directory ordering, and treats `%` and `_` as literal characters. Clear restores the complete directory; unmatched queries display "No alumni found". Graduation year, country, and position filters (US-20) combine with the name search, country and position match any part of the entered text regardless of case, and the Name, Graduation year, and Country headings sort the list. Sort and filters stay in the URL.
 
-Managers can use **Add Alumni** to create directory records. First and last name are required; graduation year, contacts, and ISA history are optional. Each entered position requires a position and start year, with an optional end year. **Add position** and **Remove position** support repeated terms. Invalid submissions retain all entered values and save no partial record. Creator/updater IDs are assigned by the server; form submissions cannot assign an account owner or change audit IDs.
+Managers can press **Export** on the directory (US-21) to download a CSV that opens in Excel, with one row per alumnus: name, email, phone, graduation year, country, profession, and positions held. It contains exactly the alumni the current filters show, never removed records. Members receive "Not permitted". Typed text a spreadsheet would run as a formula is exported as plain text.
 
-The position drop-down includes all ISA positions. Use separate rows for repeated terms with different start years. End years cannot precede start years; leave the end year blank for an ongoing term displayed as **YYYY – to present**. Record pages show the most recent start year first, with saved-entry order breaking ties. Removing a row takes effect only after saving.
+Members choose **Share my contact information with other members** on their profile (US-22, on by default, stored as `alumni.share_contact_info`). When it is off, the server sends other members "Not shared" instead of contact values; managers and the owner still see them, and the manager export is unaffected.
+
+Managers can use **Add Alumni** to create directory records. First and last name are required; graduation year, contacts, and ISA history are optional. Each entered position requires a title and start year, with an optional end year. **Add position** and **Remove position** support repeated terms. Invalid submissions retain all entered values and save no partial record. Creator/updater IDs are assigned by the server; form submissions cannot assign an account owner or change audit IDs.
+
+Position titles are typed freely because they change from year to year; managers can correct any title on the record. Use separate rows for repeated terms with different start years. End years cannot precede start years; leave the end year blank for an ongoing term displayed as **YYYY – to present**. Record pages show the most recent start year first, with saved-entry order breaking ties. Removing a row takes effect only after saving.
 
 Managers can edit any directory record; members can edit only the record already linked to their account. Both edit-page and update requests enforce this rule. Editing preserves the record ID, account link, and creator; successful saves record the current updater. Clearing an existing contact deletes that contact, and removing a position deletes that history entry. Invalid edits save none of the changes.
 
-Nationality/country is optional free text on create/edit forms. Managers and the linked member can update it; other members cannot. The record page shows **Not provided** when it is blank, and entered nationality text is excluded from translation.
+Country is optional free text on create/edit forms and is stored in the `nationality` column. Managers and the linked member can update it; other members cannot. The record page and directory list show **Not provided** when it is blank, and entered country text is excluded from translation. **Current profession / employer** (US-26) is also optional free text on the same forms, shown on the record page and excluded from translation.
 
 Members see **My profile** in the main navigation. It opens their linked active record, where **Edit** updates their details. An approved request creates that profile automatically with the requested name and graduation year. Existing or pre-registered member accounts without a linked record can choose **Create my profile** to create their own record and open the edit form. Repeated submissions reuse the same profile. If the linked profile is removed, the member cannot sign in until a manager restores it; they contact ISA to be let back in.
 
@@ -29,6 +33,8 @@ On create/edit forms, Enter in name, contact, and year fields does not submit th
 Manager deletion is **restorable**, per US-07/UAT v3. Delete asks "Are you sure?"; Cancel preserves the active record. Confirm marks the alumnus removed without destroying contacts, position history, or account links. Removed records disappear from the directory and search and are inaccessible to nonmanagers, including their linked owners. Managers can open **Recently deleted** to see who removed each record and when, inspect its retained details, and press **Restore** to return it to the directory and search. Restore clears removal metadata and records the current updater. Restore a removed record before editing it.
 
 Run migration `20260928000001_add_removal_metadata_to_alumni.rb` before deploying this revision. It adds indexed `deleted_at` and nullable `deleted_by_user_id` (foreign key to users) to `alumni`; Jesse should review this table change. It cannot recover data physically destroyed by older code. Rolling back the migration discards removal markers, so previously removed records would no longer be hidden.
+
+Managers and future maintainers: see [the support and handoff note](docs/support-handoff.md) for contacts, costs, Google Translate ownership, email settings, and rollback.
 
 ## Local setup
 
@@ -89,7 +95,7 @@ Alternatively, share `/access_requests/new` or choose **Request access** on the 
 
 The shared link automatically starts Google sign-in using a CSRF-protected POST, without an extra click. A **Continue with Google** button remains available when JavaScript is disabled.
 
-Managers open **Pending requests (n)** on the directory to review the newest pending requests first. Approval creates an active account with the requested role and verified Google identity in the same transaction as the decision. An active, unapproved legacy account with matching email and compatible Google identity is approved in place instead: its ID, linked profile, and audit ownership are preserved. Alumni approval creates a linked profile from the request's name and graduation year only if none exists; it never duplicates or restores an existing removed profile. A new profile records the approving manager as creator/updater. Any failure rolls back the account, profile, and decision together. ISA-member approvals create no profile; rejection grants no access. Decisions are final, and managers cannot decide their own requests. Existing approved accounts using **Request access** sign in with their stored role rather than registering again. Run migration `20261013000001_create_access_requests.rb` before deploying this flow; profile onboarding uses the existing schema.
+Managers open **Pending requests (n)** on the directory to review the newest pending requests first. Approval creates an active account with the requested role and verified Google identity in the same transaction as the decision. An active, unapproved legacy account with matching email and compatible Google identity is approved in place instead: its ID, linked profile, and audit ownership are preserved. Alumni approval creates a linked profile from the request's name and graduation year only if none exists; it never duplicates or restores an existing removed profile. A new profile records the approving manager as creator/updater. Any failure rolls back the account, profile, and decision together. ISA-member approvals create no profile; rejection grants no access. Decisions are final, and managers cannot decide their own requests. Approval also emails the requester (US-23) at their Google address with a link to the site, once per approval. The email is sent after the approval is saved, so a delivery failure leaves the approval in place and tells the manager to contact the person directly. Production sends mail only when `SMTP_ADDRESS` is configured; see `.env.example`. Existing approved accounts using **Request access** sign in with their stored role rather than registering again. Run migration `20261013000001_create_access_requests.rb` before deploying this flow; profile onboarding uses the existing schema.
 
 The Google migration preserves existing password digests and makes the column nullable for accounts without a local password. There is no password sign-in screen. Restoring the old NOT NULL constraint requires addressing passwordless rows first.
 
@@ -219,3 +225,11 @@ are summarized in the header of `app/controllers/help_controller.rb`.
 
 **Reference:** Claude Code, Claude Opus 5.5. Code generated for INTLSTUD_502,
 October 11, 2026.
+
+Sprint 3 stories from free-text positions (SCRUM-79) onward were implemented
+with Claude Code (Claude Opus 5.5) from the acceptance criteria in the team's
+Jira stories. The prompt and response are summarized in the header of
+`app/controllers/alumni_controller.rb`.
+
+**Reference:** Claude Code, Claude Opus 5.5. Code generated for INTLSTUD_502,
+November 2026.

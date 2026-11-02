@@ -4,7 +4,7 @@
 <% member = logged_in? && current_user.member? %>
 
 <div class="guide">
-  <p><%= link_to logged_in? ? "Back to directory" : "Back to sign in", logged_in? ? alumni_path : login_path %></p>
+  <p><%= link_to logged_in? ? "Back to Directory" : "Back to sign in", logged_in? ? alumni_path : login_path %></p>
   <h1>Help guide</h1>
   <p class="page-intro">What each part of the ISA Alumni Directory does and how to use it. Look for the <strong>?</strong> buttons next to features throughout the site for a short explanation in place.</p>
 
@@ -24,7 +24,7 @@
       <li><a href="#roles">Roles and permissions</a></li>
       <% if logged_in? %>
         <li><a href="#browsing">Browsing the directory</a></li>
-        <li><a href="#searching">Searching by name</a></li>
+        <li><a href="#searching">Searching, sorting, and filtering</a></li>
         <li><a href="#viewing">Viewing an alumni record</a></li>
         <% if member %>
           <li><a href="#my-profile">Updating your own profile</a></li>
@@ -37,8 +37,10 @@
         <% end %>
         <% if manager %>
           <li><a href="#deleting">Deleting and restoring records</a></li>
+          <li><a href="#exporting">Exporting the directory</a></li>
           <li><a href="#requests">Approving access requests</a></li>
           <li><a href="#accounts">User accounts and access</a></li>
+          <li><a href="#maintaining">Maintaining the site</a></li>
         <% end %>
         <li><a href="#privacy">Protecting alumni information</a></li>
       <% end %>
@@ -77,7 +79,7 @@
   <section id="language" aria-labelledby="language-heading">
     <h2 id="language-heading">Changing the language</h2>
     <p>Choose a language from <strong>Language</strong> at the top of any page. Menus, instructions, messages, and confirmations are translated automatically. Your choice stays in this browser across navigation and sign-in for one year; choose <strong>English</strong> to restore the original text.</p>
-    <p>Names, contact information, nationality, and entered position titles stay as entered. If translation is unavailable, the previous language remains; you can return to English without using the translation service.</p>
+    <p>Names, contact information, country, profession, and entered position titles stay as entered. If translation is unavailable, the previous language remains; you can return to English without using the translation service.</p>
   </section>
 
   <section id="roles" aria-labelledby="roles-heading">
@@ -106,7 +108,7 @@
         </tbody>
       </table>
     </div>
-    <p>If you open a page your role does not allow, you see a "Not permitted" message. Nothing is changed; use <strong>Back to directory</strong> to continue.</p>
+    <p>If you open a page your role does not allow, you see a "Not permitted" message. Nothing is changed; use <strong>Back to Directory</strong> to continue.</p>
   </section>
 
   <% if logged_in? %>
@@ -117,12 +119,13 @@
     </section>
 
     <section id="searching" aria-labelledby="searching-heading">
-      <h2 id="searching-heading">Searching by name</h2>
+      <h2 id="searching-heading">Searching, sorting, and filtering</h2>
       <ul>
         <li>Type all or part of a name in <strong>Search by name</strong> and select <strong>Search</strong> (or press Enter).</li>
         <li>Capital letters do not matter: "amir", "AMIR", and "Amir" find the same people.</li>
         <li>Search looks at the name as it is displayed, first name then last name, so "amir al" finds Amir Alum.</li>
-        <li>Search covers names only, not email addresses, graduation years, or positions.</li>
+        <li>Search by name covers names only. Use <strong>Graduation year</strong>, <strong>Country</strong>, and <strong>Position</strong> to filter the list; results match everything you enter.</li>
+        <li>Select the <strong>Name</strong>, <strong>Graduation year</strong>, or <strong>Country</strong> column heading to sort by it; select it again to reverse the order.</li>
         <li><strong>Clear</strong> removes the search and shows the whole directory again.</li>
         <li>"No alumni found" means no name matches. Check the spelling or try fewer letters.</li>
       </ul>
@@ -132,10 +135,10 @@
       <h2 id="viewing-heading">Viewing an alumni record</h2>
       <p>A record page has two parts:</p>
       <ul>
-        <li><strong>Alumni details</strong>: name, graduation year, optional nationality/country, and contact information such as email and phone. A person can have more than one of each; "Primary" marks the preferred one.</li>
+        <li><strong>Alumni details</strong>: name, graduation year, optional country, optional current profession or employer, and contact information such as email and phone. A person can have more than one of each; "Primary" marks the preferred one.</li>
         <li><strong>ISA position history</strong>: each position and its years held, most recent start year first. A blank end year is shown as "to present".</li>
       </ul>
-      <p><strong>Back to directory</strong> returns to the full list. "Record not found" means the record was removed or the link is out of date.</p>
+      <p><strong>Back to Directory</strong> returns to the full list. "Record not found" means the record was removed or the link is out of date.</p>
     </section>
 
     <% if member %>
@@ -172,7 +175,8 @@
         <ul>
           <li><strong>First name</strong> and <strong>Last name</strong> are required.</li>
           <li><strong>Graduation year</strong> is optional. Enter a whole year between 1900 and 2100.</li>
-          <li><strong>Nationality / country</strong> is optional plain text, shown as "Not provided" when blank and never translated.</li>
+          <li><strong>Share my contact information with other members</strong> is on by default. When it is off, other members see "Not shared" instead of the email and phone number; managers and the person themselves still see them, and the record page shows the current choice.</li>
+          <li><strong>Country</strong> is optional; type any country name. It is shown as "Not provided" when blank and never translated.</li>
         </ul>
         <h3>Contact information</h3>
         <ul>
@@ -181,11 +185,12 @@
         </ul>
         <h3>ISA position history</h3>
         <ul>
-          <li>Positions are optional. For each one you enter, choose a <strong>Position</strong> and give a <strong>Start year</strong>.</li>
+          <li>Positions are optional. For each one you enter, type a <strong>Position title</strong> (there is no fixed list, because titles change from year to year) and give a <strong>Start year</strong>.</li>
           <li>Leave <strong>End year</strong> blank for a position that is still held. An end year cannot be earlier than the start year.</li>
           <li><strong>Add position</strong> adds another entry, for people who held several positions or the same position more than once.</li>
           <li><strong>Remove position</strong> takes an entry off the form. On an existing record, the entry is deleted when you save.</li>
           <li>The same position cannot be entered twice with the same start year.</li>
+          <li>A manager can correct any position title, for example to fix a misspelling, by editing it on the record.</li>
         </ul>
         <h3>Saving</h3>
         <ul>
@@ -214,6 +219,15 @@
         <p>The record returns to the directory and search exactly as it was, and its linked person can sign in again (unless their account is deactivated). A deleted record cannot be edited; restore it first.</p>
       </section>
 
+      <section id="exporting" aria-labelledby="exporting-heading">
+        <h2 id="exporting-heading">Exporting the directory</h2>
+        <ol>
+          <li>On the directory page, filter the list if you want only some alumni.</li>
+          <li>Select <strong>Export</strong>. A spreadsheet file that opens in Excel downloads, with one row per alumnus listed.</li>
+        </ol>
+        <p>The file includes name, email, phone, graduation year, country, current profession, and positions held. It includes people who chose not to share their contact information with other members, and leaves out deleted records. Keep the file private.</p>
+      </section>
+
       <section id="requests" aria-labelledby="requests-heading">
         <h2 id="requests-heading">Approving access requests</h2>
         <ol>
@@ -237,6 +251,21 @@
         <% end %>
         <p>The last approved, active manager cannot be demoted or deactivated. Assign another approved, active manager first. Deleting an alumni record also blocks its linked person from signing in; restoring the record lets them back in. Status shows "No access (alumni record removed)" while that applies.</p>
         <p>Records and accounts are separate. <a href="#getting-help">Contact support</a> for trusted pre-registration, linking a member to the correct existing record, or changing a bound Google identity. Accounts are never matched to records by name automatically.</p>
+      </section>
+    <% end %>
+
+    <% if manager %>
+      <section id="maintaining" aria-labelledby="maintaining-heading">
+        <h2 id="maintaining-heading">Maintaining the site</h2>
+        <p>Keep at least two managers. To pass the site to next year's managers, set their role to Manager under <strong>Users</strong> and share the site address, this guide, and the support note your team received at training.</p>
+        <h3>If a change causes a problem</h3>
+        <ol>
+          <li>In the Heroku dashboard, open the production app and go to its activity list.</li>
+          <li>Choose the last release that worked and roll back to it.</li>
+          <li>Check that you can sign in and that the directory loads.</li>
+        </ol>
+        <p>A rollback restores the site's code and settings, not its data, so new records stay. Very old versions may not work with the current data; if you are unsure, contact support first.</p>
+        <p>The support note also explains costs, how to check Google Translate usage, approval email settings, who is responsible for the site, and where known issues are kept.</p>
       </section>
     <% end %>
 

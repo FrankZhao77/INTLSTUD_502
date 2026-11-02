@@ -68,7 +68,7 @@ class AccessRequestsController < ApplicationController
   private
 
   def require_manager
-    render plain: "Not permitted", status: :forbidden unless current_user.manager?
+    render "alumni/forbidden", status: :forbidden unless current_user.manager?
   end
 
   def require_request_identity
@@ -86,9 +86,23 @@ class AccessRequestsController < ApplicationController
     redirect_to access_request_status_path, notice: notice, status: :see_other
   end
 
+  # Sprint 3 (US-23): runs after the approval is saved, so a mail failure cannot undo it.
+  def approval_email_sent?(access_request)
+    AccessRequestMailer.with(access_request: access_request, site_url: root_url).approved.deliver_now
+    true
+  rescue StandardError => error
+    Rails.logger.error("Approval email failed for access request #{access_request.id}: #{error.class}")
+    false
+  end
+
   def decide(decision)
-    AccessRequest.find(params[:id]).decide!(manager: current_user, decision: decision)
-    redirect_to access_requests_path, notice: "Access request #{decision}.", status: :see_other
+    access_request = AccessRequest.find(params[:id])
+    access_request.decide!(manager: current_user, decision: decision)
+    notice = "Access request #{decision}."
+    if decision == "approved" && !approval_email_sent?(access_request)
+      notice += " The approval email could not be sent, so please let them know they can sign in."
+    end
+    redirect_to access_requests_path, notice: notice, status: :see_other
   rescue AccessRequest::DecisionError => error
     redirect_to access_requests_path, alert: error.message, status: :see_other
   rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique

@@ -37,7 +37,7 @@ class AlumnusTest < ActiveSupport::TestCase
   end
 
   test "holds several ISA positions" do
-    assert_equal %w[President Treasurer], alumni(:amir).isa_positions.order(:title).pluck(:title)
+    assert_equal %w[President Treasurer], alumni(:amir).alumni_positions.order(:title).pluck(:title)
   end
 
   test "records who created and last updated it" do
@@ -87,7 +87,7 @@ class AlumnusTest < ActiveSupport::TestCase
     positions = alumnus.alumni_positions.order(:id).map(&:attributes)
 
     freeze_time do
-      assert_no_difference [ "Alumnus.count", "ContactMethod.count", "AlumniPosition.count", "User.count", "IsaPosition.count" ] do
+      assert_no_difference [ "Alumnus.count", "ContactMethod.count", "AlumniPosition.count", "User.count" ] do
         alumnus.remove!(by: users(:manager))
       end
 
@@ -101,7 +101,7 @@ class AlumnusTest < ActiveSupport::TestCase
       assert_equal positions, alumnus.alumni_positions.order(:id).map(&:attributes)
     end
 
-    assert_no_difference [ "Alumnus.count", "ContactMethod.count", "AlumniPosition.count", "User.count", "IsaPosition.count" ] do
+    assert_no_difference [ "Alumnus.count", "ContactMethod.count", "AlumniPosition.count", "User.count" ] do
       alumnus.restore!(by: restorer)
     end
 
@@ -163,7 +163,7 @@ class AlumnusTest < ActiveSupport::TestCase
   end
 
   test "US04 AC4 pending duplicate terms fail before persistence" do
-    term = { isa_position_id: isa_positions(:president).id, start_year: 2025 }
+    term = { title: "President", start_year: 2025 }
     alumnus = build_alumnus(alumni_positions_attributes: [ term, term ])
 
     assert_no_difference [ "Alumnus.count", "AlumniPosition.count" ] do
@@ -173,15 +173,15 @@ class AlumnusTest < ActiveSupport::TestCase
   end
 
   test "US04 AC4 destroying a pending duplicate leaves the surviving term valid" do
-    term = { isa_position_id: isa_positions(:president).id, start_year: 2025 }
+    term = { title: "President", start_year: 2025 }
     alumnus = build_alumnus(alumni_positions_attributes: [ term, term ])
     alumnus.alumni_positions.last.mark_for_destruction
 
     assert_difference "AlumniPosition.count", 1 do
       assert alumnus.save, alumnus.errors.full_messages.join(", ")
     end
-    assert_equal [ [ isa_positions(:president).id, 2025 ] ],
-      alumnus.reload.alumni_positions.pluck(:isa_position_id, :start_year)
+    assert_equal [ [ "President", 2025 ] ],
+      alumnus.reload.alumni_positions.pluck(:title, :start_year)
   end
 
   test "Sprint 3 US-08 editing policy grants managers and the linked member only" do

@@ -26,7 +26,7 @@ class AlumniEditingTest < ActionDispatch::IntegrationTest
     end
     @record.alumni_positions.each do |term|
       assert_select 'input[name*="[start_year]"][value=?]', term.start_year.to_s
-      assert_select "option[selected][value=?]", term.isa_position_id.to_s
+      assert_select 'input[name*="[title]"][value=?]', term.title
     end
   end
 

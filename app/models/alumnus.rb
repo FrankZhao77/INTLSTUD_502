@@ -20,14 +20,13 @@ class Alumnus < ApplicationRecord
 
   has_many :contact_methods, dependent: :destroy
   has_many :alumni_positions, dependent: :destroy
-  has_many :isa_positions, through: :alumni_positions
 
   accepts_nested_attributes_for :contact_methods, allow_destroy: true,
     reject_if: ->(attributes) { attributes["id"].blank? && attributes["contact_value"].blank? }
   accepts_nested_attributes_for :alumni_positions, allow_destroy: true,
     reject_if: ->(attributes) {
       attributes["id"].blank? &&
-        %w[isa_position_id start_year end_year].all? { |field| attributes[field].blank? }
+        %w[title start_year end_year].all? { |field| attributes[field].blank? }
     }
 
   before_validation :remove_cleared_contacts
@@ -43,6 +42,31 @@ class Alumnus < ApplicationRecord
   scope :search_by_name, ->(query) {
     active.where("(first_name || ' ' || last_name) ILIKE ?", "%#{sanitize_sql_like(query)}%")
   }
+
+  # Sprint 3 (US-20): filters and name search combine; country and position match
+  # any part of the entered text regardless of case. Blank values do not filter.
+  scope :with_country, ->(country) { where("nationality ILIKE ?", "%#{sanitize_sql_like(country)}%") }
+  scope :with_position, ->(title) {
+    where(id: AlumniPosition.where("title ILIKE ?", "%#{sanitize_sql_like(title)}%").select(:alumnus_id))
+  }
+  scope :sorted_by, ->(column, direction) {
+    descending = direction == "desc"
+    ordered = ->(node) { (descending ? node.desc : node.asc).nulls_last }
+    case column
+    when "graduation_year" then order(ordered.call(arel_table[:graduation_year])).alphabetical
+    when "country" then order(ordered.call(Arel.sql("NULLIF(lower(btrim(nationality)), '')"))).alphabetical
+    else descending ? order(last_name: :desc, first_name: :desc) : alphabetical
+    end
+  }
+
+  def self.directory(query: nil, year: nil, country: nil, position: nil, sort: nil, direction: nil)
+    alumni = active.sorted_by(sort, direction)
+    alumni = alumni.search_by_name(query) if query.present?
+    alumni = alumni.where(graduation_year: year) if year.present?
+    alumni = alumni.with_country(country) if country.present?
+    alumni = alumni.with_position(position) if position.present?
+    alumni
+  end
 
   def full_name
     "#{first_name} #{last_name}"
@@ -84,6 +108,11 @@ class Alumnus < ApplicationRecord
     user.manager? || (!removed? && user.member? && user_id.present? && user_id == user.id)
   end
 
+  # Sprint 3 (US-22): managers and the record's owner always see its contact details.
+  def contact_info_visible_to?(viewer)
+    share_contact_info? || viewer.manager? || (user_id.present? && user_id == viewer.id)
+  end
+
   private
 
   def remove_cleared_contacts
@@ -95,9 +124,9 @@ class Alumnus < ApplicationRecord
   def unique_position_terms
     terms = {}
     alumni_positions.each do |position|
-      next if position.marked_for_destruction? || position.isa_position_id.blank? || position.start_year.blank?
+      next if position.marked_for_destruction? || position.title.blank? || position.start_year.blank?
 
-      key = [ position.isa_position_id, position.start_year ]
+      key = [ position.title.downcase, position.start_year ]
       if terms.key?(key)
         errors.add(:alumni_positions, "cannot repeat the same position and start year")
       else

@@ -1,30 +1,32 @@
 <%# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb. %>
-<% content_for :title, "Alumni directory | ISA" %>
+<% content_for :title, "Alumni Directory | ISA" %>
 
-<h1>Alumni directory</h1>
+<h1>Alumni Directory</h1>
 <p class="page-intro">Connect with former members of the International Student Association.</p>
 
 <% if current_user.manager? %>
   <div class="form-actions">
     <%= link_to "Add Alumni", new_alumnus_path, class: "button" %>
+    <%= link_to "Export", export_alumni_path(directory_params), class: "button button-secondary", data: { turbo: false } %>
     <%= link_to "Recently deleted", deleted_alumni_path %>
     <%= link_to "Pending requests (#{AccessRequest.pending.count})", access_requests_path %>
-    <%= help_tip("Managing records", anchor: "adding") { "Add Alumni creates a new directory record. Recently deleted lists removed records, which you can restore. To change or delete a record, open it from the list below." } %>
+    <%= help_tip("Managing records", anchor: "adding") { "Add Alumni creates a new directory record. Export downloads the alumni currently listed as a spreadsheet. Recently deleted lists removed records, which you can restore. To change or delete a record, open it from the list below." } %>
   </div>
 <% end %>
 
 <%= render "search" %>
 
 <% if @alumni.empty? %>
-  <p class="empty-state"><%= @query.present? ? "No alumni found" : "No alumni records are available yet." %></p>
+  <p class="empty-state"><%= [ @query, @year, @country, @position ].any?(&:present?) ? "No alumni found" : "No alumni records are available yet." %></p>
 <% else %>
   <div class="table-scroll">
     <table class="directory-table">
       <caption class="visually-hidden">Alumni listed alphabetically by last name, then first name</caption>
       <thead>
         <tr>
-          <th scope="col">Name</th>
-          <th scope="col">Graduation year</th>
+          <%= directory_sort_heading("Name", "name") %>
+          <%= directory_sort_heading("Graduation year", "graduation_year") %>
+          <%= directory_sort_heading("Country", "country") %>
         </tr>
       </thead>
       <tbody>
@@ -32,6 +34,7 @@
           <tr>
             <th scope="row"><%= link_to alumnus.full_name, alumnus_path(alumnus), translate: "no" %></th>
             <td><%= display_optional(alumnus.graduation_year) %></td>
+            <%= tag.td display_optional(alumnus.nationality), translate: (alumnus.nationality.present? ? "no" : nil) %>
           </tr>
         <% end %>
       </tbody>

@@ -31,5 +31,4 @@ end
 amir = Alumnus.find_by!(user: accounts.fetch(:member))
 amir.contact_methods.find_or_create_by!(contact_type: "email", contact_value: accounts.fetch(:member).email)
 amir.contact_methods.find_or_create_by!(contact_type: "phone", contact_value: "979-555-0100")
-position = IsaPosition.find_or_create_by!(title: "Treasurer")
-amir.alumni_positions.find_or_create_by!(isa_position: position, start_year: 2021, end_year: 2022)
+amir.alumni_positions.find_or_create_by!(title: "Treasurer", start_year: 2021, end_year: 2022)

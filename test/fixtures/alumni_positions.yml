@@ -1,11 +1,11 @@
 amir_treasurer:
   alumnus: amir
-  isa_position: treasurer
+  title: Treasurer
   start_year: 2021
   end_year: 2022
 
 amir_president:
   alumnus: amir
-  isa_position: president
+  title: President
   start_year: 2022
   end_year: 2024

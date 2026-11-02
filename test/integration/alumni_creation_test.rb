@@ -15,7 +15,7 @@ class AlumniCreationTest < ActionDispatch::IntegrationTest
       assert_no_difference [ "ContactMethod.count", "AlumniPosition.count", "User.count" ] do
         post alumni_path, params: { alumnus: names.merge(
           contact_methods_attributes: [ { contact_type: "email", contact_value: "" }, { contact_type: "phone", contact_value: " " } ],
-          alumni_positions_attributes: [ { isa_position_id: "", start_year: "", end_year: "" } ]
+          alumni_positions_attributes: [ { title: "", start_year: "", end_year: "" } ]
         ) }
       end
     end
@@ -42,7 +42,7 @@ class AlumniCreationTest < ActionDispatch::IntegrationTest
     record = Alumnus.order(:id).last
     assert_equal 2025, record.graduation_year
     assert_equal [ [ "email", "nadia@example.com" ], [ "phone", "979-555-0123" ] ], record.contact_methods.order(:contact_type).pluck(:contact_type, :contact_value)
-    assert_equal [ [ isa_positions(:president).id, 2022, 2023 ], [ isa_positions(:president).id, 2024, nil ] ], record.alumni_positions.order(:start_year).pluck(:isa_position_id, :start_year, :end_year)
+    assert_equal [ [ "President", 2022, 2023 ], [ "President", 2024, nil ] ], record.alumni_positions.order(:start_year).pluck(:title, :start_year, :end_year)
   end
 
   test "US-04 AC 0.5 blank names reject the complete submission" do
@@ -71,7 +71,7 @@ class AlumniCreationTest < ActionDispatch::IntegrationTest
   end
 
   test "partial invalid and duplicate position terms reject all writes" do
-    [ [ { isa_position_id: isa_positions(:president).id } ],
+    [ [ { title: "President" } ],
       [ { start_year: "2022" } ],
       [ { end_year: "2023" } ],
       [ term.merge(start_year: "invalid") ],
@@ -143,7 +143,7 @@ class AlumniCreationTest < ActionDispatch::IntegrationTest
   end
 
   def term
-    { isa_position_id: isa_positions(:president).id, start_year: "2022", end_year: "2023" }
+    { title: "President", start_year: "2022", end_year: "2023" }
   end
 
   def assert_no_creation(&block)

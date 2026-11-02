@@ -23,7 +23,7 @@ class AlumniDeletionTest < ActionDispatch::IntegrationTest
     contacts = @record.contact_methods.order(:id).map(&:attributes)
     positions = @record.alumni_positions.order(:id).map(&:attributes)
     freeze_time do
-      assert_no_difference [ "Alumnus.count", "ContactMethod.count", "AlumniPosition.count", "User.count", "IsaPosition.count" ] do
+      assert_no_difference [ "Alumnus.count", "ContactMethod.count", "AlumniPosition.count", "User.count" ] do
         delete alumnus_path(@record)
       end
       assert_equal Time.current, @record.reload.deleted_at
@@ -112,7 +112,7 @@ class AlumniDeletionTest < ActionDispatch::IntegrationTest
     @record.remove!(by: users(:manager))
     restorer = User.create!(first_name: "Omar", last_name: "Manager", email: "restorer@example.com", role: "manager")
     sign_in_as(restorer)
-    assert_no_difference [ "Alumnus.count", "ContactMethod.count", "AlumniPosition.count", "User.count", "IsaPosition.count" ] do
+    assert_no_difference [ "Alumnus.count", "ContactMethod.count", "AlumniPosition.count", "User.count" ] do
       patch restore_alumnus_path(@record)
     end
     assert_redirected_to alumnus_path(@record)

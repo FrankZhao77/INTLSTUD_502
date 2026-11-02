@@ -13,6 +13,22 @@ module ApplicationHelper
     value.presence || "Not provided"
   end
 
+  DIRECTORY_PARAMS = %i[q year country position sort direction].freeze
+
+  def directory_params(**overrides)
+    request.query_parameters.symbolize_keys.slice(*DIRECTORY_PARAMS).merge(overrides)
+  end
+
+  # A directory column heading that sorts by that column; a second click reverses it.
+  def directory_sort_heading(label, column)
+    active = @sort == column
+    next_direction = active && @direction == "asc" ? "desc" : "asc"
+    indicator = active ? (@direction == "asc" ? " ▲" : " ▼") : ""
+    tag.th(scope: "col", aria: { sort: active ? (@direction == "asc" ? "ascending" : "descending") : "none" }) do
+      link_to "#{label}#{indicator}", alumni_path(directory_params(sort: column, direction: next_direction))
+    end
+  end
+
   def user_role_label(user)
     role = user.equal?(current_user) ? user.effective_role : user.role
     ROLE_LABELS.fetch(role)

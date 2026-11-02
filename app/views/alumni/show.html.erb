@@ -1,7 +1,7 @@
 <%# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb. %>
 <% content_for :title, "#{@alumnus.full_name} | ISA Alumni Directory" %>
 
-<p><%= link_to "Back to directory", alumni_path %></p>
+<p><%= link_to "Back to Directory", alumni_path %></p>
 <h1 translate="no"><%= @alumnus.full_name %></h1>
 <% if @alumnus.removed? && current_user.manager? %>
   <div class="detail-card">
@@ -39,10 +39,18 @@
     <dd translate="no"><%= @alumnus.last_name %></dd>
     <dt>Graduation year</dt>
     <dd><%= display_optional(@alumnus.graduation_year) %></dd>
-    <dt>Nationality/country</dt>
+    <dt>Country</dt>
     <dd>
       <% if @alumnus.nationality.present? %>
         <span translate="no"><%= @alumnus.nationality %></span>
+      <% else %>
+        Not provided
+      <% end %>
+    </dd>
+    <dt>Current profession / employer</dt>
+    <dd>
+      <% if @alumnus.profession.present? %>
+        <span translate="no"><%= @alumnus.profession %></span>
       <% else %>
         Not provided
       <% end %>
@@ -52,7 +60,9 @@
       <% next if contacts.empty? && !%w[email phone].include?(type) %>
       <dt><%= label %></dt>
       <dd>
-        <% if contacts.empty? %>
+        <% if !@contact_info_visible %>
+          Not shared
+        <% elsif contacts.empty? %>
           Not provided
         <% else %>
           <ul class="contact-list">
@@ -62,6 +72,10 @@
           </ul>
         <% end %>
       </dd>
+    <% end %>
+    <% if current_user.manager? || @alumnus.user_id == current_user.id %>
+      <dt>Contact sharing</dt>
+      <dd><%= @alumnus.share_contact_info? ? "Shared with other members" : "Not shared with other members" %></dd>
     <% end %>
   </dl>
 </section>
@@ -86,7 +100,7 @@
         <tbody>
           <% @position_history.each do |position| %>
             <tr>
-              <th scope="row" translate="no"><%= position.isa_position.title %></th>
+              <th scope="row" translate="no"><%= position.title %></th>
               <td><%= position.start_year %> – <%= position.end_year || "to present" %></td>
             </tr>
           <% end %>
