@@ -37,8 +37,10 @@
         <% end %>
         <% if manager %>
           <li><a href="#deleting">Deleting and restoring records</a></li>
+          <li><a href="#exporting">Exporting the directory</a></li>
           <li><a href="#requests">Approving access requests</a></li>
           <li><a href="#accounts">User accounts and access</a></li>
+          <li><a href="#maintaining">Maintaining the site</a></li>
         <% end %>
         <li><a href="#privacy">Protecting alumni information</a></li>
       <% end %>
@@ -217,6 +219,15 @@
         <p>The record returns to the directory and search exactly as it was, and its linked person can sign in again (unless their account is deactivated). A deleted record cannot be edited; restore it first.</p>
       </section>
 
+      <section id="exporting" aria-labelledby="exporting-heading">
+        <h2 id="exporting-heading">Exporting the directory</h2>
+        <ol>
+          <li>On the directory page, filter the list if you want only some alumni.</li>
+          <li>Select <strong>Export</strong>. A spreadsheet file that opens in Excel downloads, with one row per alumnus listed.</li>
+        </ol>
+        <p>The file includes name, email, phone, graduation year, country, current profession, and positions held. It includes people who chose not to share their contact information with other members, and leaves out deleted records. Keep the file private.</p>
+      </section>
+
       <section id="requests" aria-labelledby="requests-heading">
         <h2 id="requests-heading">Approving access requests</h2>
         <ol>
@@ -240,6 +251,21 @@
         <% end %>
         <p>The last approved, active manager cannot be demoted or deactivated. Assign another approved, active manager first. Deleting an alumni record also blocks its linked person from signing in; restoring the record lets them back in. Status shows "No access (alumni record removed)" while that applies.</p>
         <p>Records and accounts are separate. <a href="#getting-help">Contact support</a> for trusted pre-registration, linking a member to the correct existing record, or changing a bound Google identity. Accounts are never matched to records by name automatically.</p>
+      </section>
+    <% end %>
+
+    <% if manager %>
+      <section id="maintaining" aria-labelledby="maintaining-heading">
+        <h2 id="maintaining-heading">Maintaining the site</h2>
+        <p>Keep at least two managers. To pass the site to next year's managers, set their role to Manager under <strong>Users</strong> and share the site address, this guide, and the support note your team received at training.</p>
+        <h3>If a change causes a problem</h3>
+        <ol>
+          <li>In the Heroku dashboard, open the production app and go to its activity list.</li>
+          <li>Choose the last release that worked and roll back to it.</li>
+          <li>Check that you can sign in and that the directory loads.</li>
+        </ol>
+        <p>A rollback restores the site's code and settings, not its data, so new records stay. Very old versions may not work with the current data; if you are unsure, contact support first.</p>
+        <p>The support note also explains costs, how to check Google Translate usage, approval email settings, who is responsible for the site, and where known issues are kept.</p>
       </section>
     <% end %>
 
