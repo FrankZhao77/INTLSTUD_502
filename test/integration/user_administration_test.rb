@@ -116,7 +116,8 @@ class UserAdministrationTest < ActionDispatch::IntegrationTest
       assert_select "nav a[href=?]", users_path, count: 0
       get users_path
       assert_response :forbidden
-      assert_equal "Not permitted", response.body
+      assert_select "h1", text: "Not permitted"
+      assert_select "select#language-select"
       user = users(:manager)
       original = user.attributes
       patch user_path(user), params: { user: { role: "member" } }
@@ -189,7 +190,7 @@ class UserAdministrationTest < ActionDispatch::IntegrationTest
     member_session.assert_redirected_to login_path
     member_session.sign_in_as(user)
     member_session.assert_redirected_to login_path
-    assert_equal "Your alumni record has been removed, so this account can no longer sign in. Contact ISA to be let back in.",
+    assert_equal "This account has been deactivated because its alumni record was removed. Contact ISA to be let back in.",
                  member_session.flash[:alert]
     assert_nil member_session.session[:user_id]
 

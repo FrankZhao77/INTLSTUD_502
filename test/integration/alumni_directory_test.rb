@@ -81,7 +81,7 @@ class AlumniDirectoryTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
     assert_select "h1", text: "Record not found"
-    assert_select "main a[href=?]", alumni_path, text: "Back to directory"
+    assert_select "main a[href=?]", alumni_path, text: "Back to Directory"
     get alumni_path
     assert_response :success
   end

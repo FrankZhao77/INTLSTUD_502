@@ -64,6 +64,7 @@ class AlumniExportTest < ActionDispatch::IntegrationTest
     get export_alumni_path
     assert_response :forbidden
     assert_select "h1", text: "Not permitted"
+    assert_select "select#language-select"
     assert_not_includes response.body, alumni(:amir).contact_methods.first.contact_value
   end
 

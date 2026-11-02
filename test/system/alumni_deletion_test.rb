@@ -15,7 +15,7 @@ class AlumniDeletionTest < ApplicationSystemTestCase
     visit login_path
     click_button "Sign in with Google"
     assert_current_path alumni_path
-    assert_selector "h1", text: "Alumni directory"
+    assert_selector "h1", text: "Alumni Directory"
     assert_button "Sign Out"
     assert_link "Recently deleted"
     visit alumnus_path(record)
@@ -66,7 +66,7 @@ class AlumniDeletionTest < ApplicationSystemTestCase
     assert_no_button "Delete"
     assert_retained_profile(record)
 
-    click_link "Back to directory"
+    click_link "Back to Directory"
     click_link "Recently deleted"
     within "tbody tr", text: name do
       click_button "Restore"
@@ -87,7 +87,7 @@ class AlumniDeletionTest < ApplicationSystemTestCase
     assert_equal positions, record.alumni_positions.reload.order(:id).map(&:attributes)
     assert_equal alumni_count, Alumnus.count
 
-    click_link "Back to directory"
+    click_link "Back to Directory"
     assert_link name
     fill_in "Search by name", with: name
     click_button "Search"

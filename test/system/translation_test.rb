@@ -72,10 +72,10 @@ class TranslationTest < ApplicationSystemTestCase
     find("form[action='/auth/google_oauth2'] button").click
     assert_current_path alumni_path
     assert_selector "html[lang='es']", visible: :all
-    assert_selector "h1", text: "ES: Alumni directory"
+    assert_selector "h1", text: "ES: Alumni Directory"
     select "English", from: "language-select"
     assert_selector "html[lang='en'][dir='ltr']", visible: :all
-    assert_selector "h1", exact_text: "Alumni directory"
+    assert_selector "h1", exact_text: "Alumni Directory"
     assert_button "Search"
     visit help_path
     assert_selector "h1", exact_text: "Help guide"
@@ -110,7 +110,7 @@ class TranslationTest < ApplicationSystemTestCase
     private_values += record.contact_methods.pluck(:contact_value)
     private_values += record.alumni_positions.map(&:title)
     choose_spanish
-    assert_private_values_absent(private_values, "Alumni directory")
+    assert_private_values_absent(private_values, "Alumni Directory")
     visit alumnus_path(record)
     assert_selector "html[lang='es']", visible: :all
     assert_selector "h1", exact_text: record.full_name

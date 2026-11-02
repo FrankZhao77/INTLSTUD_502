@@ -42,7 +42,7 @@ class SessionsController < ApplicationController
           "This account has been deactivated. Contact support for help."
         elsif own_identity && known_user.record_removed?
           # Sprint 3, US-24: removed people contact ISA rather than re-requesting access.
-          "Your alumni record has been removed, so this account can no longer sign in. Contact ISA to be let back in."
+          "This account has been deactivated because its alumni record was removed. Contact ISA to be let back in."
         else
           "Google sign-in was unsuccessful or this account is not authorized."
         end
