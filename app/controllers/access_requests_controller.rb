@@ -4,16 +4,10 @@ class AccessRequestsController < ApplicationController
   before_action :require_request_identity, only: :create
 
   def new
-    if logged_in?
-      return redirect_to alumni_path unless current_user.public_test_account?
-
-      reset_session
-      @current_user = nil
-    end
+    return redirect_to alumni_path if logged_in?
     return redirect_to access_request_status_path if session[:access_request_id]
 
     identity = session[:access_request_identity]
-    session[:access_request_intent] = true unless identity
     @access_request = AccessRequest.new(name: identity&.fetch("name"), email: identity&.fetch("email")) if identity
   end
 
@@ -32,12 +26,7 @@ class AccessRequestsController < ApplicationController
     @access_request.email = identity.fetch("email")
     @access_request.google_uid = identity.fetch("uid")
     if @access_request.save
-      notice = if Rails.configuration.x.public_manager_testing
-        "Your request was sent for approval. Public feature testing remains available from Sign in."
-      else
-        "Your request was sent. You will be able to sign in once a manager approves it."
-      end
-      show_status_for(@access_request, notice: notice)
+      show_status_for(@access_request, notice: "Your request was sent. You will be able to sign in once a manager approves it.")
     else
       render :new, status: :unprocessable_entity
     end

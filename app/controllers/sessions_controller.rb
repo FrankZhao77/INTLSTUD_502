@@ -17,16 +17,12 @@ class SessionsController < ApplicationController
   end
 
   def create
-    request_access = session.delete(:access_request_intent) &&
-      request.env.fetch("omniauth.params", {})["entry_intent"] == "request_access"
     auth = request.env["omniauth.auth"]
     verified = auth&.dig("extra", "raw_info", "email_verified") || auth&.dig("extra", "raw_info", "verified_email")
     trusted = auth&.dig("provider") == "google_oauth2" && verified == true &&
       auth.dig("info", "email").present? && auth["uid"].present?
     user = if trusted
-      User.from_google(email: auth.dig("info", "email"), uid: auth["uid"],
-        avatar_url: auth.dig("info", "image"), name: auth.dig("info", "name"),
-        allow_public_entry: !request_access)
+      User.from_google(email: auth.dig("info", "email"), uid: auth["uid"], avatar_url: auth.dig("info", "image"))
     end
 
     reset_session

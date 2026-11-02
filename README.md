@@ -4,7 +4,7 @@ Rails 8.1 and PostgreSQL application for the International Student Association.
 
 ## Access and data model
 
-Normal operation requires an **active account provisioned by an operator or approved by a manager**. Unknown or active unapproved verified Google identities can request access; every approved person becomes a `member`. Since Sprint 3 there are only two roles, `manager` and `member` (the old `alumni_student` and `isa_member` roles were merged into `member` by migration `20261029000001`). Removing a person's alumni record also blocks their sign-in until the record is restored. Staging can separately enable [public feature testing](#public-feature-testing-on-staging), which opens Google entry and session-only role previews; production must never enable it.
+Normal operation requires an **active account provisioned by an operator or approved by a manager**. Unknown or active unapproved verified Google identities can request access; every approved person becomes a `member`. Since Sprint 3 there are only two roles, `manager` and `member` (the old `alumni_student` and `isa_member` roles were merged into `member` by migration `20261029000001`). Removing a person's alumni record also blocks their sign-in until the record is restored.
 
 The first successful Google sign-in binds the account to Google's user ID. Later attempts with a different identity are refused. Disabling `User.active` revokes access on the next protected request, including existing sessions. Account names, roles, and existing password digests are not overwritten by Google.
 
@@ -67,7 +67,7 @@ The cache is temporary: deployments, restarts, expiration, and capacity eviction
 
 Only text sent to Google consumes the project's shared character quota; adding languages does not increase that quota. Switching back to English is free. Selecting another target still requests translations from Rails, but warm cache entries avoid Google calls. A provider or quota failure on uncached text leaves the previous page language intact and shows an error; fully cached requests can still succeed. Keep the configured spending controls in place while testing.
 
-The selected language is remembered for one year in a SameSite=Lax cookie, including across navigation and sign-out/sign-in. Menus, labels, flash messages, validation errors, static submit buttons, and confirmation prompts are translated; choosing English restores their original text. Person-entered names, contact values, position titles, search terms, and editable fields are excluded with `translate="no"` / `.notranslate`; exclusions apply to active and removed profiles and audit names. Use only synthetic records on public staging.
+The selected language is remembered for one year in a SameSite=Lax cookie, including across navigation and sign-out/sign-in. Menus, labels, flash messages, validation errors, static submit buttons, and confirmation prompts are translated; choosing English restores their original text. Person-entered names, contact values, position titles, search terms, and editable fields are excluded with `translate="no"` / `.notranslate`; exclusions apply to active and removed profiles and audit names. Use only synthetic records on staging.
 
 ## Google OAuth configuration
 
@@ -111,56 +111,10 @@ alumni record. Removing an account's linked alumni record also blocks its sign-i
 cannot remove their own record or the record of the last manager who can sign in. The last approved, active manager cannot be demoted or deactivated;
 first assign another approved, active account the manager role.
 
-**Awaiting approval** identifies retained unapproved accounts. In normal operation
-they must use **Request access**, verify with Google, and obtain manager approval.
+**Awaiting approval** identifies unapproved accounts kept from earlier open staging
+testing. They must use **Request access**, verify with Google, and obtain manager approval.
 Changing their stored role or reactivating them is not approval.
 Inactive accounts cannot use requests to bypass deactivation.
-
-### Public feature testing on staging
-
-Open the ordinary [staging URL](https://isa-alumni-staging-frank-afc5f196de95.herokuapp.com/).
-The **STAGING — PUBLIC FEATURE TESTING** banner must be visible. Choose
-**Enter feature testing with Google**: any verified Google identity may enter
-without manager approval, except deactivated accounts and identity conflicts.
-Google's consent-screen audience/domain/test-user restrictions still apply.
-There is no separate simulator or testing workspace.
-
-Use **Preview role → Switch role** to exercise Manager and Member
-permissions. The preview affects only this browser session; it does
-not change the stored role displayed in **Users**. New testers are stored as
-unapproved members, not permanently promoted to manager. Actions still write
-real staging data: use synthetic profiles and do not deactivate other testers.
-Only stored approved active managers count toward the last-manager safeguard.
-
-**Request access** is a separate test path. It verifies Google and opens the real
-request form/status without automatically registering or signing in the applicant.
-An unapproved public tester can also choose it after entering feature testing.
-Pending or rejected requests do not prevent separate public feature entry.
-Another tester in Manager preview can review the request; self-approval is blocked.
-Approval adopts an existing unapproved account in place, preserving its user ID,
-profile, and audit links. Already approved identities sign in normally; use an
-unapproved Google identity for a new request, rather than deleting real requests.
-
-For **US18**, a tester with no linked profile selects Member preview and
-opens **My profile → Create my profile**. For **US15.0.8**, use a separate
-request from an identity with no profile and approve it to verify automatic
-creation. Approval must not duplicate an already-linked profile.
-
-Enable only on the staging app with `APP_DEPLOYMENT=staging` and
-`PUBLIC_MANAGER_TESTING=true`. Boot refuses this mode with any other deployment
-label. Defaults remain disabled, including review apps. With the mode off,
-previews are ignored, unapproved public accounts cannot enter the directory,
-and approved users use their stored roles. Public-mode results are not evidence
-that normal approval-gated sign-in is enforced; that boundary is checked separately.
-Keep `users.public_test_account` and its migration; do not bulk approve, unban,
-delete, or silently change the stored roles of existing accounts.
-
-Production code/configuration/data must remain untouched by staging testing.
-Never copy staging accounts, databases, or secrets into production. The previous
-isolated-workspace sessions were invalidated by the staging secret rotation before
-v37; do not reintroduce that workspace or roll back its old cookie configuration.
-See [staging feature testing](docs/heroku-pipeline.md#public-feature-testing-on-staging).
-
 
 ## Demo data
 

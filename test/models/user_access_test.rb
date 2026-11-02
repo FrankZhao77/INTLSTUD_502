@@ -1,37 +1,6 @@
 require "test_helper"
 
 class UserAccessTest < ActiveSupport::TestCase
-  test "preview roles are guarded and never applied to other loaded accounts" do
-    previous = Rails.configuration.x.public_manager_testing
-    user = users(:unlinked_member)
-    user.public_testing_role = "manager"
-    Rails.configuration.x.public_manager_testing = false
-    assert_not user.manager?
-    Rails.configuration.x.public_manager_testing = true
-    assert user.manager?
-    assert_equal "member", User.find(user.id).effective_role
-    user.public_testing_role = "invalid"
-    assert user.member?
-  ensure
-    Rails.configuration.x.public_manager_testing = previous
-  end
-
-  test "last approved manager is protected regardless of either accounts preview" do
-    previous = Rails.configuration.x.public_manager_testing
-    Rails.configuration.x.public_manager_testing = true
-    other = users(:unlinked_member)
-    other.update!(public_test_account: true, role: "manager")
-    other.public_testing_role = "manager"
-    manager = users(:manager)
-    manager.public_testing_role = "member"
-    assert_not manager.update_access(role: "member")
-    assert_not manager.update_access(active: false)
-    assert_equal "manager", manager.reload.role
-    assert manager.active?
-  ensure
-    Rails.configuration.x.public_manager_testing = previous
-  end
-
   test "last approved active manager remains active and manager" do
     manager = users(:manager)
     assert_not manager.update_access(role: "member")

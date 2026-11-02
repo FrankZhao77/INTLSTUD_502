@@ -117,6 +117,50 @@ class SessionsTest < ActionDispatch::IntegrationTest
     assert_select "header a.site-name[href=?] img.site-logo", root_path
   end
 
+  test "accounts left over from open testing lose access and must request it" do
+    user = users(:unlinked_member)
+    sign_in_as(user)
+    user.update!(public_test_account: true)
+    get alumni_path
+    assert_redirected_to login_path
+
+    sign_in_as(user)
+    assert_redirected_to new_access_request_path
+    assert_nil session[:user_id]
+    assert_equal "member", user.reload.role
+  end
+
+  test "Google sign-in does not create an account for an unknown identity" do
+    OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(users(:manager),
+      uid: "new-google", info: { email: "new-person@example.com", name: "New Person" })
+    assert_no_difference "User.count" do
+      post "/auth/google_oauth2"
+      follow_redirect!
+    end
+    assert_redirected_to new_access_request_path
+    assert_nil session[:user_id]
+  end
+
+  test "approved accounts sign in normally from the Request access page" do
+    user = users(:member)
+    mock_google_auth(user)
+    get new_access_request_path
+    assert_response :success
+    assert_no_difference [ "User.count", "AccessRequest.count" ] do
+      post "/auth/google_oauth2"
+      follow_redirect!
+    end
+    assert_redirected_to alumni_path
+    assert_equal user.id, session[:user_id]
+  end
+
+  test "pages show the normal sign-in without any testing banner" do
+    get login_path
+    assert_select "button", "Sign in with Google"
+    assert_select "#public-testing-heading", 0
+    assert_no_match(/feature testing/i, response.body)
+  end
+
   test "US-01 AC 0.6 signed-out directory cannot be reused through HTTP or Turbo caches" do
     sign_in_as(users(:manager))
     [ alumni_path, alumnus_path(alumni(:amir)) ].each do |path|
