@@ -54,8 +54,12 @@ class FullProfileRequestTest < ActiveSupport::TestCase
     existing = candidate(nationality: "Peru", graduation_year: 2020)
     existing.contact_methods.create!(contact_type: "email", contact_value: "existing@example.com")
     existing.alumni_positions.create!(title: "President", start_year: 2024, end_year: nil)
+    preserved_term = existing.alumni_positions.create!(title: "Volunteer", end_year: 2023)
     original_creator = existing.created_by_user_id
-    request = submission
+    request = submission(positions: [
+      { "title" => " president ", "start_year" => "2024", "end_year" => "2025" },
+      { "title" => "VOLUNTEER", "end_year" => "2026" }
+    ])
     assert_no_difference "Alumnus.count" do
       request.decide!(manager: users(:manager), decision: "approved", approval_choice: "link", linked_alumnus_id: existing.id)
     end
@@ -67,7 +71,8 @@ class FullProfileRequestTest < ActiveSupport::TestCase
     assert_equal original_creator, existing.created_by_user_id
     assert_equal [ "existing@example.com", request.phone ].sort, existing.contact_methods.pluck(:contact_value).sort
     assert_equal 2, existing.alumni_positions.count
-    assert_nil existing.alumni_positions.find_by!(title: "President").end_year
+    assert_equal 2025, existing.alumni_positions.find_by!(title: "President").end_year
+    assert_equal 2023, preserved_term.reload.end_year
   end
 
   test "US-15 0.9 stale removed claimed unrelated and absent link selections are refused without account creation" do
@@ -103,6 +108,7 @@ class FullProfileRequestTest < ActiveSupport::TestCase
 
   test "US-15 0.9 failed final decision rolls back link contact and position changes" do
     existing = candidate
+    term = existing.alumni_positions.create!(title: "President", start_year: 2024)
     request = submission
     reject_decision = -> { errors.add(:base, "Decision cannot be saved") if approved? }
     AccessRequest.set_callback(:validation, :before, reject_decision)
@@ -114,6 +120,7 @@ class FullProfileRequestTest < ActiveSupport::TestCase
       end
       assert_nil existing.reload.user_id
       assert_nil existing.profession
+      assert_nil term.reload.end_year
       assert request.reload.pending?
       assert_nil request.user_id
       assert_nil request.linked_alumnus_id

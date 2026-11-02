@@ -68,6 +68,15 @@ Google sign-in uses an OAuth client in a Google Cloud project. Its allowed callb
 URL must include `https://<site address>/auth/google_oauth2/callback`. The client ID
 and secret are stored in the Heroku app's config, never in the code.
 
+For approved members without a profile, the verified Google display name prefills
+the new-profile form for that session only. Members can correct it before saving;
+sign-in never replaces saved account or profile names. If Google supplies no name,
+the form uses the stored account name. Signing out clears the prefill.
+
+When approving a request by linking an existing profile, matching position titles
+(ignoring case and surrounding spaces) and start years reuse the saved term.
+A submitted end year fills a blank end year only; saved end years are preserved.
+
 ### Google Translate
 
 The language selector uses the Cloud Translation API. It currently runs on a team

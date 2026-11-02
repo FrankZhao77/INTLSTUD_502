@@ -44,7 +44,11 @@ class MyProfilesTest < ActionDispatch::IntegrationTest
     sign_in_as(users(:manager))
     get alumnus_path(@previous_profile)
     assert_select "form[action=?]", link_member_alumnus_path(@previous_profile)
-    assert_select "select[name=user_id] option[value=?]", @user.id.to_s
+    assert_select "select[name=user_id]:not([translate=no])" do
+      assert_select "option[value='']:not([translate=no])", text: "Select a member"
+      assert_select "option[value=?][translate=no]", @user.id.to_s
+      assert_select "option:not([value='']):not([translate=no])", count: 0
+    end
     original = @previous_profile.attributes.except("user_id", "updated_by_user_id", "updated_at")
     assert_no_difference [ "Alumnus.count", "User.count" ] do
       patch link_member_alumnus_path(@previous_profile), params: { user_id: @user.id }
@@ -102,7 +106,10 @@ class MyProfilesTest < ActionDispatch::IntegrationTest
   end
 
   test "unlinked alumni can navigate to explicit creation without GET creating a record" do
-    sign_in_as(@user)
+    original_name = @user.attributes.slice("first_name", "last_name")
+    OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(@user,
+      info: { email: @user.email, name: "Current Google Name" })
+    get "/auth/google_oauth2/callback"
 
     assert_no_difference "Alumnus.count" do
       get alumni_path
@@ -110,13 +117,42 @@ class MyProfilesTest < ActionDispatch::IntegrationTest
       get my_profile_path
       assert_response :success
       assert_select "form[action=?][method=post]", my_profile_path
-      assert_select "input[name='alumnus[first_name]'][value=?]", @user.first_name
-      assert_select "input[name='alumnus[last_name]'][value=?]", @user.last_name
+      assert_select "input[name='alumnus[first_name]'][value=Current]"
+      assert_select "input[name='alumnus[last_name]'][value='Google Name']"
       assert_select "input[type=email][value=?]", @user.email
       assert_select "input[name='alumnus[profession]'][translate=no]"
       assert_select "form[data-action='keydown->alumni-form#preventImplicitSubmit']"
       assert_nil @user.reload.alumnus
     end
+    assert_equal original_name, @user.reload.attributes.slice("first_name", "last_name")
+
+    post my_profile_path, params: { alumnus: { first_name: "Corrected", last_name: "Saved Name" } }
+    profile = @user.reload.alumnus
+    assert_redirected_to alumnus_path(profile)
+    assert_equal [ "Corrected", "Saved Name" ], [ profile.first_name, profile.last_name ]
+    sign_in_as(@user)
+    get my_profile_path
+    assert_redirected_to alumnus_path(profile)
+    assert_equal [ "Corrected", "Saved Name" ], [ profile.reload.first_name, profile.last_name ]
+    assert_equal original_name, @user.reload.attributes.slice("first_name", "last_name")
+  end
+
+  test "sign out clears Google prefill and missing Google name uses the next member stored name" do
+    sign_in_as(@user)
+    assert_equal "Google Display Name", session[:google_name]
+    delete logout_path
+    assert_nil session[:google_name]
+
+    other = users(:unlinked_member)
+    OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(other,
+      info: { email: other.email })
+    get "/auth/google_oauth2/callback"
+    assert_nil session[:google_name]
+    get my_profile_path
+    assert_response :success
+    assert_select "input[name='alumnus[first_name]'][value=?]", other.first_name
+    assert_select "input[name='alumnus[last_name]'][value=?]", other.last_name
+    assert_nil other.reload.alumnus
   end
 
   test "creation ignores submitted identity and never claims matching directory records" do

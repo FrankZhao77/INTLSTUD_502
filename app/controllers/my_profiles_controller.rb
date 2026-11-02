@@ -6,7 +6,12 @@ class MyProfilesController < AlumniController
     @profile = Alumnus.find_by(user_id: current_user.id)
     return redirect_to alumnus_path(@profile) if @profile && !@profile.removed?
 
-    @alumnus = Alumnus.new(first_name: current_user.first_name, last_name: current_user.last_name, user: current_user)
+    first_name, last_name = if session[:google_name].present?
+      session[:google_name].split(" ", 2)
+    else
+      [ current_user.first_name, current_user.last_name ]
+    end
+    @alumnus = Alumnus.new(first_name: first_name, last_name: last_name, user: current_user)
     @alumnus.contact_methods.build(contact_type: "email", contact_value: current_user.email)
     prepare_form
   end
