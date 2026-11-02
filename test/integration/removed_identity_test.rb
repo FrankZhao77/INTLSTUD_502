@@ -1,15 +1,6 @@
 require "test_helper"
 
 class RemovedIdentityTest < ActionDispatch::IntegrationTest
-  setup do
-    @previous_public_testing = Rails.configuration.x.public_manager_testing
-    Rails.configuration.x.public_manager_testing = false
-  end
-
-  teardown do
-    Rails.configuration.x.public_manager_testing = @previous_public_testing
-  end
-
   test "US-24 0.3 removed legacy identity cannot request access or submit a previously verified form" do
     user = users(:member)
     user.update!(public_test_account: true)
