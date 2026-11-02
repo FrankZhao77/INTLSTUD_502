@@ -3,8 +3,8 @@
 
 module ApplicationHelper
   ROLE_SUMMARIES = {
-    "manager" => "Managers can browse and search the directory, and can add, change, remove, and restore any alumni record.",
-    "member" => "Members can browse and search the directory, and can change their own linked profile."
+    "manager" => "Managers can browse and search the Directory, and can add, change, remove, and restore any alumni record.",
+    "member" => "Members can browse and search the Directory, and can change their own linked profile."
   }.freeze
 
   ROLE_LABELS = { "manager" => "Manager", "member" => "Member" }.freeze
