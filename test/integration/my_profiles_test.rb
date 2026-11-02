@@ -7,6 +7,49 @@ class MyProfilesTest < ActionDispatch::IntegrationTest
     @previous_profile.update!(user: nil)
   end
 
+  test "Google single name prefill never borrows stored surname and creates one profile" do
+    stored_name = @user.attributes.slice("first_name", "last_name")
+    OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(@user,
+      info: { email: @user.email, name: "Taylor" })
+    get "/auth/google_oauth2/callback"
+    get my_profile_path
+    assert_response :success
+    assert_select "input[name='alumnus[first_name]'][value=Taylor]"
+    assert_select "input[name='alumnus[last_name]']" do |inputs|
+      assert_equal "", inputs.first["value"].to_s
+      assert_nil inputs.first["required"]
+    end
+    assert_difference "Alumnus.count", 1 do
+      post my_profile_path, params: { alumnus: { first_name: "Taylor" } }
+    end
+    profile = @user.reload.alumnus
+    assert_equal "", profile.last_name
+    assert_equal "Taylor", profile.full_name
+    assert_equal stored_name, @user.attributes.slice("first_name", "last_name")
+    assert_redirected_to alumnus_path(profile)
+    follow_redirect!
+    assert_select "dt", text: "Last name" do |labels|
+      assert_equal "Not provided", labels.first.next_element.text
+    end
+    get my_profile_path
+    assert_redirected_to alumnus_path(profile)
+  end
+
+  test "pre registered single name member can save a new profile" do
+    @user.update!(first_name: "Taylor", last_name: nil)
+    OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(@user,
+      info: { email: @user.email, name: nil })
+    get "/auth/google_oauth2/callback"
+    get my_profile_path
+    assert_response :success
+    assert_select "input[name='alumnus[first_name]'][value=Taylor]"
+    assert_difference "Alumnus.count", 1 do
+      post my_profile_path, params: { alumnus: { first_name: "Taylor", last_name: "" } }
+    end
+    assert_equal "", @user.reload.alumnus.last_name
+    assert_equal "Taylor", @user.full_name
+  end
+
   test "full profile saves nested fields and invalid submission retains every entered value" do
     sign_in_as(@user)
     attributes = {

@@ -18,7 +18,6 @@ class AccessRequest < ApplicationRecord
   validates :requested_role, inclusion: { in: %w[member] }
   validates :graduation_year, presence: true, numericality: { only_integer: true, in: 1900..2100 }
   validate :valid_positions
-  validate :name_has_both_parts
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
   def matching_alumni
@@ -46,6 +45,7 @@ class AccessRequest < ApplicationRecord
       if decision == "approved"
         candidate = approval_candidate!(approval_choice, linked_alumnus_id)
         first_name, last_name = name.split(" ", 2)
+        last_name = last_name.to_s
         attributes = { google_uid: google_uid, first_name: first_name, last_name: last_name,
                        role: "member", active: true, public_test_account: false }
         user = User.find_by(email: email)
@@ -125,13 +125,6 @@ class AccessRequest < ApplicationRecord
       key = [ position.title.to_s.strip.downcase, position.start_year ]
       errors.add(:positions, "cannot repeat the same position and start year") if terms[key]
       terms[key] = true
-    end
-  end
-
-
-  def name_has_both_parts
-    if name.present? && name.split.size < 2
-      errors.add(:name, "must include a first and last name. Contact support if you use a single name.")
     end
   end
 end

@@ -11,7 +11,7 @@ class MyProfilesController < AlumniController
     else
       [ current_user.first_name, current_user.last_name ]
     end
-    @alumnus = Alumnus.new(first_name: first_name, last_name: last_name, user: current_user)
+    @alumnus = Alumnus.new(first_name: first_name, last_name: last_name.to_s, user: current_user)
     @alumnus.contact_methods.build(contact_type: "email", contact_value: current_user.email)
     prepare_form
   end
