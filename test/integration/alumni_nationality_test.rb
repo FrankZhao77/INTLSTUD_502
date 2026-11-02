@@ -19,6 +19,33 @@ class AlumniNationalityTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "US-26 0.1 0.2 profession is optional, saves from the form and shows untranslated" do
+    get edit_alumnus_path(@record)
+    assert_select 'label[for="alumnus_profession"]', text: "Current profession / employer"
+    assert_select 'input[name="alumnus[profession]"][type="text"][translate="no"]:not([required])'
+
+    get alumnus_path(@record)
+    assert_select "dt", text: "Current profession / employer" do |labels|
+      assert_equal "Not provided", labels.first.next_element.text.strip
+    end
+
+    patch alumnus_path(@record), params: { alumnus: { profession: "Engineer, Acme Corp" } }
+    assert_redirected_to alumnus_path(@record)
+    follow_redirect!
+    assert_select 'dd span[translate="no"]', text: "Engineer, Acme Corp"
+  end
+
+  test "US-26 a member can set profession only on their own linked record" do
+    sign_in_as(users(:member))
+    patch alumnus_path(@record), params: { alumnus: { profession: "Teacher" } }
+    assert_equal "Teacher", @record.reload.profession
+
+    other = alumni(:name_only)
+    patch alumnus_path(other), params: { alumnus: { profession: "Teacher" } }
+    assert_response :forbidden
+    assert_nil other.reload.profession
+  end
+
   test "manager creates a nationality and its displayed value is excluded from translation" do
     get new_alumnus_path
     assert_response :success

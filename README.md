@@ -18,7 +18,7 @@ Position titles are typed freely because they change from year to year; managers
 
 Managers can edit any directory record; members can edit only the record already linked to their account. Both edit-page and update requests enforce this rule. Editing preserves the record ID, account link, and creator; successful saves record the current updater. Clearing an existing contact deletes that contact, and removing a position deletes that history entry. Invalid edits save none of the changes.
 
-Country is optional free text on create/edit forms and is stored in the `nationality` column. Managers and the linked member can update it; other members cannot. The record page and directory list show **Not provided** when it is blank, and entered country text is excluded from translation.
+Country is optional free text on create/edit forms and is stored in the `nationality` column. Managers and the linked member can update it; other members cannot. The record page and directory list show **Not provided** when it is blank, and entered country text is excluded from translation. **Current profession / employer** (US-26) is also optional free text on the same forms, shown on the record page and excluded from translation.
 
 Members see **My profile** in the main navigation. It opens their linked active record, where **Edit** updates their details. An approved request creates that profile automatically with the requested name and graduation year. Existing or pre-registered member accounts without a linked record can choose **Create my profile** to create their own record and open the edit form. Repeated submissions reuse the same profile. If the linked profile is removed, the member cannot sign in until a manager restores it; they contact ISA to be let back in.
 
