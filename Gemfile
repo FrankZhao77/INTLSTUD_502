@@ -21,6 +21,9 @@ gem "jbuilder"
 # Rails 8.1 session decoding requires JSON.parse's positional options API.
 gem "json", "~> 2.0"
 
+# Writes the manager directory export (US-21).
+gem "csv"
+
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
 gem "bcrypt", "~> 3.1.7"
 
