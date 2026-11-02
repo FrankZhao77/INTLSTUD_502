@@ -92,6 +92,31 @@ class SessionsTest < ActionDispatch::IntegrationTest
     assert_redirected_to login_path
   end
 
+  test "US-25 AC 0.1 the ISA logo links to the directory on signed-in and signed-out pages" do
+    [ login_path, help_path ].each do |path|
+      get path
+      assert_select "header a.site-name[href=?] img.site-logo[alt='']", root_path
+    end
+
+    sign_in_as(users(:manager))
+    [ alumni_path, alumnus_path(alumni(:amir)), users_path, help_path ].each do |path|
+      get path
+      assert_select "header a.site-name[href=?] img.site-logo[alt='']", root_path
+      assert_select "header a.site-name", /ISA Alumni Directory/
+    end
+
+    get root_path
+    assert_response :success
+    assert_select "h1", /Directory/
+  end
+
+  test "US-25 AC 0.1 the ISA logo also appears on Not permitted pages" do
+    sign_in_as(users(:member))
+    get users_path
+    assert_response :forbidden
+    assert_select "header a.site-name[href=?] img.site-logo", root_path
+  end
+
   test "US-01 AC 0.6 signed-out directory cannot be reused through HTTP or Turbo caches" do
     sign_in_as(users(:manager))
     [ alumni_path, alumnus_path(alumni(:amir)) ].each do |path|
