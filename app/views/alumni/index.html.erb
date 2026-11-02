@@ -16,16 +16,16 @@
 <%= render "search" %>
 
 <% if @alumni.empty? %>
-  <p class="empty-state"><%= @query.present? ? "No alumni found" : "No alumni records are available yet." %></p>
+  <p class="empty-state"><%= [ @query, @year, @country, @position ].any?(&:present?) ? "No alumni found" : "No alumni records are available yet." %></p>
 <% else %>
   <div class="table-scroll">
     <table class="directory-table">
       <caption class="visually-hidden">Alumni listed alphabetically by last name, then first name</caption>
       <thead>
         <tr>
-          <th scope="col">Name</th>
-          <th scope="col">Graduation year</th>
-          <th scope="col">Country</th>
+          <%= directory_sort_heading("Name", "name") %>
+          <%= directory_sort_heading("Graduation year", "graduation_year") %>
+          <%= directory_sort_heading("Country", "country") %>
         </tr>
       </thead>
       <tbody>

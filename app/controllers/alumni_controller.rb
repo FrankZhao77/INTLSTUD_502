@@ -86,9 +86,8 @@ class AlumniController < ApplicationController
   end
 
   def index
-    @alumni = Alumnus.active.alphabetical
-    @query = params[:q].to_s.strip
-    @alumni = @alumni.search_by_name(@query) if @query.present?
+    @alumni = directory_alumni
+    @graduation_years = Alumnus.active.where.not(graduation_year: nil).distinct.order(graduation_year: :desc).pluck(:graduation_year)
   end
 
   def show
@@ -101,6 +100,17 @@ class AlumniController < ApplicationController
   end
 
   private
+
+  # Sprint 3 (US-20): sort and filters come from the URL so they survive together.
+  def directory_alumni
+    @query = params[:q].to_s.strip
+    @year = params[:year].to_s[/\A\d{4}\z/]
+    @country = params[:country].to_s.strip
+    @position = params[:position].to_s.strip
+    @sort = %w[name graduation_year country].include?(params[:sort]) ? params[:sort] : "name"
+    @direction = params[:direction] == "desc" ? "desc" : "asc"
+    Alumnus.directory(query: @query, year: @year, country: @country, position: @position, sort: @sort, direction: @direction)
+  end
 
   def require_manager
     render :forbidden, status: :forbidden unless current_user.manager?
