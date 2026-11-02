@@ -2,25 +2,25 @@
 
 # Heroku pipeline
 
-## Current deployment — read-only snapshot, 2026-10-13 UTC
+## Historical deployment snapshot — 2026-10-13 UTC
 
 - Pipeline: https://dashboard.heroku.com/pipelines/52e7deeb-2aea-451a-804a-218a215c4ab1
 - Staging: https://isa-alumni-staging-frank-afc5f196de95.herokuapp.com/
-  Current successful release **v27** uses commit
+  The then-current successful release **v27** used commit
   `44a71f372cfc7289efacce46538fd1e2026ef763` (translation caching, PR #43).
   Its build succeeded at 2026-10-13T01:46:27Z; the release completed at
   2026-10-13T01:47:02Z.
-- Staging GitHub integration is now verified as `branch=test`,
+- Staging GitHub integration was verified as `branch=test`,
   `auto_deploy=true`, `wait_for_ci=true`. This supersedes the October 9
   `main` wiring and manual feature deployment recorded previously.
 - Production: https://isa-alumni-production-8eaccc654221.herokuapp.com/
-  (customer-owned). Current successful release **v7** still uses
+  (customer-owned). The then-current successful release **v7** used
   `7f53e23cc158ad812d2cc4ed4ffe7e83d57eceb8`; its last code deployment was
   v5 on September 28. The v6/v7 releases changed configuration, not code.
-- Production GitHub integration is verified as `branch=main`,
+- Production GitHub integration was verified as `branch=main`,
   `auto_deploy=false`, `wait_for_ci=true`. Merging the promotion PR does
   **not** automatically deploy production.
-- The pipeline currently contains only the staging app in its staging stage.
+- The pipeline then contained only the staging app in its staging stage.
   Production is not attached; a staging-to-production pipeline promotion is
   not available without separately approved owner configuration.
 - Evidence: Heroku releases, current slug commit metadata, build metadata,
@@ -71,19 +71,19 @@ behind both `main` and staging in the snapshot above.
 - OAuth uses `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`, with
   each app's own Google callback allowlist. Translation uses
   `GOOGLE_TRANSLATE_API_KEY`; `SUPPORT_EMAIL` supplies the help/rejection contact.
-- Require `APP_DEPLOYMENT=production` and `PUBLIC_MANAGER_TESTING=false`
-  (or unset) in production. These are required deployment settings, not
-  claims that current cloud values were inspected.
+- Normal operation uses approved, active accounts and stored roles. Staging alone
+  may enable `PUBLIC_MANAGER_TESTING=true` with `APP_DEPLOYMENT=staging`.
+  Non-staging boot refuses an enabled flag; defaults and review apps leave it off.
 
 ## Deployment workflow
 
 1. Merge reviewed feature PRs into `test` only after their six CI checks pass.
    Staging auto-deploys `test` after CI; inspect its successful build and
    release and match the full SHA rather than assuming the deployment ran.
-2. Verify `/` and `/up`, then perform authorized normal-role smoke checks.
-   Public-manager staging mode cannot prove manager/alumni/ISA authorization:
-   normal-role verification needs public testing disabled in an authorized
-   isolated environment. Never use real alumni data for evidence.
+2. Verify `/` and `/up`, then perform authorized normal-role smoke checks with
+   real Google accounts on ordinary staging. A redirect to Google or a synthetic
+   callback does not prove a completed OAuth login. Use synthetic directory
+   records, never real alumni personal data, for evidence.
 3. Review the full `test -> main` diff, migration inventory, per-app ENV
    requirements, and rollback compatibility before approving promotion.
 4. After a teammate merges the promotion, the production owner must manually
@@ -118,110 +118,120 @@ OAuth requires per-app callback URLs and credentials before deployed sign-in
 can be verified. Uploaded files will need persistent object storage before
 use on Heroku, and Action Cable requires a configured supported backend if enabled.
 
-## Public manager testing
+## Public feature testing on staging
 
-This feature is default-off and must only be enabled after code review, a
-successful staging deployment/migration, and confirmation that **all staging
-alumni/contact data is safe for public access and modification**. The migration
-adds `users.public_test_account` with a false default; it does not promote or
-register existing production users.
+Use the ordinary staging URL:
+https://isa-alumni-staging-frank-afc5f196de95.herokuapp.com/.
+The visible **STAGING — PUBLIC FEATURE TESTING** banner distinguishes this mode
+from normal approval-gated operation. There is no isolated workspace or simulator.
 
-### Switching between manager and alumni testing
+### Two separate entry paths
 
-With public testing enabled, active Google sign-ins start with manager access.
-The public-test banner offers **Test as alumni student** and **Test as manager**.
-The selected mode belongs to the current browser session; it does not change
-the account's stored role or other browser sessions. Signing out resets it.
+- **Enter feature testing with Google** admits any verified active identity without
+  manager approval. A new account is marked `public_test_account=true`, with stored
+  ISA-member role. Existing stored roles, approval markers and profile links remain
+  unchanged. Deactivated accounts and conflicting identities remain blocked.
+- **Request access** deliberately skips public registration/login and enters the
+  real verified request form or existing status. Signed-in unapproved testers can
+  use this path too. Approved users sign in normally; use another unapproved
+  identity to test a new request. Pending/rejected requests do not block the
+  separate public feature-testing entry.
 
-Alumni mode enforces server-side alumni permissions, not just different buttons:
-testers can browse records and edit only their own linked profile. **My profile**
-offers **Create my profile** if the account is not linked yet. That creates a
-real staging profile, so use disposable data. Users, request decisions, record
-creation for other people, deletion, and edits to other profiles remain blocked
-until the tester switches back to manager mode.
+The request form posts to `/auth/google_oauth2?entry_intent=request_access`.
+The callback requires both the server session's request intent and the intent
+retained by OmniAuth. Ordinary Google entry omits it, so abandoning a request page
+does not trap the next normal sign-in. Do not move the intent into POST body-only
+parameters: the request phase retains the query parameters for the callback.
 
-The switch endpoint is unavailable when public testing is disabled. Existing
-registered users then regain their stored permissions; public-only accounts
-remain blocked. Session test roles cannot enable this feature in production.
-These sessions are a testing convenience, not a replacement for normal-role UAT
-with public testing off.
+### Roles and retained data
 
+**Preview role → Switch role** selects Manager, Alumni student, or ISA member.
+Only the current browser's user object gets the preview; other loaded accounts
+and the stored role shown in **Users** remain unchanged. All three choices exercise
+the real application controllers. Actions modify shared staging data, so use
+synthetic directory/contact records and do not deactivate other testers.
 
-### Historical staging verification — 2026-10-09
+Request approval adopts eligible legacy accounts in place and preserves their
+user ID, existing profile and audit ownership. An alumni approval creates a
+profile only if none exists. Another tester can approve from Manager preview;
+self-approval, repeated decisions, inactive identities and binding conflicts
+remain blocked. Stored approved active managers alone count for the last-manager
+safeguard. Never bulk approve, unban or delete existing accounts as preparation.
 
-The following is historical evidence, not a new database inspection or proof
-of current configuration. The read-only snapshot above supersedes its release
-and branch information.
+Keep `users.public_test_account` and its migration. When public mode is disabled,
+those unapproved accounts lose directory access and every preview is ignored;
+approved users use their stored role. Public preview checks are not proof of
+normal-mode approval gating, which requires separate disabled-mode verification.
+Google consent-screen audience/domain/test-user restrictions still apply.
 
-- Staging release v18 was recorded with `APP_DEPLOYMENT=staging` and
-  `PUBLIC_MANAGER_TESTING=true`; production was v7 with the public flag unset.
-  These values were not re-read during Sprint 2 promotion preparation.
-- Before opening access, staging contained eight demo profiles whose contact
-  rows all used `example.com` email addresses, in its separate database.
-- `/up` returned the healthy page. The live login page showed the public-test
-  warning, and its Google button reached Google's sign-in screen for staging.
-- A transaction on the deployed app exercised registration of an unknown
-  account and confirmed its public-account marker, manager access, and allowed
-  login. It was rolled back and no smoke account was retained.
-- This is not proof of a completed real Google login. A tester must complete
-  Google authentication; any Google Cloud audience/domain restrictions remain
-  outside the application flag. No Google settings were changed.
-- Brakeman was updated from 8.0.6 to 8.1.0 to clear its latest-version check;
-  the scan reported no warnings, and all six CI jobs passed for `ab0c5a96`.
+### Staging-only deployment and verification
 
-### Activation and shutdown
+1. Target only `isa-alumni-staging-frank`; keep its database and secrets separate
+   from production. Set `APP_DEPLOYMENT=staging` and `PUBLIC_MANAGER_TESTING=true`.
+   Never enable the mode or copy staging data/configuration into production.
+2. Deploy the source revision and verify both the successful release and full
+   slug SHA. An unmerged feature deployment is not the current Git `test` branch.
+   The existing `test` auto-deploy can replace a manually deployed revision.
+3. Verify the banner, open Google entry, all three role permissions, explicit
+   Request access, pending/rejected status and manager approval. Check both fresh
+   and legacy identities. For US18 use Alumni preview without a linked profile;
+   for US15.0.8 approve a separate alumni request without a pre-existing profile.
+4. Record browser evidence in the established shared evidence workflow.
+   Personal operator handoffs belong in the repository root and stay locally
+   excluded from Git; they are not shared screenshot evidence.
+5. Distinguish real OAuth completion from synthetic callback smoke checks.
+   A Google sign-in-page redirect alone is not a completed Google login.
 
+### Local verification — 2026-10-29
 
-1. Verify the target is `isa-alumni-staging-frank`, not the customer app. Confirm
-   its Postgres attachment is distinct from production. Never restore a staging
-   database backup into production.
-2. Keep the production configuration restricted: `PUBLIC_MANAGER_TESTING=false`
-   (or unset) and `APP_DEPLOYMENT=production`. Do not copy configuration between
-   apps. Review apps default to disabled in `app.json`.
-3. Deploy reviewed code and run its release migration with public testing still
-   disabled. Check deployment/release success before changing access.
-4. Only on the isolated staging app, activate:
+- Docker Minitest: **211 runs, 2,821 assertions, no failures or errors**.
+- Browser: explicit Google request entry reached the real form/status; a pending
+  applicant could separately enter public testing; all three previews enforced
+  the expected Users permissions; Alumni preview exposed missing-profile creation;
+  another manager approved the request through the real queue.
+- A production-labelled boot with public testing enabled was refused. Brakeman
+  reported no warnings or errors. Google callbacks were mocked only in the
+  disposable local smoke process, not in deployed web configuration.
 
-   ```sh
-   heroku config:set PUBLIC_MANAGER_TESTING=true APP_DEPLOYMENT=staging --app isa-alumni-staging-frank
-   ```
+### Deployed staging evidence — 2026-10-29
 
-5. Verify the public-test warning, a real previously unregistered Google account's
-   manager access, and the continued rejection of unverified/disabled identities.
-   Google Cloud restrictions may require separate authorized configuration;
-   this flag does not bypass them. Do not alter production's Google policy.
-6. Disable public access when testing ends:
+Staging release **v39** succeeded with code SHA
+`339700d9a79f72dd9a8e9ebb03486da2de5e22fe`; its build and slug SHA were checked.
+The public flag is enabled only on staging. Production was not modified.
 
-   ```sh
-   heroku config:set PUBLIC_MANAGER_TESTING=false --app isa-alumni-staging-frank
-   ```
+| Evidence | Observed behavior |
+|---|---|
+| [US-01: public entry](evidence/SPRINT2/STAGING_FEATURE_TESTING/US-01-open-google-feature-testing.png) | Ordinary staging URL displays the public feature-testing banner and Google entry. |
+| [US-08: role controls](evidence/SPRINT2/STAGING_FEATURE_TESTING/US-08-public-role-preview-controls.png) | Manager preview exposes management actions without persisting a manager role. |
+| [US-14: real request](evidence/SPRINT2/STAGING_FEATURE_TESTING/US-14-separate-real-access-request.png) | A fresh verified identity reaches the separate request form rather than automatic public registration. |
+| [US-18: profile creation](evidence/SPRINT2/STAGING_FEATURE_TESTING/US-18-public-alumni-create-profile.png) | Alumni preview exposes the real missing-profile creation action. |
 
-   Public-only accounts then lose access, including existing sessions on their
-   next request. Existing registered users regain their stored role permissions.
+Live checks additionally exercised all three previews: Users returned HTTP 200
+for Manager and 403 for Alumni student/ISA member. A public tester created its
+linked profile, and another automatically provisioned public tester approved
+both a legacy and a fresh request through the real queue. Legacy approval retained
+the existing profile; fresh alumni approval created the requested linked profile.
+Stored public-entry roles remained ISA member until a real approval changed them.
 
-Only the exact string `true` opts in. If it is paired with a missing or
-non-`staging` deployment marker, initialization raises and the app does not
-start. Both Heroku apps run `RAILS_ENV=production`; that value is deliberately
-not used to distinguish them. Administrators who can change both configuration
-values remain a trust boundary.
+Google verification was simulated only in isolated one-off Rails processes to
+obtain disposable verification sessions; no OAuth mock was enabled in the web
+dyno. Google credential entry itself was not automated. Exactly three disposable
+accounts, two profiles and two requests were removed after verification; real
+tester data was preserved. These screenshots are staging-mode evidence, not
+production authorization sign-off.
 
-Heroku pipeline promotion copies the application slug, not source-app config vars
-or database contents. Thus carrying this code into production does not enable
-the feature. Current production is not in the staging pipeline; any future
-pipeline attachment/promotion still requires the normal review and deployment
-approval.
+### Previous cutover and rollback safety
 
-**Rollback:** disable the flag first. Before reverting to code that predates
-the public-account check, deactivate all public-only accounts on staging through
-the authorized Rails console:
+The October 23 v37 cutover removed public testing and rotated staging's session
+signing key before leaving the old isolated-workspace release. The user rejected
+approval-gated staging for public feature testing; this change restores open
+entry without restoring the workspace or losing real request testing.
 
-```ruby
-User.where(public_test_account: true).update_all(active: false, updated_at: Time.current)
-```
-
-Do this before removing the marker column or rolling back application code:
-older code would otherwise treat those retained manager rows as approved users.
-Do not delete accounts with ownership/audit links or run demo seeds on Heroku.
+Retain the rotated session key and the public-account marker. Do not blindly
+roll back to the isolated-workspace release or restore its configuration:
+old sandbox numeric user IDs could be interpreted as real account IDs.
+Prefer a compatible forward deployment; never seed or restore staging data
+into production, or run destructive schema rollback to change testing mode.
 
 ## References
 

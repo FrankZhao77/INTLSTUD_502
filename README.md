@@ -4,7 +4,7 @@ Rails 8.1 and PostgreSQL application for the International Student Association.
 
 ## Access and data model
 
-By default, and in production, directory access requires an **active account provisioned by an operator or approved by a manager**. Unknown verified Google identities can request `alumni_student` or `isa_member` access; they cannot browse the directory before approval. Manager accounts still require trusted provisioning. The explicit staging-only public-testing exception below must never be enabled on production.
+Normal operation requires an **active account provisioned by an operator or approved by a manager**. Unknown or active unapproved verified Google identities can request access; every approved person becomes a `member`. Since Sprint 3 there are only two roles, `manager` and `member` (the old `alumni_student` and `isa_member` roles were merged into `member` by migration `20261029000001`). Removing a person's alumni record also blocks their sign-in until the record is restored. Staging can separately enable [public feature testing](#public-feature-testing-on-staging), which opens Google entry and session-only role previews; production must never enable it.
 
 The first successful Google sign-in binds the account to Google's user ID. Later attempts with a different identity are refused. Disabling `User.active` revokes access on the next protected request, including existing sessions. Account names, roles, and existing password digests are not overwritten by Google.
 
@@ -16,11 +16,11 @@ Managers can use **Add Alumni** to create directory records. First and last name
 
 The position drop-down includes all ISA positions. Use separate rows for repeated terms with different start years. End years cannot precede start years; leave the end year blank for an ongoing term displayed as **YYYY – to present**. Record pages show the most recent start year first, with saved-entry order breaking ties. Removing a row takes effect only after saving.
 
-Managers can edit any directory record; alumni students can edit only the record already linked to their account. ISA members remain read-only, even if their account is linked to a record. Both edit-page and update requests enforce this rule. Editing preserves the record ID, account link, and creator; successful saves record the current updater. Clearing an existing contact deletes that contact, and removing a position deletes that history entry. Invalid edits save none of the changes.
+Managers can edit any directory record; members can edit only the record already linked to their account. Both edit-page and update requests enforce this rule. Editing preserves the record ID, account link, and creator; successful saves record the current updater. Clearing an existing contact deletes that contact, and removing a position deletes that history entry. Invalid edits save none of the changes.
 
-Nationality/country is optional free text on create/edit forms. Managers and the linked alumni student can update it; ISA members cannot. The record page shows **Not provided** when it is blank, and entered nationality text is excluded from translation.
+Nationality/country is optional free text on create/edit forms. Managers and the linked member can update it; other members cannot. The record page shows **Not provided** when it is blank, and entered nationality text is excluded from translation.
 
-Alumni students see **My profile** in the main navigation. It opens their linked active record, where **Edit** updates their details. An approved alumni request creates that profile automatically with the requested name and graduation year. Existing or pre-registered alumni accounts without a linked record can choose **Create my profile** to create their own record and open the edit form. Repeated submissions reuse the same profile. If the linked profile was removed, **My profile** explains that a manager must restore it; a second record cannot be created to bypass removal.
+Members see **My profile** in the main navigation. It opens their linked active record, where **Edit** updates their details. An approved request creates that profile automatically with the requested name and graduation year. Existing or pre-registered member accounts without a linked record can choose **Create my profile** to create their own record and open the edit form. Repeated submissions reuse the same profile. If the linked profile is removed, the member cannot sign in until a manager restores it; they contact ISA to be let back in.
 
 On create/edit forms, Enter in name, contact, and year fields does not submit the form. Save deliberately by clicking **Save** or focusing it and pressing Enter. Enter still submits the directory search.
 
@@ -80,59 +80,80 @@ An authorized operator can use `bin/rails console` to create a registered user b
 
 ```ruby
 User.create!(first_name: "First", last_name: "Last",
-             email: "actual-google-email@example.com", role: "isa_member")
+             email: "actual-google-email@example.com", role: "member")
 ```
 
-Use the approved role (`manager`, `alumni_student`, or `isa_member`). Both name fields are required. If the person already has a directory record, an authorized operator must verify ownership and link that record through `Alumnus.user` before they create another one. The database enforces one linked profile per account; never infer ownership from matching names or contact emails. Alumni students without an existing record can use **My profile → Create my profile** after signing in. ISA members remain read-only and cannot create a personal profile through this flow.
+Use the approved role (`manager` or `member`). Both name fields are required. If the person already has a directory record, an authorized operator must verify ownership and link that record through `Alumnus.user` before they create another one. The database enforces one linked profile per account; never infer ownership from matching names or contact emails. Members without an existing record can use **My profile → Create my profile** after signing in.
 
-Alternatively, share `/access_requests/new` or choose **Request access** on the sign-in page. Google verifies and pre-fills the name and email; the requester can correct their name, choose alumnus/current ISA member, and provide a graduation year (1900–2100, optional if unknown). First and last names are required for the existing account model; single-name applicants should contact `SUPPORT_EMAIL` for assistance. Pending and rejected applicants see their status on subsequent sign-in, not a new form. A deactivated account cannot use this flow to regain access.
+Alternatively, share `/access_requests/new` or choose **Request access** on the sign-in page. Google verifies and pre-fills the name and email; the requester can correct their name and provide a graduation year (1900–2100, optional if unknown). First and last names are required for the existing account model; single-name applicants should contact `SUPPORT_EMAIL` for assistance. Pending and rejected applicants see their status on subsequent sign-in, not a new form. A deactivated account cannot use this flow to regain access.
 
 The shared link automatically starts Google sign-in using a CSRF-protected POST, without an extra click. A **Continue with Google** button remains available when JavaScript is disabled.
 
-Managers open **Pending requests (n)** on the directory to review the newest pending requests first. Approval creates an active account with the requested role and verified Google identity in the same transaction as the decision. For an alumni-student request, that transaction also creates its linked alumni profile with the request's name and graduation year, recording the approving manager as creator/updater. Any failure rolls back the account, profile, and decision together. ISA-member approvals create no profile; rejection grants no access. Decisions are final, and managers cannot decide their own requests. Existing registered accounts using **Request access** sign in with their existing role rather than registering again, including managers. Run migration `20261013000001_create_access_requests.rb` before deploying this flow; profile onboarding uses the existing schema.
+Managers open **Pending requests (n)** on the directory to review the newest pending requests first. Approval creates an active account with the requested role and verified Google identity in the same transaction as the decision. An active, unapproved legacy account with matching email and compatible Google identity is approved in place instead: its ID, linked profile, and audit ownership are preserved. Alumni approval creates a linked profile from the request's name and graduation year only if none exists; it never duplicates or restores an existing removed profile. A new profile records the approving manager as creator/updater. Any failure rolls back the account, profile, and decision together. ISA-member approvals create no profile; rejection grants no access. Decisions are final, and managers cannot decide their own requests. Existing approved accounts using **Request access** sign in with their stored role rather than registering again. Run migration `20261013000001_create_access_requests.rb` before deploying this flow; profile onboarding uses the existing schema.
 
 The Google migration preserves existing password digests and makes the column nullable for accounts without a local password. There is no password sign-in screen. Restoring the old NOT NULL constraint requires addressing passwordless rows first.
 
 ### Managing accounts
 
-Managers can open **Users** to see every registered account, its stored role, and
-whether it is active. Choose Manager, Alumni student, or ISA member and press
-**Save** to change access. Permissions change on the user's next request or sign-in.
-**Deactivate** blocks sign-in and existing sessions; **Reactivate** restores access
-without changing the stored role. Neither action deletes the alumni record.
-The last active manager cannot be demoted or deactivated; first assign another
-active account the manager role. Public-testing effective permissions do not
-count toward this safeguard.
+Managers can open **Users** to see each account's stored role and approval/active
+status. Choose Manager or Member and press **Save** to change
+an approved account's permissions on its next request or sign-in.
+**Deactivate** blocks sign-in and existing sessions; **Reactivate** restores an
+approved account's access without changing its stored role. Neither deletes its
+alumni record. Removing an account's linked alumni record also blocks its sign-in
+(status **No access (alumni record removed)**) until the record is restored. A manager
+cannot remove their own record or the record of the last manager who can sign in. The last approved, active manager cannot be demoted or deactivated;
+first assign another approved, active account the manager role.
 
-### Public manager testing — isolated staging only
+**Awaiting approval** identifies retained unapproved accounts. In normal operation
+they must use **Request access**, verify with Google, and obtain manager approval.
+Changing their stored role or reactivating them is not approval.
+Inactive accounts cannot use requests to bypass deactivation.
 
-Public testing is **off by default**. It requires both `PUBLIC_MANAGER_TESTING=true`
-and `APP_DEPLOYMENT=staging` in that app's environment. Enabling the flag without
-the exact staging marker aborts application startup. `RAILS_ENV=production` is not
-a deployment identifier: both Heroku apps use it.
+### Public feature testing on staging
 
-With this mode enabled, verified Google sign-in creates a passwordless manager
-account for a previously unknown email, tagged `public_test_account=true`.
-Missing Google profile-name fields use test-account labels to satisfy required
-names. Existing active users receive manager permissions without changing their
-stored role, name, password digest, or account linkage. Disabled accounts and
-conflicting Google identities remain denied. The interface displays a public-test
-warning and the effective manager role.
+Open the ordinary [staging URL](https://isa-alumni-staging-frank-afc5f196de95.herokuapp.com/).
+The **STAGING — PUBLIC FEATURE TESTING** banner must be visible. Choose
+**Enter feature testing with Google**: any verified Google identity may enter
+without manager approval, except deactivated accounts and identity conflicts.
+Google's consent-screen audience/domain/test-user restrictions still apply.
+There is no separate simulator or testing workspace.
 
-Run migration `20261009000001_add_public_test_account_to_users.rb` before deploying
-the new code. Existing users retain `public_test_account=false`. Turning the flag
-off blocks public-only accounts on both sign-in and the next authenticated
-request, and existing registered users immediately return to their stored roles.
-Public account rows and their record-ownership links are retained, not deleted.
+Use **Preview role → Switch role** to exercise Manager and Member
+permissions. The preview affects only this browser session; it does
+not change the stored role displayed in **Users**. New testers are stored as
+unapproved members, not permanently promoted to manager. Actions still write
+real staging data: use synthetic profiles and do not deactivate other testers.
+Only stored approved active managers count toward the last-manager safeguard.
 
-Use only disposable, synthetic alumni/contact data: anyone with an accepted
-Google account can view, edit, remove, and restore it. This does not validate
-normal role restrictions; disable the mode for that testing. Google's OAuth
-audience/domain/test-user restrictions still apply independently.
+**Request access** is a separate test path. It verifies Google and opens the real
+request form/status without automatically registering or signing in the applicant.
+An unapproved public tester can also choose it after entering feature testing.
+Pending or rejected requests do not prevent separate public feature entry.
+Another tester in Manager preview can review the request; self-approval is blocked.
+Approval adopts an existing unapproved account in place, preserving its user ID,
+profile, and audit links. Already approved identities sign in normally; use an
+unapproved Google identity for a new request, rather than deleting real requests.
 
-See [staging activation and rollback](docs/heroku-pipeline.md#public-manager-testing)
-for deployment checks and app-specific commands. Never copy staging config vars,
-test accounts, or its database into production.
+For **US18**, a tester with no linked profile selects Member preview and
+opens **My profile → Create my profile**. For **US15.0.8**, use a separate
+request from an identity with no profile and approve it to verify automatic
+creation. Approval must not duplicate an already-linked profile.
+
+Enable only on the staging app with `APP_DEPLOYMENT=staging` and
+`PUBLIC_MANAGER_TESTING=true`. Boot refuses this mode with any other deployment
+label. Defaults remain disabled, including review apps. With the mode off,
+previews are ignored, unapproved public accounts cannot enter the directory,
+and approved users use their stored roles. Public-mode results are not evidence
+that normal approval-gated sign-in is enforced; that boundary is checked separately.
+Keep `users.public_test_account` and its migration; do not bulk approve, unban,
+delete, or silently change the stored roles of existing accounts.
+
+Production code/configuration/data must remain untouched by staging testing.
+Never copy staging accounts, databases, or secrets into production. The previous
+isolated-workspace sessions were invalidated by the staging secret rotation before
+v37; do not reintroduce that workspace or roll back its old cookie configuration.
+See [staging feature testing](docs/heroku-pipeline.md#public-feature-testing-on-staging).
 
 
 ## Demo data

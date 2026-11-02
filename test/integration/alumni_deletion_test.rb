@@ -49,8 +49,8 @@ class AlumniDeletionTest < ActionDispatch::IntegrationTest
     assert_select "time[datetime=?]", @record.deleted_at.iso8601
   end
 
-  test "US-07 AC 0.7 neither alumni owners nor ISA members can delete" do
-    [ users(:alumni_student), users(:isa_member) ].each do |user|
+  test "US-07 AC 0.7 neither record owners nor other members can delete" do
+    [ users(:member), users(:unlinked_member) ].each do |user|
       sign_in_as(user)
       get alumnus_path(@record)
       assert_select "button", text: "Delete", count: 0
@@ -133,16 +133,22 @@ class AlumniDeletionTest < ActionDispatch::IntegrationTest
     assert_select "tbody a[href=?]", alumnus_path(@record), text: @record.full_name, count: 1
     get deleted_alumni_path
     assert_select "a[href=?]", alumnus_path(@record), count: 0
-    sign_in_as(users(:alumni_student))
+    sign_in_as(users(:member))
     get alumnus_path(@record)
     assert_response :success
     get edit_alumnus_path(@record)
     assert_response :success
   end
 
-  test "US-07 AC 0.10 both nonmanager roles cannot list or restore removed records" do
+  test "US-07 AC 0.10 members cannot list or restore removed records" do
     @record.remove!(by: users(:manager))
-    [ users(:alumni_student), users(:isa_member) ].each do |user|
+    # Sprint 3 US-24: the removed record's own member can no longer sign in at all.
+    sign_in_as(users(:member))
+    assert_redirected_to login_path
+    patch restore_alumnus_path(@record)
+    assert_redirected_to login_path
+    assert @record.reload.removed?
+    [ users(:unlinked_member) ].each do |user|
       sign_in_as(user)
       get alumni_path
       assert_select "a[href=?]", deleted_alumni_path, count: 0
@@ -161,7 +167,7 @@ class AlumniDeletionTest < ActionDispatch::IntegrationTest
 
   test "removed records are invisible to nonmanagers and cannot be edited by any role" do
     @record.remove!(by: users(:manager))
-    [ users(:manager), users(:alumni_student), users(:isa_member) ].each do |user|
+    [ users(:manager), users(:unlinked_member) ].each do |user|
       sign_in_as(user)
       unless user.manager?
         get alumnus_path(@record)
@@ -179,7 +185,7 @@ class AlumniDeletionTest < ActionDispatch::IntegrationTest
   end
 
   test "removal metadata cannot be forged through create or ordinary update" do
-    metadata = { deleted_at: Time.current, deleted_by_user_id: users(:isa_member).id }
+    metadata = { deleted_at: Time.current, deleted_by_user_id: users(:unlinked_member).id }
     patch alumnus_path(@record), params: { alumnus: metadata.merge(first_name: "Amir Updated") }
     assert_redirected_to alumnus_path(@record)
     assert_nil @record.reload.deleted_at

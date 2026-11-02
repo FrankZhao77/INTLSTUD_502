@@ -27,7 +27,7 @@ class AlumniNationalityTest < ActionDispatch::IntegrationTest
   end
 
   test "manager and linked alumnus can update nationality through the existing edit form" do
-    [ users(:manager), users(:alumni_student) ].each_with_index do |user, index|
+    [ users(:manager), users(:member) ].each_with_index do |user, index|
       sign_in_as(user)
       previous = index.zero? ? "Canada" : "México"
       @record.update!(nationality: previous)
@@ -66,7 +66,7 @@ class AlumniNationalityTest < ActionDispatch::IntegrationTest
 
   test "linked alumnus can clear a previously saved nationality" do
     @record.update!(nationality: "Canada")
-    sign_in_as(users(:alumni_student))
+    sign_in_as(users(:member))
     patch alumnus_path(@record), params: { alumnus: { nationality: "" } }
     assert_redirected_to alumnus_path(@record)
     assert_equal "", @record.reload.nationality
@@ -84,20 +84,25 @@ class AlumniNationalityTest < ActionDispatch::IntegrationTest
     assert_select 'input[name="alumnus[nationality]"][translate="no"][value="México"]'
   end
 
-  test "ISA members cannot create nationality or edit it even on a linked record" do
-    sign_in_as(users(:isa_member))
+  test "members cannot create records and can change nationality only on their own linked record" do
+    sign_in_as(users(:unlinked_member))
     assert_no_difference "Alumnus.count" do
       post alumni_path, params: { alumnus: {
         first_name: "Sample", last_name: "Graduate", nationality: "Canada"
       } }
     end
     assert_response :forbidden
-    @record.update!(user: users(:isa_member), nationality: "Canada")
+    @record.update!(nationality: "Canada")
     assert_nationality_edit_denied(@record)
+    # Sprint 3 US-08: any member linked to a record may edit it.
+    @record.update!(user: users(:unlinked_member))
+    patch alumnus_path(@record), params: { alumnus: { nationality: "México" } }
+    assert_redirected_to alumnus_path(@record)
+    assert_equal "México", @record.reload.nationality
   end
 
   test "alumni cannot set another alumnus nationality" do
-    sign_in_as(users(:alumni_student))
+    sign_in_as(users(:member))
     other = alumni(:name_only)
     other.update!(nationality: "Canada")
     assert_nationality_edit_denied(other)

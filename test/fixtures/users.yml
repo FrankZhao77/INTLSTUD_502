@@ -5,16 +5,16 @@ manager:
   password_digest: <%= BCrypt::Password.create("password", cost: BCrypt::Engine::MIN_COST) %>
   role: manager
 
-alumni_student:
+member:
   first_name: Amir
   last_name: Alum
   email: alum@example.com
   password_digest: <%= BCrypt::Password.create("password", cost: BCrypt::Engine::MIN_COST) %>
-  role: alumni_student
+  role: member
 
-isa_member:
+unlinked_member:
   first_name: Ines
   last_name: Member
   email: member@example.com
   password_digest: <%= BCrypt::Password.create("password", cost: BCrypt::Engine::MIN_COST) %>
-  role: isa_member
+  role: member

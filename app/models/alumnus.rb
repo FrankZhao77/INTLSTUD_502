@@ -11,6 +11,8 @@
 #   archived in the project notebook appendix; see README, "AI and LLM Disclaimer".
 
 class Alumnus < ApplicationRecord
+  class RemovalError < StandardError; end
+
   belongs_to :user, optional: true
   belongs_to :created_by_user, class_name: "User"
   belongs_to :updated_by_user, class_name: "User"
@@ -50,8 +52,26 @@ class Alumnus < ApplicationRecord
     deleted_at.present?
   end
 
+  # Removing a record also removes the linked person's sign-in access (Sprint 3,
+  # US-24), so a manager cannot remove their own record or the record of the last
+  # manager who can still sign in. Uses the same lock as User#update_access so
+  # concurrent role changes and removals cannot both strip the last manager.
   def remove!(by:)
-    update!(deleted_at: Time.current, deleted_by_user: by, updated_by_user: by)
+    self.class.transaction do
+      self.class.connection.execute("SELECT pg_advisory_xact_lock(431, 8)")
+      reload
+      raise ActiveRecord::RecordNotFound if removed?
+
+      if user_id.present? && user_id == by&.id
+        raise RemovalError, "You cannot remove your own record, because it would remove your access. Ask another manager."
+      end
+      if user&.manager? && user.login_allowed? &&
+          !User.with_access.where(role: "manager").where.not(id: user_id).exists?
+        raise RemovalError, "This record belongs to the last manager who can sign in. Assign another manager first."
+      end
+
+      update!(deleted_at: Time.current, deleted_by_user: by, updated_by_user: by)
+    end
   end
 
   def restore!(by:)
@@ -61,7 +81,7 @@ class Alumnus < ApplicationRecord
   def editable_by?(user)
     return false unless user
 
-    user.manager? || (!removed? && user.alumni_student? && user_id.present? && user_id == user.id)
+    user.manager? || (!removed? && user.member? && user_id.present? && user_id == user.id)
   end
 
   private

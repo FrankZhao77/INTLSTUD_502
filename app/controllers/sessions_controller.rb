@@ -1,9 +1,9 @@
 # AI-assisted code. Tool: oh-my-pi coding agent running gpt-6-astra, 2026-09-27.
 # Prompt (summarized): add Google sign-in (OmniAuth) on the team's existing User
-#   model so that only pre-registered, active accounts can sign in, the Google
+#   model so that only approved, active accounts can sign in, the Google
 #   identity is bound on first sign-in and cannot be silently rebound,
-#   unregistered accounts are refused with an error, and sign-out clears the
-#   session, per the team's written specification and UAT US-01.
+#   verified unapproved accounts enter the access-request flow, and sign-out
+#   clears the session, per the team's written specification and UAT US-01.
 # Response: the sign-in, callback, failure and sign-out actions in this file.
 # Reviewed, tested and edited by the INTLSTUD_502 team. Full specifications are
 #   archived in the project notebook appendix; see README, "AI and LLM Disclaimer".
@@ -17,13 +17,16 @@ class SessionsController < ApplicationController
   end
 
   def create
+    request_access = session.delete(:access_request_intent) &&
+      request.env.fetch("omniauth.params", {})["entry_intent"] == "request_access"
     auth = request.env["omniauth.auth"]
     verified = auth&.dig("extra", "raw_info", "email_verified") || auth&.dig("extra", "raw_info", "verified_email")
     trusted = auth&.dig("provider") == "google_oauth2" && verified == true &&
       auth.dig("info", "email").present? && auth["uid"].present?
     user = if trusted
-      User.from_google(email: auth.dig("info", "email"), uid: auth["uid"], avatar_url: auth.dig("info", "image"),
-                       first_name: auth.dig("info", "first_name"), last_name: auth.dig("info", "last_name"))
+      User.from_google(email: auth.dig("info", "email"), uid: auth["uid"],
+        avatar_url: auth.dig("info", "image"), name: auth.dig("info", "name"),
+        allow_public_entry: !request_access)
     end
 
     reset_session
@@ -33,14 +36,18 @@ class SessionsController < ApplicationController
     elsif trusted
       email = auth.dig("info", "email").to_s.strip.downcase
       known_user = User.find_by(email: email)
-      if known_user
-        message = if !known_user.active? && (known_user.google_uid.blank? || known_user.google_uid == auth["uid"])
+      if known_user && !known_user.eligible_for_access_request?(uid: auth["uid"])
+        own_identity = known_user.google_uid.blank? || known_user.google_uid == auth["uid"]
+        message = if own_identity && !known_user.active?
           "This account has been deactivated. Contact support for help."
+        elsif own_identity && known_user.record_removed?
+          # Sprint 3, US-24: removed people contact ISA rather than re-requesting access.
+          "Your alumni record has been removed, so this account can no longer sign in. Contact ISA to be let back in."
         else
           "Google sign-in was unsuccessful or this account is not authorized."
         end
         redirect_to login_path, alert: message
-      elsif User.exists?(google_uid: auth["uid"])
+      elsif User.where(google_uid: auth["uid"]).where.not(id: known_user&.id).exists?
         redirect_to login_path, alert: "Google sign-in was unsuccessful or this account is not authorized."
       else
         access_request = AccessRequest.where(email: email).newest_first.first

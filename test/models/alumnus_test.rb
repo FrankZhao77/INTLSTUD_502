@@ -31,7 +31,7 @@ class AlumnusTest < ActiveSupport::TestCase
   end
 
   test "a user account links to at most one alumni record" do
-    duplicate = build_alumnus(user: users(:alumni_student))
+    duplicate = build_alumnus(user: users(:member))
     assert_not duplicate.valid?
     assert_includes duplicate.errors[:user_id], "has already been taken"
   end
@@ -79,8 +79,8 @@ class AlumnusTest < ActiveSupport::TestCase
 
   test "US-07 AC 0.9 removal and restoration preserve all information and record their actors" do
     alumnus = alumni(:amir)
-    alumnus.update!(updated_by_user: users(:alumni_student))
-    restorer = users(:isa_member)
+    alumnus.update!(updated_by_user: users(:member))
+    restorer = users(:unlinked_member)
     restorer.update!(role: "manager")
     original = alumnus.attributes.except("deleted_at", "deleted_by_user_id", "updated_by_user_id", "updated_at")
     contacts = alumnus.contact_methods.order(:id).map(&:attributes)
@@ -118,7 +118,7 @@ class AlumnusTest < ActiveSupport::TestCase
   end
 
   test "deleting a linked user keeps the alumni record" do
-    users(:alumni_student).destroy
+    users(:member).destroy
     assert_nil alumni(:amir).reload.user_id
   end
 
@@ -148,7 +148,7 @@ class AlumnusTest < ActiveSupport::TestCase
     original = alumnus.attributes
     email = contact_methods(:amir_email)
     alumnus.assign_attributes(
-      updated_by_user: users(:isa_member),
+      updated_by_user: users(:unlinked_member),
       contact_methods_attributes: [
         { id: email.id, contact_value: "" },
         { contact_type: "email", contact_value: "invalid-email" }
@@ -184,33 +184,94 @@ class AlumnusTest < ActiveSupport::TestCase
       alumnus.reload.alumni_positions.pluck(:isa_position_id, :start_year)
   end
 
-  test "editing policy grants managers and linked alumni but never linked ISA members" do
+  test "Sprint 3 US-08 editing policy grants managers and the linked member only" do
     record = alumni(:amir)
     assert record.editable_by?(users(:manager))
-    assert record.editable_by?(users(:alumni_student))
-    assert_not alumni(:name_only).editable_by?(users(:alumni_student))
-    assert_not record.editable_by?(users(:isa_member))
+    assert record.editable_by?(users(:member))
+    assert_not alumni(:name_only).editable_by?(users(:member))
+    assert_not record.editable_by?(users(:unlinked_member))
     assert_not record.editable_by?(nil)
-    record.user = users(:isa_member)
-    assert_not record.editable_by?(users(:isa_member))
+    record.user = users(:unlinked_member)
+    assert record.editable_by?(users(:unlinked_member))
+    assert_not record.editable_by?(users(:member))
     record.user = nil
-    assert_not record.editable_by?(users(:alumni_student))
+    assert_not record.editable_by?(users(:member))
   end
 
-  test "removed records remain editable by managers but not linked alumni or ISA members" do
+  test "removed records remain editable by managers but not by their linked member" do
     record = alumni(:amir)
     record.remove!(by: users(:manager))
 
     assert record.editable_by?(users(:manager))
-    assert_not record.editable_by?(users(:alumni_student))
-    assert_not record.editable_by?(users(:isa_member))
+    assert_not record.editable_by?(users(:member))
+    assert_not record.editable_by?(users(:unlinked_member))
     assert_not record.editable_by?(nil)
-    record.user = users(:isa_member)
-    assert_not record.editable_by?(users(:isa_member))
+    record.user = users(:unlinked_member)
+    assert_not record.editable_by?(users(:unlinked_member))
     record.user = nil
-    assert_not record.editable_by?(users(:alumni_student))
+    assert_not record.editable_by?(users(:member))
 
     record.reload.restore!(by: users(:manager))
-    assert record.editable_by?(users(:alumni_student))
+    assert record.editable_by?(users(:member))
+  end
+
+  test "Sprint 3 US-24 removing a record blocks its linked member from signing in and restoring allows it" do
+    record = alumni(:amir)
+    member = users(:member)
+    assert member.login_allowed?
+    assert_includes User.with_access, member
+
+    record.remove!(by: users(:manager))
+    assert_not member.reload.login_allowed?
+    assert member.record_removed?
+    assert_not_includes User.with_access, member
+    assert_nil User.from_google(email: member.email, uid: "removed-google")
+
+    record.reload.restore!(by: users(:manager))
+    assert member.reload.login_allowed?
+    assert_equal member, User.from_google(email: member.email, uid: "removed-google")
+  end
+
+  test "Sprint 3 US-24 removing an unlinked record affects no account" do
+    assert_no_changes -> { User.with_access.count } do
+      alumni(:name_only).remove!(by: users(:manager))
+    end
+  end
+
+  test "Sprint 3 US-24 a manager cannot remove their own record" do
+    record = alumni(:name_only)
+    record.update!(user: users(:manager))
+    users(:unlinked_member).update!(role: "manager")
+    error = assert_raises(Alumnus::RemovalError) { record.remove!(by: users(:manager)) }
+    assert_match(/your own record/, error.message)
+    assert_not record.reload.removed?
+  end
+
+  test "Sprint 3 US-24 the last manager who can sign in cannot lose access through record removal" do
+    record = alumni(:name_only)
+    second_manager = users(:unlinked_member)
+    second_manager.update!(role: "manager")
+    record.update!(user: users(:manager))
+
+    second_manager.update!(active: false)
+    error = assert_raises(Alumnus::RemovalError) { record.remove!(by: second_manager) }
+    assert_match(/last manager/, error.message)
+    assert_not record.reload.removed?
+
+    second_manager.update!(active: true)
+    record.remove!(by: second_manager)
+    assert record.reload.removed?
+    assert_not users(:manager).reload.login_allowed?
+  end
+
+  test "Sprint 3 US-24 a manager whose record is removed does not count toward the last-manager safeguard" do
+    second_manager = users(:unlinked_member)
+    second_manager.update!(role: "manager")
+    alumni(:name_only).update!(user: second_manager)
+    alumni(:name_only).remove!(by: users(:manager))
+
+    manager = users(:manager)
+    assert_not manager.update_access(role: "member")
+    assert_includes manager.errors[:base], "The last active manager cannot be demoted or deactivated."
   end
 end

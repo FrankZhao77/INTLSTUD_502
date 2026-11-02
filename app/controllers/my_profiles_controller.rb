@@ -1,5 +1,5 @@
 class MyProfilesController < ApplicationController
-  before_action :require_alumni_student
+  before_action :require_member
 
   def show
     @profile = current_user.alumnus
@@ -37,10 +37,10 @@ class MyProfilesController < ApplicationController
   private
 
   def eligible_for_profile?
-    current_user.login_allowed? && current_user.alumni_student? && !current_user.manager?
+    current_user.login_allowed? && current_user.member? && !current_user.manager?
   end
 
-  def require_alumni_student
+  def require_member
     render "alumni/forbidden", status: :forbidden unless eligible_for_profile?
   end
 end

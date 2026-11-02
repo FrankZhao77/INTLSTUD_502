@@ -2,7 +2,7 @@ require "test_helper"
 
 class MyProfilesTest < ActionDispatch::IntegrationTest
   setup do
-    @user = users(:alumni_student)
+    @user = users(:member)
     @previous_profile = alumni(:amir)
     @previous_profile.update!(user: nil)
   end
@@ -32,7 +32,7 @@ class MyProfilesTest < ActionDispatch::IntegrationTest
           user_id: users(:manager).id,
           first_name: "Impersonated",
           alumnus: {
-            id: @previous_profile.id, user_id: users(:isa_member).id,
+            id: @previous_profile.id, user_id: users(:unlinked_member).id,
             first_name: "Forged", last_name: "Identity", graduation_year: 2026,
             created_by_user_id: users(:manager).id, updated_by_user_id: users(:manager).id
           }
@@ -60,7 +60,7 @@ class MyProfilesTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?]", alumnus_path(profile)
 
     patch alumnus_path(profile), params: { alumnus: {
-      first_name: "Updated", graduation_year: 2025, user_id: users(:isa_member).id
+      first_name: "Updated", graduation_year: 2025, user_id: users(:unlinked_member).id
     } }
     assert_redirected_to alumnus_path(profile)
     assert_equal "Updated", profile.reload.first_name
@@ -112,22 +112,21 @@ class MyProfilesTest < ActionDispatch::IntegrationTest
     @previous_profile.update!(user: @user)
     @previous_profile.remove!(by: users(:manager))
     original = @previous_profile.attributes
+    # Sprint 3 US-24: with the record removed the member cannot sign in at all.
     sign_in_as(@user)
+    assert_redirected_to login_path
 
     get my_profile_path
-    assert_response :success
-    assert_select "form[action=?]", my_profile_path, count: 0
-    assert_select "a[href=?]", edit_alumnus_path(@previous_profile), count: 0
+    assert_redirected_to login_path
     assert_no_difference "Alumnus.count" do
       post my_profile_path
-      assert_response :conflict
-      assert_nil response.headers["Location"]
+      assert_redirected_to login_path
     end
     assert_equal original, @previous_profile.reload.attributes
-    get edit_alumnus_path(@previous_profile)
-    assert_response :not_found
 
     @previous_profile.restore!(by: users(:manager))
+    sign_in_as(@user)
+    assert_redirected_to alumni_path
     assert_no_difference "Alumnus.count" do
       post my_profile_path
       assert_redirected_to edit_alumnus_path(@previous_profile)
@@ -136,8 +135,8 @@ class MyProfilesTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "ISA members and managers cannot use self creation even with a linked record" do
-    [ users(:isa_member), users(:manager) ].each do |user|
+  test "managers cannot use self creation even with a linked record" do
+    [ users(:manager) ].each do |user|
       [ false, true ].each do |linked|
         @previous_profile.update!(user: linked ? user : nil)
         original = @previous_profile.attributes
@@ -157,19 +156,32 @@ class MyProfilesTest < ActionDispatch::IntegrationTest
 
   test "an alumni session cannot create after its role or active status changes" do
     sign_in_as(@user)
-    @user.update!(role: :isa_member)
+    @user.update!(role: :manager)
     assert_no_difference "Alumnus.count" do
       post my_profile_path
       assert_response :forbidden
     end
 
-    @user.update!(role: :alumni_student)
+    @user.update!(role: :member)
     sign_in_as(@user)
     @user.update!(active: false)
     assert_no_difference "Alumnus.count" do
       post my_profile_path
       assert_redirected_to login_path
     end
+  end
+
+  test "Sprint 3 US-08 a member without a linked profile can create one" do
+    member = users(:unlinked_member)
+    sign_in_as(member)
+    get alumni_path
+    assert_select "nav a[href=?]", my_profile_path, text: "My profile"
+    assert_difference "Alumnus.count", 1 do
+      post my_profile_path
+    end
+    profile = member.reload.alumnus
+    assert_redirected_to edit_alumnus_path(profile)
+    assert_equal member, profile.created_by_user
   end
 
   test "anonymous requests must sign in and cannot create records" do

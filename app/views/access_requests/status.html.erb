@@ -1,9 +1,16 @@
 <h1>Access request status</h1>
+<% if Rails.configuration.x.public_manager_testing %>
+  <p>This status is for the separate access request approval flow. Public staging feature testing remains open with Google sign-in, without approval; deactivated accounts remain blocked.</p>
+<% end %>
 <% if @access_request.pending? %>
-  <p>Your request is waiting for approval. You will be able to sign in once a manager approves it.</p>
+  <% if Rails.configuration.x.public_manager_testing %>
+    <p>Your access request is waiting for manager approval. You can still enter public feature testing separately.</p>
+  <% else %>
+    <p>Your request is waiting for approval. You will be able to sign in once a manager approves it.</p>
+  <% end %>
 <% elsif @access_request.rejected? %>
-  <p>Access was not granted. Contact <%= mail_to support_email, support_email, translate: "no" %> for help.</p>
+  <p><%= Rails.configuration.x.public_manager_testing ? "Your access request was not approved." : "Access was not granted." %> Contact <%= mail_to support_email, support_email, translate: "no" %> for help.</p>
 <% else %>
   <p>Your request was approved. Sign in with Google to use the directory.</p>
 <% end %>
-<p><%= link_to "Sign in", login_path %></p>
+<p><%= link_to Rails.configuration.x.public_manager_testing ? "Enter feature testing" : "Sign in", login_path %></p>

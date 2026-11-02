@@ -4,14 +4,14 @@ require "test_helper"
 
 class SessionsTest < ActionDispatch::IntegrationTest
   test "US-01 AC 0.1 registered Google accounts enter the directory with their assigned roles" do
-    %i[manager alumni_student isa_member].each do |role|
-      user = users(role)
+    { manager: "manager", member: "member", unlinked_member: "member" }.each do |fixture, role|
+      user = users(fixture)
       sign_in_as(user)
       assert_redirected_to alumni_path
       assert_equal user.id, session[:user_id]
       follow_redirect!
       assert_response :success
-      assert_equal role.to_s, user.reload.role
+      assert_equal role, user.reload.role
       delete logout_path
     end
   end
@@ -33,7 +33,7 @@ class SessionsTest < ActionDispatch::IntegrationTest
       assert_nil session[:access_request_identity]
       assert_nil session[:access_request_id]
       post access_requests_path, params: { access_request: {
-        name: "Replacement Person", requested_role: "alumni_student", graduation_year: 2026
+        name: "Replacement Person", graduation_year: 2026
       } }
       assert_redirected_to new_access_request_path
       follow_redirect!
@@ -106,7 +106,7 @@ class SessionsTest < ActionDispatch::IntegrationTest
   end
 
   test "deactivating an account revokes its existing session and rejects subsequent sign-in" do
-    user = users(:isa_member)
+    user = users(:unlinked_member)
     sign_in_as(user)
     user.update!(active: false)
     get alumni_path
@@ -118,7 +118,7 @@ class SessionsTest < ActionDispatch::IntegrationTest
   end
 
   test "deleting an account revokes its existing session" do
-    user = users(:isa_member)
+    user = users(:unlinked_member)
     sign_in_as(user)
     user.destroy!
     get alumni_path
@@ -149,7 +149,7 @@ class SessionsTest < ActionDispatch::IntegrationTest
   end
 
   test "Google email_verified metadata is accepted and outside return URLs are ignored" do
-    user = users(:alumni_student)
+    user = users(:member)
     OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(user,
       extra: { raw_info: { email_verified: true } })
     get "/auth/google_oauth2/callback", params: { return_to: "https://outside.example/" }

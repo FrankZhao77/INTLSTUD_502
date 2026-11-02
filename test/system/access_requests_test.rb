@@ -10,7 +10,8 @@ class AccessRequestsSystemTest < ApplicationSystemTestCase
     assert_field "Name", with: "Taylor Example"
     assert_field "Google email", with: "system-requester@example.com", readonly: true
     fill_in "Name", with: "Taylor Corrected"
-    choose "Alumnus"
+    # Sprint 3 US-08: requesters no longer choose a role; everyone joins as a member.
+    assert_no_selector "input[type=radio][name='access_request[requested_role]']"
     fill_in "Graduation year", with: "2026"
     click_button "Submit request"
     assert_text "Your request was sent"
@@ -37,7 +38,7 @@ class AccessRequestsSystemTest < ApplicationSystemTestCase
     assert_link "Amir Alum"
     assert_no_link "Pending requests (0)"
     user = User.find_by!(email: "system-requester@example.com")
-    assert_equal "alumni_student", user.role
+    assert_equal "member", user.role
     click_link "My profile"
     assert_current_path alumnus_path(user.alumnus)
     assert_selector "h1", text: "Taylor Corrected"

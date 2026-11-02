@@ -5,13 +5,12 @@
 <% else %>
   <div class="table-scroll">
     <table class="directory-table">
-      <thead><tr><th>Name</th><th>Google email</th><th>Requested role</th><th>Graduation year</th><th>Date requested</th><th>Status</th><th>Decision</th></tr></thead>
+      <thead><tr><th>Name</th><th>Google email</th><th>Graduation year</th><th>Date requested</th><th>Status</th><th>Decision</th></tr></thead>
       <tbody>
         <% @access_requests.each do |request| %>
           <tr id="access_request_<%= request.id %>">
             <td translate="no"><%= request.name %></td>
             <td translate="no"><%= request.email %></td>
-            <td><%= request.requested_role == "alumni_student" ? "Alumni student" : "ISA member" %></td>
             <td translate="no"><%= request.graduation_year %></td>
             <td><%= request.created_at.strftime("%Y-%m-%d %H:%M UTC") %></td>
             <td><%= request.status.capitalize %></td>

@@ -4,27 +4,40 @@ class AccessRequestsController < ApplicationController
   before_action :require_request_identity, only: :create
 
   def new
-    return redirect_to alumni_path if logged_in?
+    if logged_in?
+      return redirect_to alumni_path unless current_user.public_test_account?
+
+      reset_session
+      @current_user = nil
+    end
     return redirect_to access_request_status_path if session[:access_request_id]
 
     identity = session[:access_request_identity]
+    session[:access_request_intent] = true unless identity
     @access_request = AccessRequest.new(name: identity&.fetch("name"), email: identity&.fetch("email")) if identity
   end
 
   def create
     identity = session[:access_request_identity]
-    if User.exists?(email: identity.fetch("email"))
+    known_user = User.find_by(email: identity.fetch("email"))
+    if (known_user && !known_user.eligible_for_access_request?(uid: identity.fetch("uid"))) ||
+        User.where(google_uid: identity.fetch("uid")).where.not(id: known_user&.id).exists?
       reset_session
       return redirect_to login_path, alert: "Please sign in again to check your account access."
     end
     existing = AccessRequest.where(email: identity.fetch("email")).newest_first.first
     return show_status_for(existing) if existing
 
-    @access_request = AccessRequest.new(params.require(:access_request).permit(:name, :requested_role, :graduation_year))
+    @access_request = AccessRequest.new(params.require(:access_request).permit(:name, :graduation_year))
     @access_request.email = identity.fetch("email")
     @access_request.google_uid = identity.fetch("uid")
     if @access_request.save
-      show_status_for(@access_request, notice: "Your request was sent. You will be able to sign in once a manager approves it.")
+      notice = if Rails.configuration.x.public_manager_testing
+        "Your request was sent for approval. Public feature testing remains available from Sign in."
+      else
+        "Your request was sent. You will be able to sign in once a manager approves it."
+      end
+      show_status_for(@access_request, notice: notice)
     else
       render :new, status: :unprocessable_entity
     end

@@ -45,7 +45,7 @@ class AlumniEditingTest < ApplicationSystemTestCase
 
   test "US-16 linked owner corrects year errors and saves repeated ongoing terms" do
     record = alumni(:amir)
-    mock_google_auth(users(:alumni_student))
+    mock_google_auth(users(:member))
     visit login_path
     click_button "Sign in with Google"
     assert_current_path alumni_path
