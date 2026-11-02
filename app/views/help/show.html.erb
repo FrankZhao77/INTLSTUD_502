@@ -4,7 +4,7 @@
 <% member = logged_in? && current_user.member? %>
 
 <div class="guide">
-  <p><%= link_to logged_in? ? "Back to directory" : "Back to sign in", logged_in? ? alumni_path : login_path %></p>
+  <p><%= link_to logged_in? ? "Back to Directory" : "Back to sign in", logged_in? ? alumni_path : login_path %></p>
   <h1>Help guide</h1>
   <p class="page-intro">What each part of the ISA Alumni Directory does and how to use it. Look for the <strong>?</strong> buttons next to features throughout the site for a short explanation in place.</p>
 
@@ -106,7 +106,7 @@
         </tbody>
       </table>
     </div>
-    <p>If you open a page your role does not allow, you see a "Not permitted" message. Nothing is changed; use <strong>Back to directory</strong> to continue.</p>
+    <p>If you open a page your role does not allow, you see a "Not permitted" message. Nothing is changed; use <strong>Back to Directory</strong> to continue.</p>
   </section>
 
   <% if logged_in? %>
@@ -136,7 +136,7 @@
         <li><strong>Alumni details</strong>: name, graduation year, optional country, optional current profession or employer, and contact information such as email and phone. A person can have more than one of each; "Primary" marks the preferred one.</li>
         <li><strong>ISA position history</strong>: each position and its years held, most recent start year first. A blank end year is shown as "to present".</li>
       </ul>
-      <p><strong>Back to directory</strong> returns to the full list. "Record not found" means the record was removed or the link is out of date.</p>
+      <p><strong>Back to Directory</strong> returns to the full list. "Record not found" means the record was removed or the link is out of date.</p>
     </section>
 
     <% if member %>

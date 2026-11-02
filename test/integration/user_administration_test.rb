@@ -190,7 +190,7 @@ class UserAdministrationTest < ActionDispatch::IntegrationTest
     member_session.assert_redirected_to login_path
     member_session.sign_in_as(user)
     member_session.assert_redirected_to login_path
-    assert_equal "Your alumni record has been removed, so this account can no longer sign in. Contact ISA to be let back in.",
+    assert_equal "This account has been deactivated because its alumni record was removed. Contact ISA to be let back in.",
                  member_session.flash[:alert]
     assert_nil member_session.session[:user_id]
 

@@ -7,7 +7,7 @@ class HelpTest < ApplicationSystemTestCase
     mock_google_auth(users(:unlinked_member))
     visit login_path
     click_button "Sign in with Google"
-    assert_selector "h1", text: "Alumni directory"
+    assert_selector "h1", text: "Alumni Directory"
     assert_no_text "capital letters do not matter"
 
     find("summary", text: "Help: Searching and filtering").click
