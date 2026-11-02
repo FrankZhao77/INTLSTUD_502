@@ -36,15 +36,31 @@ not state prices because they change.
 The app and its Postgres database run on Heroku. To check costs, open the app in the
 Heroku dashboard and review its resources and the account's billing page.
 
-To restore a previous version if a change causes a problem:
+To restart a stalled app without changing its release or data:
 
-1. In the Heroku dashboard, open the production app and go to its activity list.
-2. Choose the last release that worked and roll back to it.
-3. Check that you can sign in and that the directory loads.
+1. Confirm the app name and whether it is staging or production before changing anything.
+2. Check the Heroku logs and current release. Record the error and release identifier.
+3. In the app's **More** menu, choose **Restart all dynos**.
+4. Check sign-in, the Directory, and one record. If the problem remains, contact the
+   responsible operator rather than resetting the database.
 
-A rollback restores the code and settings, not the database, so new records stay.
-Very old releases may not work with the current database. If unsure, ask the
-responsible person first. Details are in `docs/heroku-pipeline.md`.
+To roll back a faulty release:
+
+1. Record the current release and database migration version. Check which migrations
+   ran with the release and whether the previous code supports the current schema.
+2. Verify a recent restorable database backup exists before any schema/data work.
+   A code rollback is not a database backup or a data-recovery procedure.
+3. If the previous release is compatible, select it in the app's activity list and
+   choose rollback. If compatibility is uncertain, stop and ask the responsible operator.
+4. Check sign-in, Directory search, record display, and manager permissions.
+
+Heroku release rollback restores code and config, not database contents. Never
+reset production data to recover from a code change. The optional-position-year
+migration deliberately refuses a schema rollback while yearless positions exist;
+do not invent years or delete positions to force it through. The earlier free-text
+position migration cannot recreate discarded lookup descriptions, unused lookup
+rows, original IDs, or case variants. Recovering those requires a pre-migration
+backup, not an ordinary migration rollback. See [the deployment guide](heroku-pipeline.md).
 
 ### Google sign-in
 
@@ -71,8 +87,8 @@ and shows an error when translating text it has not cached.
 
 ### Approval emails
 
-Approval emails are sent from a Gmail account ISA owns. To set it up or move it to a
-new account:
+Approval emails use the ISA-owned Gmail account and a canonical public site hostname.
+To set it up or move it to a new account:
 
 1. Sign in to the ISA Gmail account and turn on 2-Step Verification.
 2. In the Google Account's security settings, create an app password for this site.
@@ -82,15 +98,21 @@ new account:
    - `SMTP_USERNAME`: the full Gmail address
    - `SMTP_PASSWORD`: the app password, without spaces
    - `MAIL_FROM`: `ISA Alumni Directory <the Gmail address>`
-4. Approve a test request sent from a Google account you can check, and confirm the
-   email arrives. Also look in the sender's Sent folder and inbox for bounce messages.
+   - `APP_HOST`: the site's hostname, without a scheme, path, or trailing slash
+4. Approve a controlled test request and check the actual inbox, sender, HTTPS
+   site link, and same-Google-account instruction. Also check the sender's Sent
+   folder and inbox for bounce messages. A local mail preview or test delivery
+   does not prove the external service works.
 
-Keep the app password out of email, chat, and Git. Changing the account's password
-cancels its app passwords, so repeat steps 2 and 3 when that happens.
+Set `APP_HOST` separately for staging and production so mail never links to the
+wrong environment. Links use HTTPS. Keep the app password out of email, chat,
+and Git. Changing the account's password cancels its app passwords, so repeat
+steps 2 and 3 when that happens.
 
-If email is not set up or fails to send, the approval still works and the manager sees
-a message saying the email could not be sent. Tell that person directly. An email that
-Gmail accepts but later bounces shows no message on the site; the bounce goes to the
+Without both `SMTP_ADDRESS` and `APP_HOST`, production mail delivery is disabled.
+Approval still succeeds and the manager sees a warning to notify the person
+directly. A delivery failure likewise does not undo approval. An email that Gmail
+accepts but later bounces shows no message on the site; the bounce goes to the
 Gmail inbox.
 
 ## Passing the site to next year's managers
@@ -98,6 +120,16 @@ Gmail inbox.
 1. A current manager opens **Users** and sets the new person's role to Manager. They
    must request access first if they do not have an account.
 2. Keep at least two managers. The site refuses to remove the last active one.
+   Deactivated people must contact ISA rather than request access again. After their
+   verified Google sign-in is refused, that browser cannot reopen the request form;
+   signing in with a different eligible Google account starts a fresh session.
 3. Share this note and the site address, and show them **Help**.
 4. Add the new person to the Heroku and Google Cloud accounts, and remove people who
    have left.
+
+Removing a linked alumni record blocks that person's sign-in and new access
+requests, including legacy public-test accounts and pending requests awaiting
+approval. They must contact ISA. Restore the record to restore its access
+eligibility; if the account was separately deactivated in **Users**, a manager
+must also reactivate it there. Restoring a record never overrides that independent
+account decision.
