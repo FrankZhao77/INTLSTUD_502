@@ -30,8 +30,7 @@ module ApplicationHelper
   end
 
   def user_role_label(user)
-    role = user.equal?(current_user) ? user.effective_role : user.role
-    ROLE_LABELS.fetch(role)
+    ROLE_LABELS.fetch(user.role)
   end
 
   def user_access_status(user)
@@ -44,7 +43,7 @@ module ApplicationHelper
   end
 
   def role_summary(user)
-    ROLE_SUMMARIES.fetch(user.equal?(current_user) ? user.effective_role : user.role)
+    ROLE_SUMMARIES.fetch(user.role)
   end
 
   def support_email

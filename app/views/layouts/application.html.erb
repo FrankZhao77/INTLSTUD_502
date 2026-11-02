@@ -76,23 +76,6 @@
     </div>
   </header>
     <main id="main-content" class="page-width" tabindex="-1">
-      <% if Rails.configuration.x.public_manager_testing %>
-        <section class="flash flash-alert" aria-labelledby="public-testing-heading">
-          <h2 id="public-testing-heading">STAGING — PUBLIC FEATURE TESTING</h2>
-          <p>Anyone with a Google account can enter feature testing without approval. This is not production. Deactivated accounts remain blocked.</p>
-          <% if logged_in? %>
-            <%= form_with url: public_testing_role_path, method: :patch do |form| %>
-              <%= form.label :role, "Preview role" %>
-              <%= form.select :role, ApplicationHelper::ROLE_LABELS.invert.to_a, selected: current_user.effective_role %>
-              <%= form.submit "Switch role", class: "button" %>
-            <% end %>
-            <p>Role preview changes only this session, not stored account roles. Actions affect real staging records.</p>
-          <% else %>
-            <p><%= link_to "Enter feature testing with Google", login_path %></p>
-          <% end %>
-          <p><%= link_to "Request access", new_access_request_path %> tests the separate Google-verified approval flow, not entry to public feature testing. Already approved? Use another unapproved Google identity to test a new request.</p>
-        </section>
-      <% end %>
       <% flash.each do |type, message| %>
         <div class="flash <%= type == "alert" ? "flash-alert" : "flash-notice" %>" role="<%= type == "alert" ? "alert" : "status" %>"><%= message %></div>
       <% end %>

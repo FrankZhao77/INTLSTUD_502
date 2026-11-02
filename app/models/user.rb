@@ -18,24 +18,6 @@ class User < ApplicationRecord
   validates :first_name, :last_name, presence: true
   validates :email, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
 
-  attr_accessor :public_testing_role
-
-  def effective_role
-    if Rails.configuration.x.public_manager_testing && self.class.roles.key?(public_testing_role)
-      public_testing_role
-    else
-      role
-    end
-  end
-
-  def manager?
-    effective_role == "manager"
-  end
-
-  def member?
-    effective_role == "member"
-  end
-
   # Accounts that can currently sign in normally: approved, active, and not
   # linked to a removed alumni record (Sprint 3, US-24).
   scope :with_access, -> {
@@ -44,7 +26,7 @@ class User < ApplicationRecord
   }
 
   def login_allowed?
-    active? && !record_removed? && (!public_test_account? || Rails.configuration.x.public_manager_testing)
+    active? && !record_removed? && !public_test_account?
   end
 
   # Removing a person's alumni record removes their access; restoring the record
@@ -53,6 +35,8 @@ class User < ApplicationRecord
     persisted? && Alumnus.removed.exists?(user_id: id)
   end
 
+  # public_test_account marks accounts left over from earlier open staging testing.
+  # They were never approved, so they must request access like anyone else.
   def eligible_for_access_request?(uid:)
     public_test_account? && active? && (google_uid.blank? || google_uid == uid)
   end
@@ -76,30 +60,14 @@ class User < ApplicationRecord
     end
   end
 
-  def self.from_google(email:, uid:, avatar_url: nil, name: nil, allow_public_entry: true)
+  def self.from_google(email:, uid:, avatar_url: nil)
     return nil if email.blank? || uid.blank?
 
-    email = email.to_s.strip.downcase
-    public_entry = allow_public_entry && Rails.configuration.x.public_manager_testing
-    user = find_by(email: email)
-    if public_entry && (user.nil? || user.public_test_account?)
-      access_request = AccessRequest.where(email: email).newest_first.first
-      return nil if access_request&.google_uid.present? && access_request.google_uid != uid
-    end
-    unless user
-      return nil unless public_entry
-      return nil if exists?(google_uid: uid)
-
-      first_name, last_name = name.to_s.strip.split(/\s+/, 2)
-      return create!(
-        email: email, google_uid: uid, avatar_url: avatar_url,
-        first_name: first_name.presence || "Public", last_name: last_name.presence || "Tester",
-        role: :member, active: true, public_test_account: true
-      )
-    end
+    user = find_by(email: email.to_s.strip.downcase)
+    return nil unless user
 
     user.with_lock(requires_new: true) do
-      return nil unless user.active? && !user.record_removed? && (!user.public_test_account? || public_entry)
+      return nil unless user.login_allowed?
       return nil if user.google_uid.present? && user.google_uid != uid
 
       user.google_uid = uid

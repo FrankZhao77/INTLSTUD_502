@@ -116,7 +116,7 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
     assert_select 'input[name="access_request[name]"]', count: 0
     OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(users(:manager),
       uid: "requester-google", info: { email: "requester@example.com", name: "Taylor Example" })
-    post "/auth/google_oauth2?entry_intent=request_access"
+    post "/auth/google_oauth2"
     assert_redirected_to "/auth/google_oauth2/callback"
     follow_redirect!
     assert_redirected_to new_access_request_path
