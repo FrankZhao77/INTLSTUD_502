@@ -14,6 +14,8 @@ All three roles can search the directory by a full or partial name, regardless o
 
 Managers can press **Export** on the directory (US-21) to download a CSV that opens in Excel, with one row per alumnus: name, email, phone, graduation year, country, profession, and positions held. It contains exactly the alumni the current filters show, never removed records. Members receive "Not permitted". Typed text a spreadsheet would run as a formula is exported as plain text.
 
+Members choose **Share my contact information with other members** on their profile (US-22, on by default, stored as `alumni.share_contact_info`). When it is off, the server sends other members "Not shared" instead of contact values; managers and the owner still see them, and the manager export is unaffected.
+
 Managers can use **Add Alumni** to create directory records. First and last name are required; graduation year, contacts, and ISA history are optional. Each entered position requires a title and start year, with an optional end year. **Add position** and **Remove position** support repeated terms. Invalid submissions retain all entered values and save no partial record. Creator/updater IDs are assigned by the server; form submissions cannot assign an account owner or change audit IDs.
 
 Position titles are typed freely because they change from year to year; managers can correct any title on the record. Use separate rows for repeated terms with different start years. End years cannot precede start years; leave the end year blank for an ongoing term displayed as **YYYY – to present**. Record pages show the most recent start year first, with saved-entry order breaking ties. Removing a row takes effect only after saving.

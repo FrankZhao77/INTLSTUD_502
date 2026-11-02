@@ -99,7 +99,8 @@ class AlumniController < ApplicationController
   def show
     scope = current_user.manager? ? Alumnus.all : Alumnus.active
     @alumnus = scope.includes(:contact_methods, :deleted_by_user, :alumni_positions).find(params[:id])
-    @contacts_by_type = @alumnus.contact_methods.group_by(&:contact_type)
+    @contact_info_visible = @alumnus.contact_info_visible_to?(current_user)
+    @contacts_by_type = @contact_info_visible ? @alumnus.contact_methods.group_by(&:contact_type) : {}
     @position_history = @alumnus.alumni_positions.sort_by { |position| [ -position.start_year, position.id ] }
   rescue ActiveRecord::RecordNotFound
     render :not_found, status: :not_found
@@ -140,7 +141,7 @@ class AlumniController < ApplicationController
 
   def alumnus_params
     params.require(:alumnus).permit(
-      :first_name, :last_name, :graduation_year, :nationality, :profession,
+      :first_name, :last_name, :graduation_year, :nationality, :profession, :share_contact_info,
       contact_methods_attributes: [ :id, :contact_type, :contact_value, :_destroy ],
       alumni_positions_attributes: [ :id, :title, :start_year, :end_year, :_destroy ]
     )

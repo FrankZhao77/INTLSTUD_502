@@ -60,7 +60,9 @@
       <% next if contacts.empty? && !%w[email phone].include?(type) %>
       <dt><%= label %></dt>
       <dd>
-        <% if contacts.empty? %>
+        <% if !@contact_info_visible %>
+          Not shared
+        <% elsif contacts.empty? %>
           Not provided
         <% else %>
           <ul class="contact-list">
@@ -70,6 +72,10 @@
           </ul>
         <% end %>
       </dd>
+    <% end %>
+    <% if current_user.manager? || @alumnus.user_id == current_user.id %>
+      <dt>Contact sharing</dt>
+      <dd><%= @alumnus.share_contact_info? ? "Shared with other members" : "Not shared with other members" %></dd>
     <% end %>
   </dl>
 </section>

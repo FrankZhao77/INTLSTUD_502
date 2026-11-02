@@ -73,6 +73,7 @@ input, select { padding: 0.5rem; border: 1px solid #8b99a6; border-radius: 0.25r
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; }
 .form-field { display: flex; flex-direction: column; gap: 0.35rem; }
 .form-field[hidden] { display: none; }
+.form-check { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-top: 1rem; }
 .form-field label { font-weight: 600; }
 .form-field input, .form-field select { width: 100%; min-width: 0; }
 .field_with_errors { display: contents; }
