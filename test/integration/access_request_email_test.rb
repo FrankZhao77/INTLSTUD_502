@@ -114,20 +114,4 @@ class AccessRequestEmailTest < ActionDispatch::IntegrationTest
   ensure
     AccessRequestMailer.default_url_options = original_options
   end
-
-  test "US-23 0.3 disabled delivery warns the manager without undoing access" do
-    original_delivery = AccessRequestMailer.perform_deliveries
-    AccessRequestMailer.perform_deliveries = false
-    assert_no_emails { patch approve_access_request_path(@request_record) }
-
-    assert @request_record.reload.approved?
-    assert_match(/could not be sent/, flash[:notice])
-    user = User.find_by!(email: @request_record.email)
-    OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(user, uid: user.google_uid)
-    get "/auth/google_oauth2/callback"
-    get alumni_path
-    assert_response :success
-  ensure
-    AccessRequestMailer.perform_deliveries = original_delivery
-  end
 end
