@@ -33,7 +33,10 @@
     <a class="skip-link" href="#main-content">Skip to main content</a>
     <header class="site-header">
       <div class="page-width header-content">
-        <%= link_to "ISA Alumni Directory", root_path, class: "site-name" %>
+        <%= link_to root_path, class: "site-name" do %>
+          <%= image_tag "isa-logo.png", alt: "", class: "site-logo", width: 196, height: 216 %>
+          <span>ISA Alumni Directory</span>
+        <% end %>
         <% if logged_in? %>
           <nav aria-label="Main navigation">
             <%= link_to "Directory", alumni_path %>
