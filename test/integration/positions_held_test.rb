@@ -35,19 +35,63 @@ class PositionsHeldTest < ActionDispatch::IntegrationTest
     assert_equal "President", term.reload.title
   end
 
-  test "US-16 a case-only correction saves but a case-only duplicate term is rejected" do
+  test "US-16 a case-only correction and a case-only repeated term both save" do
     term = @record.alumni_positions.create!(title: "vice president", start_year: 2026)
     patch alumnus_path(@record), params: { alumnus: { alumni_positions_attributes: [
       { id: term.id, title: "Vice President" }
     ] } }
     assert_equal "Vice President", term.reload.title
 
-    assert_no_difference "AlumniPosition.count" do
+    assert_difference "AlumniPosition.count", 1 do
       patch alumnus_path(@record), params: { alumnus: { alumni_positions_attributes: [
         { title: "VICE PRESIDENT", start_year: 2026 }
       ] } }
     end
-    assert_response :unprocessable_entity
+    assert_redirected_to alumnus_path(@record)
+  end
+
+  test "identical title and start histories survive creation editing removal and export independently" do
+    [ nil, 2025 ].each do |start_year|
+      assert_difference "AlumniPosition.count", 2 do
+        post alumni_path, params: { alumnus: {
+          first_name: "Repeated", last_name: start_year ? "Dated" : "Undated",
+          alumni_positions_attributes: [
+            { title: "President", start_year: start_year, end_year: 2026 },
+            { title: "President", start_year: start_year, end_year: 2027 }
+          ]
+        } }
+      end
+      assert_redirected_to alumni_path
+      record = Alumnus.order(:id).last
+      first, second = record.alumni_positions.order(:id).to_a
+      assert_not_equal first.id, second.id
+      assert_equal [ 2026, 2027 ], [ first.end_year, second.end_year ]
+      get alumnus_path(record)
+      assert_select '.positions-table th[translate="no"]', text: "President", count: 2
+
+      get export_alumni_path
+      assert_response :success
+      assert_includes response.body, "President (#{first.years_held}); President (#{second.years_held})"
+
+      assert_no_difference "AlumniPosition.count" do
+        patch alumnus_path(record), params: { alumnus: { alumni_positions_attributes: [
+          { id: first.id, end_year: 2028 }
+        ] } }
+      end
+      assert_redirected_to alumnus_path(record)
+      assert_equal 2028, first.reload.end_year
+      assert_equal 2027, second.reload.end_year
+
+      assert_difference "AlumniPosition.count", -1 do
+        patch alumnus_path(record), params: { alumnus: { alumni_positions_attributes: [
+          { id: first.id, _destroy: "1" }
+        ] } }
+      end
+      assert_redirected_to alumnus_path(record)
+      assert_not AlumniPosition.exists?(first.id)
+      assert_equal [ [ second.id, "President", start_year, 2027 ] ],
+        record.reload.alumni_positions.pluck(:id, :title, :start_year, :end_year)
+    end
   end
 
   test "US-16 a start year without a title is rejected" do

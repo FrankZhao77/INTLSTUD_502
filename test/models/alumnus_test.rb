@@ -171,14 +171,21 @@ class AlumnusTest < ActiveSupport::TestCase
     assert_equal original, alumnus.reload.attributes
   end
 
-  test "US04 AC4 pending duplicate terms fail before persistence" do
-    term = { title: "President", start_year: 2025 }
-    alumnus = build_alumnus(alumni_positions_attributes: [ term, term ])
+  test "nested identical title and start years both persist with distinct end years" do
+    [ nil, 2025 ].each do |start_year|
+      term = { title: "President", start_year: start_year }
+      alumnus = build_alumnus(alumni_positions_attributes: [
+        term.merge(end_year: 2026), term.merge(end_year: 2027)
+      ])
 
-    assert_no_difference [ "Alumnus.count", "AlumniPosition.count" ] do
-      assert_not alumnus.save
+      assert_difference "AlumniPosition.count", 2 do
+        assert alumnus.save, alumnus.errors.full_messages.join(", ")
+      end
+      positions = alumnus.reload.alumni_positions.order(:id)
+      assert_equal [ [ "President", start_year, 2026 ], [ "President", start_year, 2027 ] ],
+        positions.pluck(:title, :start_year, :end_year)
+      assert_equal 2, positions.pluck(:id).uniq.size
     end
-    assert alumnus.errors[:alumni_positions].any?
   end
 
   test "US04 AC4 destroying a pending duplicate leaves the surviving term valid" do

@@ -88,12 +88,11 @@ class AlumniCreationTest < ActionDispatch::IntegrationTest
     assert_select 'input[name*="[end_year]"][value="2023"]'
   end
 
-  test "untitled invalid and duplicate position terms reject all writes" do
+  test "untitled and invalid position terms reject all writes" do
     [ [ { start_year: "2022" } ],
       [ { end_year: "2023" } ],
       [ term.merge(start_year: "invalid") ],
-      [ term.merge(end_year: "2021") ],
-      [ term, term ] ].each do |positions|
+      [ term.merge(end_year: "2021") ] ].each do |positions|
       assert_no_creation do
         post alumni_path, params: { alumnus: names.merge(
           contact_methods_attributes: [ { contact_type: "email", contact_value: "nadia@example.com" } ],
