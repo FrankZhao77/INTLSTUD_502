@@ -101,18 +101,11 @@
           <% @position_history.each do |position| %>
             <tr>
               <th scope="row" translate="no"><%= position.title %></th>
-              <td>
-                <% if position.start_year.present? %>
-                  <span translate="no"><%= position.start_year %></span> –
-                  <% if position.end_year.present? %>
-                    <span translate="no"><%= position.end_year %></span>
-                  <% else %>
-                    <span>to present</span>
-                  <% end %>
-                <% elsif position.end_year.present? %>
-                  <span translate="no"><%= position.end_year %></span>
-                <% end %>
-              </td>
+              <% if position.current? %>
+                <td><span translate="no"><%= position.start_year %> – </span><span>to present</span></td>
+              <% else %>
+                <td translate="no"><%= position.years_held %></td>
+              <% end %>
             </tr>
           <% end %>
         </tbody>
