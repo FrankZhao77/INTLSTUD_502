@@ -110,33 +110,27 @@ class UserAdministrationTest < ActionDispatch::IntegrationTest
   end
 
   test "US-08 0.5 0.7 verified inactive identity cannot reopen or submit requests but another account can" do
-    previous_public_testing = Rails.configuration.x.public_manager_testing
-    Rails.configuration.x.public_manager_testing = false
-    begin
-      user = users(:member)
-      user.update!(active: false)
-      sign_in_as(user)
+    user = users(:member)
+    user.update!(active: false)
+    sign_in_as(user)
+    assert_redirected_to login_path
+    assert_match(/deactivated.*Contact ISA/, flash[:alert])
+    assert_nil session[:access_request_identity]
+
+    assert_no_difference "AccessRequest.count" do
+      get new_access_request_path
       assert_redirected_to login_path
-      assert_match(/deactivated.*Contact ISA/, flash[:alert])
-      assert_nil session[:access_request_identity]
-
-      assert_no_difference "AccessRequest.count" do
-        get new_access_request_path
-        assert_redirected_to login_path
-        assert_match(/Contact ISA/, flash[:alert])
-        follow_redirect!
-        assert_select "form[action=?]", access_requests_path, count: 0
-        post access_requests_path, params: { access_request: { name: "Amir Alum", graduation_year: 2024 } }
-        assert_redirected_to login_path
-        assert_match(/Contact ISA/, flash[:alert])
-      end
-
-      sign_in_as(users(:unlinked_member))
-      assert_redirected_to alumni_path
-      assert_nil session[:access_request_denial]
-    ensure
-      Rails.configuration.x.public_manager_testing = previous_public_testing
+      assert_match(/Contact ISA/, flash[:alert])
+      follow_redirect!
+      assert_select "form[action=?]", access_requests_path, count: 0
+      post access_requests_path, params: { access_request: { name: "Amir Alum", graduation_year: 2024 } }
+      assert_redirected_to login_path
+      assert_match(/Contact ISA/, flash[:alert])
     end
+
+    sign_in_as(users(:unlinked_member))
+    assert_redirected_to alumni_path
+    assert_nil session[:access_request_denial]
   end
 
   test "US-08 0.8 other roles cannot list or directly mutate users" do
