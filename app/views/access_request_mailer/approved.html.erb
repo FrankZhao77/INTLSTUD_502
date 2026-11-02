@@ -1,0 +1,5 @@
+<%# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb. %>
+<p>Hello <%= @access_request.name %>,</p>
+<p>A manager approved your request, so you can now use the ISA Alumni Directory.</p>
+<p><%= link_to @site_url, @site_url %></p>
+<p>Sign in with the same Google account you used to request access (<%= @access_request.email %>).</p>

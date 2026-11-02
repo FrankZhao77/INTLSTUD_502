@@ -71,6 +71,9 @@ behind both `main` and staging in the snapshot above.
 - OAuth uses `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`, with
   each app's own Google callback allowlist. Translation uses
   `GOOGLE_TRANSLATE_API_KEY`; `SUPPORT_EMAIL` supplies the help/rejection contact.
+- Approval emails use `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`,
+  and `MAIL_FROM` on each app. Without `SMTP_ADDRESS`, no email is attempted and
+  approvals still work. Use an SMTP service and sender address ISA owns.
 - Normal operation uses approved, active accounts and stored roles. Staging alone
   may enable `PUBLIC_MANAGER_TESTING=true` with `APP_DEPLOYMENT=staging`.
   Non-staging boot refuses an enabled flag; defaults and review apps leave it off.
