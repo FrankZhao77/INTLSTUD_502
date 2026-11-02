@@ -99,10 +99,12 @@ class AccessRequest < ApplicationRecord
       contact = profile.contact_methods.find { |entry| entry.contact_type == type } || profile.contact_methods.build(contact_type: type)
       contact.contact_value = value
     end
+    remaining_positions = profile.alumni_positions.to_a
     positions.each do |attributes|
       position = AlumniPosition.new(attributes)
-      saved = profile.alumni_positions.find { |entry| entry.title.to_s.strip.casecmp?(position.title.to_s.strip) && entry.start_year == position.start_year }
-      if saved
+      match_index = remaining_positions.index { |entry| entry.title.to_s.strip.casecmp?(position.title.to_s.strip) && entry.start_year == position.start_year }
+      if match_index
+        saved = remaining_positions.delete_at(match_index)
         saved.end_year = position.end_year if saved.end_year.blank? && position.end_year.present?
       else
         profile.alumni_positions << position
@@ -116,15 +118,11 @@ class AccessRequest < ApplicationRecord
       errors.add(:positions, "must contain position titles and optional years")
       return
     end
-    terms = {}
     positions.each do |attributes|
       position = AlumniPosition.new(attributes.merge("alumnus" => Alumnus.new))
       unless position.valid?
         position.errors.full_messages.each { |message| errors.add(:positions, message) }
       end
-      key = [ position.title.to_s.strip.downcase, position.start_year ]
-      errors.add(:positions, "cannot repeat the same position and start year") if terms[key]
-      terms[key] = true
     end
   end
 end
