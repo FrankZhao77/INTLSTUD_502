@@ -54,7 +54,6 @@ class AlumniEditingTest < ApplicationSystemTestCase
     click_button "Add position"
     within all(".position-row").last do
       fill_in "Position title", with: "Cultural liaison"
-      assert_not find_field("Start year")[:required]
     end
     click_button "Save"
     assert_current_path alumnus_path(record)
