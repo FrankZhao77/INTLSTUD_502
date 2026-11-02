@@ -10,7 +10,7 @@ The first successful Google sign-in binds the account to Google's user ID. Later
 
 Directory records use `Alumnus` (`alumni`), contacts use `ContactMethod`, and years of ISA service belong to `AlumniPosition`. The directory is ordered by last name, then first name. Missing optional information displays as "Not provided".
 
-All three roles can search the directory by a full or partial name, regardless of case. Search matches the displayed first-name/last-name combination, preserves directory ordering, and treats `%` and `_` as literal characters. Clear restores the complete directory; unmatched queries display "No alumni found".
+All three roles can search the directory by a full or partial name, regardless of case. Search matches the displayed first-name/last-name combination, preserves directory ordering, and treats `%` and `_` as literal characters. Clear restores the complete directory; unmatched queries display "No alumni found". Graduation year, country, and position filters (US-20) combine with the name search, country and position match any part of the entered text regardless of case, and the Name, Graduation year, and Country headings sort the list. Sort and filters stay in the URL.
 
 Managers can use **Add Alumni** to create directory records. First and last name are required; graduation year, contacts, and ISA history are optional. Each entered position requires a title and start year, with an optional end year. **Add position** and **Remove position** support repeated terms. Invalid submissions retain all entered values and save no partial record. Creator/updater IDs are assigned by the server; form submissions cannot assign an account owner or change audit IDs.
 

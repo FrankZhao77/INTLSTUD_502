@@ -10,18 +10,18 @@ class HelpTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Alumni directory"
     assert_no_text "capital letters do not matter"
 
-    find("summary", text: "Help: Searching by name").click
+    find("summary", text: "Help: Searching and filtering").click
     assert_text "capital letters do not matter"
-    find("summary", text: "Help: Searching by name").send_keys(:escape)
+    find("summary", text: "Help: Searching and filtering").send_keys(:escape)
     assert_no_text "capital letters do not matter"
 
-    find("summary", text: "Help: Searching by name").click
+    find("summary", text: "Help: Searching and filtering").click
     find("h1").click
     assert_no_text "capital letters do not matter"
 
-    find("summary", text: "Help: Searching by name").click
+    find("summary", text: "Help: Searching and filtering").click
     click_link "Read more in the guide"
     assert_selector "h1", text: "Help guide"
-    assert_selector "h2", text: "Searching by name"
+    assert_selector "h2", text: "Searching, sorting, and filtering"
   end
 end

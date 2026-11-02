@@ -24,7 +24,7 @@
       <li><a href="#roles">Roles and permissions</a></li>
       <% if logged_in? %>
         <li><a href="#browsing">Browsing the directory</a></li>
-        <li><a href="#searching">Searching by name</a></li>
+        <li><a href="#searching">Searching, sorting, and filtering</a></li>
         <li><a href="#viewing">Viewing an alumni record</a></li>
         <% if member %>
           <li><a href="#my-profile">Updating your own profile</a></li>
@@ -117,12 +117,13 @@
     </section>
 
     <section id="searching" aria-labelledby="searching-heading">
-      <h2 id="searching-heading">Searching by name</h2>
+      <h2 id="searching-heading">Searching, sorting, and filtering</h2>
       <ul>
         <li>Type all or part of a name in <strong>Search by name</strong> and select <strong>Search</strong> (or press Enter).</li>
         <li>Capital letters do not matter: "amir", "AMIR", and "Amir" find the same people.</li>
         <li>Search looks at the name as it is displayed, first name then last name, so "amir al" finds Amir Alum.</li>
-        <li>Search covers names only, not email addresses, graduation years, or positions.</li>
+        <li>Search by name covers names only. Use <strong>Graduation year</strong>, <strong>Country</strong>, and <strong>Position</strong> to filter the list; results match everything you enter.</li>
+        <li>Select the <strong>Name</strong>, <strong>Graduation year</strong>, or <strong>Country</strong> column heading to sort by it; select it again to reverse the order.</li>
         <li><strong>Clear</strong> removes the search and shows the whole directory again.</li>
         <li>"No alumni found" means no name matches. Check the spelling or try fewer letters.</li>
       </ul>

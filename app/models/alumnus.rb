@@ -43,6 +43,31 @@ class Alumnus < ApplicationRecord
     active.where("(first_name || ' ' || last_name) ILIKE ?", "%#{sanitize_sql_like(query)}%")
   }
 
+  # Sprint 3 (US-20): filters and name search combine; country and position match
+  # any part of the entered text regardless of case. Blank values do not filter.
+  scope :with_country, ->(country) { where("nationality ILIKE ?", "%#{sanitize_sql_like(country)}%") }
+  scope :with_position, ->(title) {
+    where(id: AlumniPosition.where("title ILIKE ?", "%#{sanitize_sql_like(title)}%").select(:alumnus_id))
+  }
+  scope :sorted_by, ->(column, direction) {
+    descending = direction == "desc"
+    ordered = ->(node) { (descending ? node.desc : node.asc).nulls_last }
+    case column
+    when "graduation_year" then order(ordered.call(arel_table[:graduation_year])).alphabetical
+    when "country" then order(ordered.call(Arel.sql("NULLIF(lower(btrim(nationality)), '')"))).alphabetical
+    else descending ? order(last_name: :desc, first_name: :desc) : alphabetical
+    end
+  }
+
+  def self.directory(query: nil, year: nil, country: nil, position: nil, sort: nil, direction: nil)
+    alumni = active.sorted_by(sort, direction)
+    alumni = alumni.search_by_name(query) if query.present?
+    alumni = alumni.where(graduation_year: year) if year.present?
+    alumni = alumni.with_country(country) if country.present?
+    alumni = alumni.with_position(position) if position.present?
+    alumni
+  end
+
   def full_name
     "#{first_name} #{last_name}"
   end
