@@ -116,7 +116,8 @@ class UserAdministrationTest < ActionDispatch::IntegrationTest
       assert_select "nav a[href=?]", users_path, count: 0
       get users_path
       assert_response :forbidden
-      assert_equal "Not permitted", response.body
+      assert_select "h1", text: "Not permitted"
+      assert_select "select#language-select"
       user = users(:manager)
       original = user.attributes
       patch user_path(user), params: { user: { role: "member" } }

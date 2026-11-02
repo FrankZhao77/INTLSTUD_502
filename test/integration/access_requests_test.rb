@@ -338,11 +338,13 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
       assert_select "a[href=?]", access_requests_path, count: 0
       get access_requests_path
       assert_response :forbidden
-      assert_equal "Not permitted", response.body
+      assert_select "h1", text: "Not permitted"
+      assert_select "select#language-select"
       [ approve_access_request_path(request), reject_access_request_path(request) ].each do |path|
         patch path
         assert_response :forbidden
-        assert_equal "Not permitted", response.body
+        assert_select "h1", text: "Not permitted"
+        assert_select "select#language-select"
       end
     end
     assert request.reload.pending?
