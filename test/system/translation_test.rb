@@ -147,7 +147,8 @@ class TranslationTest < ApplicationSystemTestCase
     record.alumni_positions.create!(title: "PrivatePastTitle", start_year: 1992, end_year: 1993)
     record.alumni_positions.create!(title: "PrivateEndOnlyTitle", end_year: 1994)
     record.alumni_positions.create!(title: "PrivateUndatedTitle")
-    missing = Alumnus.create!(first_name: "PrivateMissing", last_name: "Year")
+    missing = Alumnus.create!(first_name: "PrivateMissing", last_name: "Year",
+      created_by_user: users(:manager), updated_by_user: users(:manager))
     years = %w[1987 1991 1992 1993 1994]
 
     visit alumni_path
