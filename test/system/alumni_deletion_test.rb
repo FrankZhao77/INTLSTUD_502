@@ -110,8 +110,8 @@ class AlumniDeletionTest < ApplicationSystemTestCase
       record.contact_methods.each { |contact| assert_text contact.contact_value }
       assert_text "Primary"
     end
-    record.alumni_positions.includes(:isa_position).each do |position|
-      within ".positions-table tbody tr", text: position.isa_position.title do
+    record.alumni_positions.each do |position|
+      within ".positions-table tbody tr", text: position.title do
         assert_text position.start_year.to_s
         assert_text position.end_year.to_s
       end

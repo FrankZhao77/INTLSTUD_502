@@ -108,7 +108,7 @@ class TranslationTest < ApplicationSystemTestCase
     visit alumni_path
     private_values = [ record.first_name, record.last_name, users(:manager).first_name, users(:manager).last_name ]
     private_values += record.contact_methods.pluck(:contact_value)
-    private_values += record.alumni_positions.includes(:isa_position).map { |position| position.isa_position.title }
+    private_values += record.alumni_positions.map(&:title)
     choose_spanish
     assert_private_values_absent(private_values, "Alumni directory")
     visit alumnus_path(record)

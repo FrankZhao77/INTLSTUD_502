@@ -32,7 +32,7 @@
         <%= form.number_field :graduation_year, step: 1 %>
       </div>
       <div class="form-field">
-        <%= form.label :nationality, "Nationality/country" %>
+        <%= form.label :nationality, "Country" %>
         <%= form.text_field :nationality, translate: "no" %>
       </div>
     </div>
@@ -67,7 +67,7 @@
   <fieldset class="detail-card" data-controller="position-fields">
     <legend>ISA position history</legend>
     <div class="with-help">
-      <p id="position-help">Optional. For each position entered, select a position and provide a start year. Leave the end year blank for an ongoing position.</p>
+      <p id="position-help">Optional. For each position entered, type its title (for example, President or Treasurer) and provide a start year. Leave the end year blank for an ongoing position.</p>
       <%= help_tip("ISA position history", anchor: "editing") { "Add position adds another entry. Remove position takes an entry off the form; on a saved record it is deleted when you save. The same position cannot be entered twice with the same start year." } %>
     </div>
     <div data-position-fields-target="rows">

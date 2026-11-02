@@ -20,14 +20,13 @@ class Alumnus < ApplicationRecord
 
   has_many :contact_methods, dependent: :destroy
   has_many :alumni_positions, dependent: :destroy
-  has_many :isa_positions, through: :alumni_positions
 
   accepts_nested_attributes_for :contact_methods, allow_destroy: true,
     reject_if: ->(attributes) { attributes["id"].blank? && attributes["contact_value"].blank? }
   accepts_nested_attributes_for :alumni_positions, allow_destroy: true,
     reject_if: ->(attributes) {
       attributes["id"].blank? &&
-        %w[isa_position_id start_year end_year].all? { |field| attributes[field].blank? }
+        %w[title start_year end_year].all? { |field| attributes[field].blank? }
     }
 
   before_validation :remove_cleared_contacts
@@ -95,9 +94,9 @@ class Alumnus < ApplicationRecord
   def unique_position_terms
     terms = {}
     alumni_positions.each do |position|
-      next if position.marked_for_destruction? || position.isa_position_id.blank? || position.start_year.blank?
+      next if position.marked_for_destruction? || position.title.blank? || position.start_year.blank?
 
-      key = [ position.isa_position_id, position.start_year ]
+      key = [ position.title.downcase, position.start_year ]
       if terms.key?(key)
         errors.add(:alumni_positions, "cannot repeat the same position and start year")
       else

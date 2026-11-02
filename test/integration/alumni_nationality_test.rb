@@ -6,10 +6,23 @@ class AlumniNationalityTest < ActionDispatch::IntegrationTest
     @record = alumni(:amir)
   end
 
+  test "US-19 0.2 0.3 directory list shows the country untranslated or Not provided when blank" do
+    @record.update!(nationality: "Côte d’Ivoire")
+    alumni(:name_only).update!(nationality: nil)
+    get alumni_path
+    assert_select ".directory-table thead th", text: "Country"
+    assert_select ".directory-table tbody tr", text: /#{@record.full_name}/ do
+      assert_select 'td[translate="no"]', text: "Côte d’Ivoire"
+    end
+    assert_select ".directory-table tbody tr", text: /#{alumni(:name_only).full_name}/ do
+      assert_select "td:not([translate])", text: "Not provided"
+    end
+  end
+
   test "manager creates a nationality and its displayed value is excluded from translation" do
     get new_alumnus_path
     assert_response :success
-    assert_select 'label[for="alumnus_nationality"]', text: "Nationality/country"
+    assert_select 'label[for="alumnus_nationality"]', text: "Country"
     assert_select 'input[name="alumnus[nationality]"][type="text"][translate="no"]:not([required])'
 
     assert_difference "Alumnus.count", 1 do
@@ -22,7 +35,7 @@ class AlumniNationalityTest < ActionDispatch::IntegrationTest
     assert_equal "Côte d’Ivoire", record.nationality
     get alumnus_path(record)
     assert_response :success
-    assert_select "dt", text: "Nationality/country"
+    assert_select "dt", text: "Country"
     assert_select 'dd span[translate="no"]', text: "Côte d’Ivoire"
   end
 
@@ -56,7 +69,7 @@ class AlumniNationalityTest < ActionDispatch::IntegrationTest
       record = Alumnus.order(:id).last
       assert record.nationality.blank?
       get alumnus_path(record)
-      assert_select "dt", text: "Nationality/country" do |labels|
+      assert_select "dt", text: "Country" do |labels|
         assert_equal "Not provided", labels.first.next_element.text.strip
         assert_nil labels.first.next_element["translate"]
         assert_empty labels.first.next_element.css('[translate="no"]')
@@ -71,7 +84,7 @@ class AlumniNationalityTest < ActionDispatch::IntegrationTest
     assert_redirected_to alumnus_path(@record)
     assert_equal "", @record.reload.nationality
     follow_redirect!
-    assert_select "dt", text: "Nationality/country" do |labels|
+    assert_select "dt", text: "Country" do |labels|
       assert_equal "Not provided", labels.first.next_element.text.strip
     end
   end

@@ -30,7 +30,7 @@ class AlumniEditingTest < ApplicationSystemTestCase
     fill_in "Email", with: "replacement@example.com"
     click_button "Add position"
     within all(".position-row").last do
-      select "Treasurer", from: "Position"
+      fill_in "Position title", with: "Treasurer"
       fill_in "Start year", with: "2030"
     end
     click_button "Save"
@@ -53,13 +53,13 @@ class AlumniEditingTest < ApplicationSystemTestCase
 
     click_button "Add position"
     within all(".position-row").last do
-      select "President", from: "Position"
+      fill_in "Position title", with: "President"
     end
     click_button "Save"
     assert_selector "[role=alert]", text: /Start year can't be blank/i
     assert_equal 2, record.alumni_positions.count
     within all(".position-row").last do
-      assert_selector :select, "Position", selected: "President"
+      assert_field "Position title", with: "President"
       fill_in "Start year", with: "2027"
       fill_in "End year", with: "2026"
     end
