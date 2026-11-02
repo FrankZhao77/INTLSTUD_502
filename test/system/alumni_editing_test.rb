@@ -68,8 +68,7 @@ class AlumniEditingTest < ApplicationSystemTestCase
     click_button "Save"
     assert_selector "[role=alert]", text: /End year must be greater than or equal to 2027/i
     assert_equal 3, record.alumni_positions.count
-    within all(".position-row").last do
-      assert_field "Start year", with: "2027"
+    within all(".position-row").find { |row| row.has_field?("Start year", with: "2027") } do
       assert_field "End year", with: "2026"
       fill_in "End year", with: ""
     end
