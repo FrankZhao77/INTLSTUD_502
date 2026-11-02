@@ -54,7 +54,8 @@ class RequestContactSharingTest < ActionDispatch::IntegrationTest
     get alumnus_path(profile)
     assert_select "dd", text: "Not shared", count: 2
     [ request.user, users(:manager) ].each do |viewer|
-      sign_in_as(viewer)
+      OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(viewer, uid: viewer.google_uid.presence || "google-user-#{viewer.id}")
+      get "/auth/google_oauth2/callback"
       get alumnus_path(profile)
       assert_includes response.body, request.email
       assert_includes response.body, request.phone
@@ -64,7 +65,8 @@ class RequestContactSharingTest < ActionDispatch::IntegrationTest
     row = rows.find { |entry| entry["Name"] == "Private Applicant" }
     assert_equal request.email, row["Email"]
     assert_equal request.phone, row["Phone"]
-    sign_in_as(request.user)
+    OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(request.user, uid: request.user.google_uid)
+    get "/auth/google_oauth2/callback"
     get alumnus_path(profile)
     assert_select "dd", text: "Not shared with other members"
     patch alumnus_path(profile), params: { alumnus: { share_contact_info: "1" } }
