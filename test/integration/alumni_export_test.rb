@@ -35,6 +35,21 @@ class AlumniExportTest < ActionDispatch::IntegrationTest
     assert_equal "President (2022 – 2024); Treasurer (2021 – 2022)", row["Positions held"]
   end
 
+  test "US-16 0.2 0.3 0.4 0.7 export renders optional years in stable nil-last order" do
+    sign_in_as(users(:manager))
+    record = alumni(:name_only)
+    record.alumni_positions.create!(title: 'Events, "culture" coordinator')
+    record.alumni_positions.create!(title: "Secretary", end_year: 2030)
+    record.alumni_positions.create!(title: "President", start_year: 2025)
+    record.alumni_positions.create!(title: "Treasurer", start_year: 2025, end_year: 2026)
+
+    get export_alumni_path
+    assert_response :success
+    row = parsed_rows.find { |candidate| candidate["Name"] == record.full_name }
+    assert_equal 'President (2025 – to present); Treasurer (2025 – 2026); Events, "culture" coordinator; Secretary (2030)',
+      row["Positions held"]
+  end
+
   test "US-21 0.3 removed records are not exported" do
     sign_in_as(users(:manager))
     removed = alumni(:name_only)

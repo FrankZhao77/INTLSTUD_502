@@ -101,7 +101,7 @@ class AlumniController < ApplicationController
     @alumnus = scope.includes(:contact_methods, :deleted_by_user, :alumni_positions).find(params[:id])
     @contact_info_visible = @alumnus.contact_info_visible_to?(current_user)
     @contacts_by_type = @contact_info_visible ? @alumnus.contact_methods.group_by(&:contact_type) : {}
-    @position_history = @alumnus.alumni_positions.sort_by { |position| [ -position.start_year, position.id ] }
+    @position_history = @alumnus.alumni_positions.sort_by(&:history_sort_key)
   rescue ActiveRecord::RecordNotFound
     render :not_found, status: :not_found
   end

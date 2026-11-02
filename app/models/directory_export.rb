@@ -39,8 +39,8 @@ class DirectoryExport
   end
 
   def positions(alumnus)
-    alumnus.alumni_positions.sort_by { |position| [ -position.start_year, position.id ] }.map { |position|
-      "#{position.title} (#{position.start_year} – #{position.end_year || "to present"})"
+    alumnus.alumni_positions.sort_by(&:history_sort_key).map { |position|
+      position.years_held.empty? ? position.title : "#{position.title} (#{position.years_held})"
     }.join("; ")
   end
 

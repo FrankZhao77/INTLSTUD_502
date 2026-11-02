@@ -76,23 +76,32 @@ class PositionsHeldTest < ActionDispatch::IntegrationTest
     assert_select ".positions-table tbody tr", text: /President\s+2027 – to present/
   end
 
-  test "US-16 0.4 missing start year rejects creation and retains selected position" do
-    assert_no_difference [ "Alumnus.count", "AlumniPosition.count" ] do
-      post alumni_path, params: { alumnus: {
-        first_name: "Sample", last_name: "Graduate",
-        alumni_positions_attributes: [ { title: "President", start_year: "" } ]
-      } }
+  test "US-16 0.2 0.3 0.4 manager creates title-only and end-only positions" do
+    assert_difference "Alumnus.count", 1 do
+      assert_difference "AlumniPosition.count", 2 do
+        post alumni_path, params: { alumnus: {
+          first_name: "Sample", last_name: "Graduate",
+          alumni_positions_attributes: [
+            { title: "President", start_year: "", end_year: "" },
+            { title: "Treasurer", start_year: "", end_year: "2024" }
+          ]
+        } }
+      end
     end
-    assert_response :unprocessable_entity
-    assert_select '[role="alert"]', text: /Start year can't be blank/i
-    assert_select 'input[name*="[title]"][value="President"]'
-    assert_select 'input[name="alumnus[first_name]"][value="Sample"]'
+    record = Alumnus.find_by!(first_name: "Sample", last_name: "Graduate")
+    assert_equal [ [ "President", nil, nil ], [ "Treasurer", nil, 2024 ] ],
+      record.alumni_positions.order(:id).pluck(:title, :start_year, :end_year)
+    get alumnus_path(record)
+    assert_select ".positions-table tbody tr" do |rows|
+      assert_equal [ [ "President", "" ], [ "Treasurer", "2024" ] ],
+        rows.map { |row| row.css("th, td").map(&:text) }
+    end
   end
 
   test "US-16 0.4 0.5 invalid years reject updates atomically and keep form values" do
     term = alumni_positions(:amir_president)
     original = term.attributes
-    [ [ "", "2024", /Start year can't be blank/i ],
+    [ [ "invalid", "2024", /Start year is not a number/i ],
       [ "2025", "2024", /End year must be greater than or equal to 2025/i ] ].each do |start_year, end_year, message|
       patch alumnus_path(@record), params: { alumnus: {
         first_name: "Unsaved",
@@ -125,13 +134,17 @@ class PositionsHeldTest < ActionDispatch::IntegrationTest
   test "US-16 0.7 shows newest start first with stable saved-entry order for ties" do
     president = @record.alumni_positions.create!(title: "President", start_year: 2025)
     treasurer = @record.alumni_positions.create!(title: "Treasurer", start_year: 2025, end_year: 2026)
+    untimed = @record.alumni_positions.create!(title: "Cultural liaison")
+    end_only = @record.alumni_positions.create!(title: "Secretary", end_year: 2030)
     get alumnus_path(@record)
     assert_select ".positions-table tbody tr" do |rows|
       assert_equal [
         [ president.title, "2025 – to present" ],
         [ treasurer.title, "2025 – 2026" ],
         [ "President", "2022 – 2024" ],
-        [ "Treasurer", "2021 – 2022" ]
+        [ "Treasurer", "2021 – 2022" ],
+        [ untimed.title, "" ],
+        [ end_only.title, "2030" ]
       ], rows.map { |row| row.css("th, td").map(&:text) }
     end
   end
