@@ -101,9 +101,12 @@ class AccessRequest < ApplicationRecord
     end
     positions.each do |attributes|
       position = AlumniPosition.new(attributes)
-      next if profile.alumni_positions.any? { |saved| saved.title.to_s.strip.casecmp?(position.title.to_s.strip) && saved.start_year == position.start_year }
-
-      profile.alumni_positions << position
+      saved = profile.alumni_positions.find { |entry| entry.title.to_s.strip.casecmp?(position.title.to_s.strip) && entry.start_year == position.start_year }
+      if saved
+        saved.end_year = position.end_year if saved.end_year.blank? && position.end_year.present?
+      else
+        profile.alumni_positions << position
+      end
     end
     profile.save!
   end

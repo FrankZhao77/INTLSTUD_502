@@ -34,7 +34,7 @@
     <% if @linkable_members.any? %>
       <%= form_with url: link_member_alumnus_path(@alumnus), method: :patch do |form| %>
         <%= form.label :user_id, "Approved active member" %>
-        <%= form.select :user_id, @linkable_members.map { |member| ["#{member.first_name} #{member.last_name} (#{member.email})", member.id] }, { prompt: "Select a member" }, { required: true, translate: "no" } %>
+        <%= form.select :user_id, @linkable_members.map { |member| ["#{member.first_name} #{member.last_name} (#{member.email})", member.id, { translate: "no" }] }, { prompt: "Select a member" }, { required: true } %>
         <%= form.submit "Link member" %>
       <% end %>
     <% else %>
