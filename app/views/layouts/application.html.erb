@@ -54,9 +54,9 @@
             <%= link_to "Help", help_path %>
           </nav>
         <% end %>
-        <div class="language-picker" translate="no">
+        <div class="language-picker">
           <label for="language-select">Language:</label>
-          <select id="language-select" data-translation-target="language" data-action="change->translation#change">
+          <select id="language-select" translate="no" data-translation-target="language" data-action="change->translation#change">
             <option value="en" selected>English</option>
             <% Rails.configuration.x.translation_languages.each do |code, language| %>
               <%= tag.option(language.fetch(:label), value: code, data: { direction: language.fetch(:direction, "ltr") }) %>
@@ -65,12 +65,13 @@
 
           <small
             role ="status"
+            translate="no"
             data-translation-target="status">
           </small>
 
           <small>
             Automatic translation by
-            <a href="https://translate.google.com/" target="_blank" rel="noopener noreferrer">Google Translate</a>
+            <a href="https://translate.google.com/" translate="no" target="_blank" rel="noopener noreferrer">Google Translate</a>
           </small>
       </div>
     </div>
