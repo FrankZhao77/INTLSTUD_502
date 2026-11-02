@@ -123,6 +123,14 @@ directly. A delivery failure likewise does not undo approval. An email that Gmai
 accepts but later bounces shows no message on the site; the bounce goes to the
 Gmail inbox.
 
+### Dependency security checks
+
+Before release, run `bundle exec bundler-audit check --update` in the project's
+Docker environment. The November 2026 sanitizer advisories require Loofah 2.25.3
+or later, Nokogiri 1.19.5 or later, and rails-html-sanitizer 1.7.2 or later.
+Use reviewed patch updates to `Gemfile.lock`, then rerun application tests and
+security checks. Do not suppress these advisories to obtain a passing result.
+
 ## Passing the site to next year's managers
 
 1. A current manager opens **Users** and sets the new person's role to Manager. They
