@@ -93,7 +93,7 @@
           <tr><th scope="row">Browse and search the directory</th><td>Yes</td><td>Yes</td></tr>
           <tr><th scope="row">View an alumni record</th><td>Yes</td><td>Yes</td></tr>
           <tr><th scope="row">Change a record</th><td>Own profile only</td><td>Any record</td></tr>
-          <tr><th scope="row">Add a record</th><td>No</td><td>Yes</td></tr>
+          <tr><th scope="row">Add a record for another person</th><td>No</td><td>Yes</td></tr>
           <tr><th scope="row">Delete and restore records</th><td>No</td><td>Yes</td></tr>
           <tr><th scope="row">Approve requests and manage user access</th><td>No</td><td>Yes</td></tr>
         </tbody>
@@ -225,8 +225,8 @@
         <ol>
           <li>Open <%= link_to "Pending requests", access_requests_path %> from the directory. The link shows how many are waiting; the list shows newest pending requests first, with name, Google email, graduation year, and request date.</li>
           <li>Expand the request to review all submitted profile details and the sharing choice. Check that the requester is a genuine current or former ISA member.</li>
-          <li>If a possible existing record is flagged, review it and explicitly choose <strong>Link</strong> for the correct record or <strong>Keep separate</strong> to create a new one. A name or email match alone never links accounts.</li>
-          <li>Select <strong>Approve</strong> to give member access, or <strong>Reject</strong> to deny access.</li>
+          <li>If a possible existing record is flagged, review it. Select <strong>Link and approve</strong> for the correct record or <strong>Keep separate and approve</strong> to create a new one. Either button immediately approves the request; there is no additional approval step. A name or email match alone never links accounts.</li>
+          <li>If no existing record is flagged, select <strong>Approve</strong> to give member access. Select <strong>Reject</strong> to deny access instead.</li>
           <li>The decision is final for that request; its buttons disappear. You cannot decide a request for your own email.</li>
         </ol>
         <p>Approval creates a member account and a linked profile from the full submission, including Google email, optional phone, country, profession, positions, and sharing choice. Link approval adds missing details without overwriting existing information or an existing sharing choice. The person can sign in immediately and use <strong>My profile → Edit</strong>. An approval email contains the site link and asks them to use the same Google account. If delivery fails or is not configured, the approval still succeeds and a warning tells you to notify the person directly. Removed or deactivated accounts must be restored or reactivated instead of approved again.</p>
