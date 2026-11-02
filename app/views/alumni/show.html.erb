@@ -7,7 +7,7 @@
   <div class="detail-card">
     <div class="with-help">
       <p><strong>This record is deleted.</strong></p>
-      <%= help_tip("Deleted records", anchor: "deleting") { "This record is hidden from the directory and search, and only managers can open it. Restore returns it exactly as it was. Restore it before making changes." } %>
+      <%= help_tip("Deleted records", anchor: "deleting") { "This record is hidden from the Directory and search, and only managers can open it. Restore returns it exactly as it was. Restore it before making changes." } %>
     </div>
     <p>Removed on <time datetime="<%= @alumnus.deleted_at.iso8601 %>"><%= l(@alumnus.deleted_at, format: :long) %></time> by <span translate="no"><%= display_optional([@alumnus.deleted_by_user&.first_name, @alumnus.deleted_by_user&.last_name].compact.join(" ")) %></span>.</p>
     <%= button_to "Restore", restore_alumnus_path(@alumnus), method: :patch %>
@@ -19,7 +19,7 @@
       <% if current_user.manager? %>
         <% confirm = @alumnus.user_id.present? ? "Are you sure? This person will no longer be able to sign in until the record is restored." : "Are you sure?" %>
         <%= button_to "Delete", alumnus_path(@alumnus), method: :delete, form: { data: { turbo_confirm: confirm } } %>
-        <%= help_tip("Changing and deleting", anchor: "deleting") { "Edit changes this record's details, contacts, and position history. Delete hides the record from the directory after you confirm; it can be restored later from Recently deleted." } %>
+        <%= help_tip("Changing and deleting", anchor: "deleting") { "Edit changes this record's details, contacts, and position history. Delete hides the record from the Directory after you confirm; it can be restored later from Recently deleted." } %>
       <% else %>
         <%= help_tip("Updating your profile", anchor: "my-profile") { "This is your own record. Edit lets you update your details, contacts, and ISA position history." } %>
       <% end %>
