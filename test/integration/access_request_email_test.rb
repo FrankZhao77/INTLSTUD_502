@@ -55,6 +55,23 @@ class AccessRequestEmailTest < ActionDispatch::IntegrationTest
     assert user.alumnus
   end
 
+  test "US-23 0.3 the manager is told when email is not set up, and the approval still takes effect" do
+    original_deliveries = AccessRequestMailer.perform_deliveries
+    AccessRequestMailer.perform_deliveries = false
+    begin
+      assert_no_emails do
+        patch approve_access_request_path(@request_record)
+      end
+    ensure
+      AccessRequestMailer.perform_deliveries = original_deliveries
+    end
+
+    assert_redirected_to access_requests_path
+    assert_match(/could not be sent/, flash[:notice])
+    assert @request_record.reload.approved?
+    assert User.find_by!(email: "nadia@example.com").login_allowed?
+  end
+
   test "US-23 one email per approval, even if the approval is submitted twice" do
     assert_emails 1 do
       2.times { patch approve_access_request_path(@request_record) }
