@@ -18,7 +18,7 @@
 #   migrations and tests that carry a Sprint 3 story reference.
 
 class AlumniController < ApplicationController
-  before_action :require_manager, only: [ :new, :create, :destroy, :deleted, :restore ]
+  before_action :require_manager, only: [ :new, :create, :destroy, :deleted, :restore, :export ]
   before_action :find_editable_alumnus, only: [ :edit, :update ]
 
   def new
@@ -88,6 +88,12 @@ class AlumniController < ApplicationController
   def index
     @alumni = directory_alumni
     @graduation_years = Alumnus.active.where.not(graduation_year: nil).distinct.order(graduation_year: :desc).pluck(:graduation_year)
+  end
+
+  # Sprint 3 (US-21): exports exactly what the directory is showing.
+  def export
+    send_data DirectoryExport.new(directory_alumni).to_csv,
+              filename: "alumni-directory-#{Date.current.iso8601}.csv", type: "text/csv; charset=utf-8"
   end
 
   def show

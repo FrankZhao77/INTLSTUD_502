@@ -32,6 +32,7 @@ Rails.application.routes.draw do
   resources :alumni, only: [ :index, :show, :new, :create, :edit, :update, :destroy ] do
     collection do
       get :deleted
+      get :export
     end
     member do
       patch :restore
