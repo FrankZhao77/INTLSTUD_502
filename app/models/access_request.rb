@@ -90,6 +90,7 @@ class AccessRequest < ApplicationRecord
   def merge_submission!(profile, approved_user, manager)
     profile.user = approved_user
     profile.updated_by_user = manager
+    profile.share_contact_info = share_contact_info if profile.new_record?
     { graduation_year: graduation_year, nationality: country, profession: profession }.each do |field, value|
       profile.public_send("#{field}=", value) if profile.public_send(field).blank?
     end

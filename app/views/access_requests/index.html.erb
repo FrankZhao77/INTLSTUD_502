@@ -17,6 +17,8 @@
                     <dt><%= label %></dt>
                     <dd><% if value.present? %><span translate="no"><%= value %></span><% else %>Not provided<% end %></dd>
                   <% end %>
+                  <dt>Requested contact sharing</dt>
+                  <dd><%= request.share_contact_info? ? "Share with other members" : "Do not share with other members" %></dd>
                   <dt>Positions held</dt>
                   <dd>
                     <% if request.positions.empty? %>
@@ -42,7 +44,7 @@
               <% if request.pending? && request.email != current_user.email %>
                 <% matches = request.matching_alumni.to_a %>
                 <% if matches.any? %>
-                  <p>Link fills only blank details and contact types, preserves existing positions, and adds new position terms. Existing information is never overwritten.</p>
+                  <p>Link fills only blank details and contact types, preserves existing positions, and adds new position terms. Existing information, including the existing profile's contact sharing setting, is never overwritten. The member can change sharing on their profile after approval.</p>
                   <%= form_with url: approve_access_request_path(request), method: :patch do |form| %>
                     <% matches.each do |candidate| %>
                       <p>This may be the same person as <span translate="no"><%= candidate.full_name %></span>.</p>
