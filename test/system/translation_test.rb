@@ -2,6 +2,8 @@ require "application_system_test_case"
 require "net/http"
 
 class TranslationTest < ApplicationSystemTestCase
+  # Provider and OAuth are mocked: these tests prove browser mechanics/privacy,
+  # not real Spanish quality, provider availability, or a live Google login.
   setup do
     @previous_forgery_protection = ActionController::Base.allow_forgery_protection
     ActionController::Base.allow_forgery_protection = true
@@ -63,6 +65,13 @@ class TranslationTest < ApplicationSystemTestCase
     find("a[href='#{help_path}']", match: :first).click
     assert_selector "html[lang='es']", visible: :all
     assert_selector "h1", text: "ES: Help guide"
+    find("a[href='#{alumni_path}']", match: :first).click
+    assert_selector "html[lang='es']", visible: :all
+    visit alumnus_path(alumni(:amir))
+    assert_selector "html[lang='es']", visible: :all
+    page.refresh
+    assert_selector "html[lang='es']", visible: :all
+    assert_equal "es", find("#language-select").value
     find("form[action='#{logout_path}'] button").click
     assert_current_path login_path
     assert_selector "html[lang='es']", visible: :all
@@ -122,6 +131,80 @@ class TranslationTest < ApplicationSystemTestCase
     visit alumnus_path(record)
     assert_selector "html[lang='es']", visible: :all
     assert_private_values_absent(private_values, "This record is deleted.")
+  end
+
+  test "US-17 0.2 0.4 0.6 mocked translation includes added rows but never typed values or translated sources" do
+    visit new_alumnus_path
+    fill_in "alumnus_nationality", with: "PrivateTypedCountry"
+    fill_in "alumnus_profession", with: "PrivateTypedProfession"
+    choose_spanish
+    count = all(".position-row").size
+    click_button "ES: Add position"
+    assert_selector ".position-row", count: count + 1
+    row = all(".position-row").last
+    within(row) do
+      assert_selector "legend", exact_text: "ES: Position history entry"
+      assert_selector "label", exact_text: "ES: Position title"
+      assert_button "ES: Remove position"
+      find("input[name$='[title]']").set("PrivateTypedTitle")
+    end
+    # A second insertion must not capture the first row's translated labels.
+    click_button "ES: Add position"
+    assert_selector ".position-row legend", exact_text: "ES: Position history entry", count: count + 2
+    assert_private_values_absent(%w[PrivateTypedCountry PrivateTypedProfession PrivateTypedTitle], "Position title")
+    texts = page.evaluate_script("window.translationRequests.flatMap(request => request.texts)")
+    refute texts.any? { |text| text.strip.start_with?("ES:") }
+    assert_field "alumnus_nationality", with: "PrivateTypedCountry"
+    assert_field "alumnus_profession", with: "PrivateTypedProfession"
+    assert_equal "PrivateTypedTitle", row.find("input[name$='[title]']").value
+    select "English", from: "language-select"
+    assert_selector ".position-row legend", exact_text: "Position history entry", count: count + 2
+    assert_selector "html[lang='en'][dir='ltr']", visible: :all
+    within(row) { click_button "Remove position" }
+    assert_selector ".position-row", count: count + 1
+  end
+
+  test "US-17 0.4 mocked translation excludes typed filter values" do
+    fill_in "q", with: "PrivateFilterName"
+    fill_in "country", with: "PrivateFilterCountry"
+    fill_in "position", with: "PrivateFilterTitle"
+    choose_spanish
+    click_button "ES: Search"
+    assert_selector "html[lang='es']", visible: :all
+    assert_field "q", with: "PrivateFilterName"
+    assert_field "country", with: "PrivateFilterCountry"
+    assert_field "position", with: "PrivateFilterTitle"
+    assert_private_values_absent(%w[PrivateFilterName PrivateFilterCountry PrivateFilterTitle], "Search by name")
+  end
+
+  test "US-17 0.4 mocked translation excludes applicant identity and corrected request name" do
+    find("form[action='#{logout_path}'] button").click
+    OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(users(:manager),
+      uid: "translation-private-applicant",
+      info: { email: "private-translation@example.com", name: "PrivateApplicant Original" })
+    visit new_access_request_path
+    assert_field "access_request_name", with: "PrivateApplicant Original"
+    fill_in "access_request_name", with: "PrivateApplicant Corrected"
+    choose_spanish
+    assert_field "access_request_name", with: "PrivateApplicant Corrected"
+    assert_field "access_request_email", with: "private-translation@example.com"
+    assert_private_values_absent(
+      [ "PrivateApplicant", "private-translation@example.com" ], "Request access")
+  end
+
+  test "US-17 0.6 English resets dynamic rows and RTL without a provider call" do
+    visit new_alumnus_path
+    find("#language-select option[value='ar']").select_option
+    assert_selector "html[lang='ar'][dir='rtl']", visible: :all
+    click_button "ES: Add position"
+    assert_selector ".position-row legend", exact_text: "ES: Position history entry"
+    assert_selector "#language-select:not([disabled])"
+    request_count = page.evaluate_script("window.translationRequests.length")
+    select "English", from: "language-select"
+    assert_selector "html[lang='en'][dir='ltr']", visible: :all
+    assert_selector ".position-row legend", exact_text: "Position history entry"
+    assert_equal request_count, page.evaluate_script("window.translationRequests.length")
+    assert_button "Add position"
   end
 
   private

@@ -69,6 +69,8 @@ Only text sent to Google consumes the project's shared character quota; adding l
 
 The selected language is remembered for one year in a SameSite=Lax cookie, including across navigation and sign-out/sign-in. Menus, labels, flash messages, validation errors, static submit buttons, and confirmation prompts are translated; choosing English restores their original text. Person-entered names, contact values, position titles, search terms, and editable fields are excluded with `translate="no"` / `.notranslate`; exclusions apply to active and removed profiles and audit names. Use only synthetic records on staging.
 
+Newly added position rows use the same translator: only inserted static labels/buttons are collected, original English is retained for reset, and typed values are not sent. Translation failures keep an honest local status message rather than calling the failing service again to translate its own error. Browser translation regressions mock the provider and OAuth to check dynamic rows, privacy, literal refresh, navigation, sign-out/sign-in, and English reset; they do not establish real Spanish quality or live provider availability.
+
 ## Google OAuth configuration
 
 Create a Google OAuth web client, configure its consent screen and permitted test users where applicable, and set `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` locally or through deployment secrets.
