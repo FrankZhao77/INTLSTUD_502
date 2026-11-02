@@ -26,6 +26,20 @@ class FullProfileRequestTest < ActiveSupport::TestCase
     assert_nil request.linked_alumnus_id
   end
 
+  test "US-14 0.9 approval preserves repeated submitted positions as separate history entries" do
+    request = submission(positions: [
+      { "title" => "Volunteer", "start_year" => 2024, "end_year" => 2025 },
+      { "title" => "Volunteer", "start_year" => 2024, "end_year" => 2026 },
+      { "title" => "Volunteer" },
+      { "title" => "Volunteer", "end_year" => 2023 }
+    ])
+    request.decide!(manager: users(:manager), decision: "approved")
+    assert_equal [
+      [ "Volunteer", 2024, 2025 ], [ "Volunteer", 2024, 2026 ],
+      [ "Volunteer", nil, nil ], [ "Volunteer", nil, 2023 ]
+    ], request.reload.user.alumnus.alumni_positions.order(:id).pluck(:title, :start_year, :end_year)
+  end
+
   test "US-15 0.9 matches normalized full name OR trimmed case insensitive email and excludes linked removed records" do
     by_name = candidate(first_name: " TAYLOR ", last_name: "  Example ")
     by_email = candidate(first_name: "Different")
@@ -53,11 +67,12 @@ class FullProfileRequestTest < ActiveSupport::TestCase
   test "US-15 0.9 link fills blanks without overwriting populated scalar contacts or position terms" do
     existing = candidate(nationality: "Peru", graduation_year: 2020)
     existing.contact_methods.create!(contact_type: "email", contact_value: "existing@example.com")
-    existing.alumni_positions.create!(title: "President", start_year: 2024, end_year: nil)
+    incomplete_term = existing.alumni_positions.create!(title: "President", start_year: 2024, end_year: nil)
     preserved_term = existing.alumni_positions.create!(title: "Volunteer", end_year: 2023)
     original_creator = existing.created_by_user_id
     request = submission(positions: [
       { "title" => " president ", "start_year" => "2024", "end_year" => "2025" },
+      { "title" => "President", "start_year" => "2024", "end_year" => "2026" },
       { "title" => "VOLUNTEER", "end_year" => "2026" }
     ])
     assert_no_difference "Alumnus.count" do
@@ -70,8 +85,9 @@ class FullProfileRequestTest < ActiveSupport::TestCase
     assert_equal [ "Peru", 2020, "Engineer" ], [ existing.nationality, existing.graduation_year, existing.profession ]
     assert_equal original_creator, existing.created_by_user_id
     assert_equal [ "existing@example.com", request.phone ].sort, existing.contact_methods.pluck(:contact_value).sort
-    assert_equal 2, existing.alumni_positions.count
-    assert_equal 2025, existing.alumni_positions.find_by!(title: "President").end_year
+    assert_equal 3, existing.alumni_positions.count
+    assert_equal 2025, incomplete_term.reload.end_year
+    assert_equal [ 2025, 2026 ], existing.alumni_positions.where("lower(title) = ?", "president").order(:end_year).pluck(:end_year)
     assert_equal 2023, preserved_term.reload.end_year
   end
 
@@ -89,7 +105,7 @@ class FullProfileRequestTest < ActiveSupport::TestCase
     assert request.reload.pending?
   end
 
-  test "US-14 0.2 position validation supports optional years and rejects malformed and duplicate terms" do
+  test "US-14 0.2 position validation supports optional years and rejects malformed terms" do
     request = submission
     [ [ { "title" => "A", "end_year" => "2025" } ], [ { "title" => "A" } ] ].each do |positions|
       request.positions = positions
@@ -98,8 +114,7 @@ class FullProfileRequestTest < ActiveSupport::TestCase
     [ {}, [ "invalid" ], [ { "title" => "A", "admin" => true } ],
       [ { "title" => "A", "start_year" => "2025", "end_year" => "2024" } ],
       [ { "title" => "", "end_year" => "2024" } ],
-      [ { "title" => "A", "end_year" => "invalid" } ],
-      [ { "title" => "A" }, { "title" => " a " } ] ].each do |positions|
+      [ { "title" => "A", "end_year" => "invalid" } ] ].each do |positions|
       request.positions = positions
       assert_not request.valid?
       assert request.errors[:positions].any?

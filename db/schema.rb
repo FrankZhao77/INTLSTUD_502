@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_03_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_03_000004) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -76,7 +76,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_03_000003) do
     t.integer "start_year"
     t.string "title", null: false
     t.datetime "updated_at", null: false
-    t.index "alumnus_id, lower((title)::text), start_year", name: "index_alumni_positions_uniqueness", unique: true
     t.index ["alumnus_id"], name: "index_alumni_positions_on_alumnus_id"
     t.check_constraint "btrim(title::text) <> ''::text", name: "alumni_positions_title_present"
     t.check_constraint "end_year IS NULL OR end_year >= start_year", name: "alumni_positions_year_order_check"
