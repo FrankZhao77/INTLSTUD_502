@@ -19,7 +19,7 @@ class ProfileLinkingConcurrencyTest < ActionDispatch::IntegrationTest
 
   test "simultaneous self submissions save exactly one profile" do
     sessions = [ signed_in_session(@member), signed_in_session(@member) ]
-    assert_difference "Alumnus.count", 1 do
+    assert_difference -> { Alumnus.uncached { Alumnus.count } }, 1 do
       race(sessions.map do |session|
         -> { session.post my_profile_path, params: { alumnus: { first_name: "Concurrent", last_name: "Owner" } } }
       end)

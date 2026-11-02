@@ -62,7 +62,7 @@ class AccessRequest < ApplicationRecord
         profile = user.alumnus
         raise DecisionError, "This account already has a profile; it cannot link another record." if profile && candidate
         profile ||= candidate || Alumnus.new(first_name: first_name, last_name: last_name, created_by_user: manager)
-        merge_submission!(profile, user, manager)
+        merge_submission!(profile, user, manager) unless profile.removed?
         self.user = user
         self.linked_alumnus = candidate
         self.approval_choice = candidate ? "link" : "keep_separate"
