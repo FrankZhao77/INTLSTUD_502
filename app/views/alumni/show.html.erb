@@ -101,7 +101,7 @@
           <% @position_history.each do |position| %>
             <tr>
               <th scope="row" translate="no"><%= position.title %></th>
-              <td><%= position.start_year %> – <%= position.end_year || "to present" %></td>
+              <td><%= position.years_held %></td>
             </tr>
           <% end %>
         </tbody>

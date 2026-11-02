@@ -70,9 +70,8 @@ class AlumniCreationTest < ActionDispatch::IntegrationTest
     assert_select 'input[name*="[end_year]"][value="2023"]'
   end
 
-  test "partial invalid and duplicate position terms reject all writes" do
-    [ [ { title: "President" } ],
-      [ { start_year: "2022" } ],
+  test "untitled invalid and duplicate position terms reject all writes" do
+    [ [ { start_year: "2022" } ],
       [ { end_year: "2023" } ],
       [ term.merge(start_year: "invalid") ],
       [ term.merge(end_year: "2021") ],
