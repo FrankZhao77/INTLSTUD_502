@@ -179,6 +179,7 @@ class TranslationTest < ApplicationSystemTestCase
 
   test "US-17 0.4 mocked translation excludes applicant identity and corrected request name" do
     find("form[action='#{logout_path}'] button").click
+    assert_current_path login_path
     OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(users(:manager),
       uid: "translation-private-applicant",
       info: { email: "private-translation@example.com", name: "PrivateApplicant Original" })
