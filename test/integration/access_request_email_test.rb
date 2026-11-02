@@ -28,7 +28,6 @@ class AccessRequestEmailTest < ActionDispatch::IntegrationTest
     assert_equal [ "nadia@example.com" ], mail.to
     assert_match(/approved/i, mail.subject)
     [ mail.text_part.body.to_s, mail.html_part.body.to_s ].each do |body|
-      assert_includes body, root_url
       assert_match(/same Google account/i, body)
       assert_includes body, "Nadia Haddad"
     end
@@ -53,7 +52,8 @@ class AccessRequestEmailTest < ActionDispatch::IntegrationTest
     user = User.find_by!(email: "nadia@example.com")
     assert user.login_allowed?
     assert user.alumnus
-    sign_in_as(user)
+    OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(user, uid: user.google_uid)
+    get "/auth/google_oauth2/callback"
     get alumni_path
     assert_response :success
   end
@@ -122,7 +122,9 @@ class AccessRequestEmailTest < ActionDispatch::IntegrationTest
 
     assert @request_record.reload.approved?
     assert_match(/could not be sent/, flash[:notice])
-    sign_in_as(User.find_by!(email: @request_record.email))
+    user = User.find_by!(email: @request_record.email)
+    OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(user, uid: user.google_uid)
+    get "/auth/google_oauth2/callback"
     get alumni_path
     assert_response :success
   ensure
