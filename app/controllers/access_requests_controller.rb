@@ -88,6 +88,8 @@ class AccessRequestsController < ApplicationController
 
   # Sprint 3 (US-23): runs after the approval is saved, so a mail failure cannot undo it.
   def approval_email_sent?(access_request)
+    return false unless AccessRequestMailer.perform_deliveries
+
     AccessRequestMailer.with(access_request: access_request, site_url: root_url).approved.deliver_now
     true
   rescue StandardError => error

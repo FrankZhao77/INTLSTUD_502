@@ -71,10 +71,27 @@ and shows an error when translating text it has not cached.
 
 ### Approval emails
 
-Approval emails use any SMTP mail service. Choose a service and sender address ISA
-owns, then set `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, and
-`MAIL_FROM` in the Heroku app's config. Without `SMTP_ADDRESS`, approvals still work
-but no email is sent, so tell approved people directly.
+Approval emails are sent from a Gmail account ISA owns. To set it up or move it to a
+new account:
+
+1. Sign in to the ISA Gmail account and turn on 2-Step Verification.
+2. In the Google Account's security settings, create an app password for this site.
+3. In the Heroku app's config, set:
+   - `SMTP_ADDRESS`: `smtp.gmail.com`
+   - `SMTP_PORT`: `587`
+   - `SMTP_USERNAME`: the full Gmail address
+   - `SMTP_PASSWORD`: the app password, without spaces
+   - `MAIL_FROM`: `ISA Alumni Directory <the Gmail address>`
+4. Approve a test request sent from a Google account you can check, and confirm the
+   email arrives. Also look in the sender's Sent folder and inbox for bounce messages.
+
+Keep the app password out of email, chat, and Git. Changing the account's password
+cancels its app passwords, so repeat steps 2 and 3 when that happens.
+
+If email is not set up or fails to send, the approval still works and the manager sees
+a message saying the email could not be sent. Tell that person directly. An email that
+Gmail accepts but later bounces shows no message on the site; the bounce goes to the
+Gmail inbox.
 
 ## Passing the site to next year's managers
 
