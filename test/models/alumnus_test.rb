@@ -19,11 +19,20 @@ class AlumnusTest < ActiveSupport::TestCase
     assert_includes alumnus.errors.attribute_names, :updated_by_user
   end
 
-  test "requires first and last name" do
+  test "requires first name but not last name" do
     alumnus = Alumnus.new
     assert_not alumnus.valid?
     assert_includes alumnus.errors.attribute_names, :first_name
-    assert_includes alumnus.errors.attribute_names, :last_name
+    assert_not_includes alumnus.errors.attribute_names, :last_name
+  end
+
+  test "single names persist without a fabricated surname" do
+    [ nil, "", " " ].each do |surname|
+      alumnus = build_alumnus(last_name: surname)
+      alumnus.save!
+      assert_equal "", alumnus.reload.last_name
+      assert_equal "Only", alumnus.full_name
+    end
   end
 
   test "rejects an out-of-range graduation year" do

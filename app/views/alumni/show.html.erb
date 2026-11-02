@@ -9,7 +9,7 @@
       <p><strong>This record is deleted.</strong></p>
       <%= help_tip("Deleted records", anchor: "deleting") { "This record is hidden from the directory and search, and only managers can open it. Restore returns it exactly as it was. Restore it before making changes." } %>
     </div>
-    <p>Removed on <time datetime="<%= @alumnus.deleted_at.iso8601 %>"><%= l(@alumnus.deleted_at, format: :long) %></time> by <span translate="no"><%= display_optional([@alumnus.deleted_by_user&.first_name, @alumnus.deleted_by_user&.last_name].compact.join(" ")) %></span>.</p>
+    <p>Removed on <time datetime="<%= @alumnus.deleted_at.iso8601 %>"><%= l(@alumnus.deleted_at, format: :long) %></time> by <span translate="no"><%= display_optional(@alumnus.deleted_by_user&.full_name) %></span>.</p>
     <%= button_to "Restore", restore_alumnus_path(@alumnus), method: :patch %>
   </div>
 <% else %>
@@ -34,7 +34,7 @@
     <% if @linkable_members.any? %>
       <%= form_with url: link_member_alumnus_path(@alumnus), method: :patch do |form| %>
         <%= form.label :user_id, "Approved active member" %>
-        <%= form.select :user_id, @linkable_members.map { |member| ["#{member.first_name} #{member.last_name} (#{member.email})", member.id, { translate: "no" }] }, { prompt: "Select a member" }, { required: true } %>
+        <%= form.select :user_id, @linkable_members.map { |member| ["#{member.full_name} (#{member.email})", member.id, { translate: "no" }] }, { prompt: "Select a member" }, { required: true } %>
         <%= form.submit "Link member" %>
       <% end %>
     <% else %>
@@ -52,7 +52,7 @@
     <dt>First name</dt>
     <dd translate="no"><%= @alumnus.first_name %></dd>
     <dt>Last name</dt>
-    <dd translate="no"><%= @alumnus.last_name %></dd>
+    <%= tag.dd display_optional(@alumnus.last_name), translate: (@alumnus.last_name.present? ? "no" : nil) %>
     <dt>Graduation year</dt>
     <dd><%= display_optional(@alumnus.graduation_year) %></dd>
     <dt>Country</dt>
