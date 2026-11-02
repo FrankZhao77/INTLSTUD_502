@@ -27,6 +27,22 @@
   <% end %>
 <% end %>
 
+<% if @linkable_members %>
+  <section class="detail-card" aria-labelledby="link-member-heading">
+    <h2 id="link-member-heading">Link a member account</h2>
+    <p>Select the approved member who owns this record. Linking grants them access to edit it; it does not change the profile details.</p>
+    <% if @linkable_members.any? %>
+      <%= form_with url: link_member_alumnus_path(@alumnus), method: :patch do |form| %>
+        <%= form.label :user_id, "Approved active member" %>
+        <%= form.select :user_id, @linkable_members.map { |member| ["#{member.first_name} #{member.last_name} (#{member.email})", member.id] }, { prompt: "Select a member" }, { required: true, translate: "no" } %>
+        <%= form.submit "Link member" %>
+      <% end %>
+    <% else %>
+      <p>No approved active unlinked members are available.</p>
+    <% end %>
+  </section>
+<% end %>
+
 <section class="detail-card" aria-labelledby="contact-heading">
   <div class="with-help">
     <h2 id="contact-heading">Alumni details</h2>

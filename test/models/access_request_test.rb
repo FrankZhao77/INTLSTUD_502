@@ -38,9 +38,9 @@ class AccessRequestTest < ActiveSupport::TestCase
     assert_equal "de Example", user.last_name
   end
 
-  test "roles statuses and year boundaries are validated with nullable year and uid" do
+  test "US-14 0.2 roles statuses and year boundaries require a graduation year" do
     request = AccessRequest.new(request_attributes.merge(google_uid: nil, graduation_year: nil))
-    assert request.valid?
+    assert_not request.valid?
     [ 1900, 2100 ].each { |year| request.graduation_year = year; assert request.valid? }
     [ 1899, 2101, "2026.5", "invalid" ].each do |year|
       request.graduation_year = year

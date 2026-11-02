@@ -22,7 +22,10 @@ class AccessRequestsController < ApplicationController
     existing = AccessRequest.where(email: identity.fetch("email")).newest_first.first
     return show_status_for(existing) if existing
 
-    @access_request = AccessRequest.new(params.require(:access_request).permit(:name, :graduation_year))
+    @access_request = AccessRequest.new(params.require(:access_request).permit(
+      :name, :graduation_year, :country, :profession, :phone,
+      positions_attributes: [ :title, :start_year, :end_year ]
+    ))
     @access_request.email = identity.fetch("email")
     @access_request.google_uid = identity.fetch("uid")
     if @access_request.save
@@ -88,7 +91,8 @@ class AccessRequestsController < ApplicationController
 
   def decide(decision)
     access_request = AccessRequest.find(params[:id])
-    access_request.decide!(manager: current_user, decision: decision)
+    access_request.decide!(manager: current_user, decision: decision,
+                          approval_choice: params[:approval_choice], linked_alumnus_id: params[:linked_alumnus_id])
     notice = "Access request #{decision}."
     if decision == "approved" && !approval_email_sent?(access_request)
       notice += " The approval email could not be sent, so please let them know they can sign in."

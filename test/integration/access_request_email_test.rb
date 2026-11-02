@@ -19,7 +19,7 @@ class AccessRequestEmailTest < ActionDispatch::IntegrationTest
 
   test "US-23 0.1 0.2 approval emails the Google address with a link and sign-in instructions" do
     assert_emails 1 do
-      patch approve_access_request_path(@request_record)
+      patch approve_access_request_path(@request_record), params: { approval_choice: "keep_separate" }
     end
     assert_redirected_to access_requests_path
     assert_equal "Access request approved.", flash[:notice]
@@ -41,7 +41,7 @@ class AccessRequestEmailTest < ActionDispatch::IntegrationTest
     AccessRequestMailer.delivery_method = :failing
     AccessRequestMailer.raise_delivery_errors = true
     begin
-      patch approve_access_request_path(@request_record)
+      patch approve_access_request_path(@request_record), params: { approval_choice: "keep_separate" }
     ensure
       AccessRequestMailer.delivery_method = original_method
       AccessRequestMailer.raise_delivery_errors = original_raise
@@ -74,7 +74,7 @@ class AccessRequestEmailTest < ActionDispatch::IntegrationTest
 
   test "US-23 one email per approval, even if the approval is submitted twice" do
     assert_emails 1 do
-      2.times { patch approve_access_request_path(@request_record) }
+      2.times { patch approve_access_request_path(@request_record), params: { approval_choice: "keep_separate" } }
     end
     assert_equal "This request has already been decided.", flash[:alert]
   end

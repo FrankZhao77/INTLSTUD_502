@@ -191,9 +191,11 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
       assert_select '[role="alert"]', text: name.empty? ? /Name is required/ : /first and last name/
       assert session[:access_request_identity]
     end
-    submit_request(graduation_year: "")
-    assert_redirected_to access_request_status_path
-    assert_nil AccessRequest.last.graduation_year
+    assert_no_difference "AccessRequest.count" do
+      submit_request(graduation_year: "")
+    end
+    assert_response :unprocessable_entity
+    assert_select '[role="alert"]', text: /Graduation year/
   end
 
   test "US-14 0.7 rejection shows support and approved status invites fresh sign in" do
@@ -270,7 +272,7 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
       assert_equal [ newer, older, decided ].map { |request| "access_request_#{request.id}" }, rows.map { |row| row["id"] }
     end
     assert_select "#access_request_#{older.id}" do
-      assert_select 'td[translate="no"]', text: older.name
+      assert_select 'summary [translate="no"]', text: older.name
       assert_select 'td[translate="no"]', text: older.email
       assert_select "td", text: older.created_at.strftime("%Y-%m-%d %H:%M UTC")
     end

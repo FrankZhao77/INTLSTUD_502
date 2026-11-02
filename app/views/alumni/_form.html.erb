@@ -1,5 +1,5 @@
 <%# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb. %>
-<%= form_with model: @alumnus, class: "alumni-form", html: { novalidate: true },
+<%= form_with model: @alumnus, url: local_assigns[:form_url], class: "alumni-form", html: { novalidate: true },
               data: { controller: "alumni-form", action: "keydown->alumni-form#preventImplicitSubmit" } do |form| %>
   <% if @alumnus.errors.any? %>
     <div class="flash flash-alert" role="alert" aria-labelledby="form-errors-heading">
@@ -81,12 +81,12 @@
     </div>
     <div data-position-fields-target="rows">
       <%= form.fields_for :alumni_positions, include_id: false do |position| %>
-        <%= render "position_fields", position: position %>
+        <%= render "alumni/position_fields", position: position %>
       <% end %>
     </div>
     <template data-position-fields-target="template">
       <%= form.fields_for :alumni_positions, AlumniPosition.new, child_index: "NEW_RECORD", include_id: false do |position| %>
-        <%= render "position_fields", position: position %>
+        <%= render "alumni/position_fields", position: position %>
       <% end %>
     </template>
     <button type="button" class="button button-secondary" data-action="position-fields#add" data-position-fields-target="addButton">Add position</button>

@@ -7,15 +7,114 @@ class MyProfilesTest < ActionDispatch::IntegrationTest
     @previous_profile.update!(user: nil)
   end
 
+  test "full profile saves nested fields and invalid submission retains every entered value" do
+    sign_in_as(@user)
+    attributes = {
+      first_name: "", last_name: "Retained", graduation_year: 2025,
+      nationality: "Canada", profession: "Engineer", share_contact_info: "1",
+      contact_methods_attributes: { "0" => { contact_type: "email", contact_value: "retained@example.com" } },
+      alumni_positions_attributes: { "0" => { title: "Treasurer", start_year: 2020, end_year: 2021 } }
+    }
+    assert_no_difference [ "Alumnus.count", "ContactMethod.count", "AlumniPosition.count" ] do
+      post my_profile_path, params: { alumnus: attributes }
+      assert_response :unprocessable_entity
+    end
+    assert_nil @user.reload.alumnus
+    assert_select "input[name='alumnus[last_name]'][value=Retained]"
+    assert_select "input[name='alumnus[nationality]'][value=Canada]"
+    assert_select "input[name='alumnus[profession]'][value=Engineer]"
+    assert_select "input[name='alumnus[graduation_year]'][value='2025']"
+    assert_select "input[type=email][value='retained@example.com']"
+    assert_select "input[value=Treasurer]"
+    assert_select "input[type=checkbox][name='alumnus[share_contact_info]'][checked]"
+
+    attributes[:first_name] = "Saved"
+    assert_difference [ "Alumnus.count", "ContactMethod.count", "AlumniPosition.count" ], 1 do
+      post my_profile_path, params: { alumnus: attributes }
+    end
+    profile = @user.reload.alumnus
+    assert_redirected_to alumnus_path(profile)
+    assert_equal [ "Saved", "Retained", 2025, "Canada", "Engineer", true ],
+      [ profile.first_name, profile.last_name, profile.graduation_year, profile.nationality, profile.profession, profile.share_contact_info ]
+    assert_equal "retained@example.com", profile.contact_methods.sole.contact_value
+    assert_equal [ "Treasurer", 2020, 2021 ], profile.alumni_positions.sole.attributes.values_at("title", "start_year", "end_year")
+  end
+
+  test "manager explicitly links an approved member once without changing profile details" do
+    sign_in_as(users(:manager))
+    get alumnus_path(@previous_profile)
+    assert_select "form[action=?]", link_member_alumnus_path(@previous_profile)
+    assert_select "select[name=user_id] option[value=?]", @user.id.to_s
+    original = @previous_profile.attributes.except("user_id", "updated_by_user_id", "updated_at")
+    assert_no_difference [ "Alumnus.count", "User.count" ] do
+      patch link_member_alumnus_path(@previous_profile), params: { user_id: @user.id }
+    end
+    assert_redirected_to alumnus_path(@previous_profile)
+    assert_equal @user.id, @previous_profile.reload.user_id
+    assert_equal users(:manager).id, @previous_profile.updated_by_user_id
+    assert_equal original, @previous_profile.attributes.except("user_id", "updated_by_user_id", "updated_at")
+    patch link_member_alumnus_path(@previous_profile), params: { user_id: users(:unlinked_member).id }
+    assert_equal @user.id, @previous_profile.reload.user_id
+    get alumnus_path(@previous_profile)
+    assert_select "form[action=?]", link_member_alumnus_path(@previous_profile), count: 0
+    sign_in_as(@user)
+    get my_profile_path
+    assert_redirected_to alumnus_path(@previous_profile)
+    get edit_alumnus_path(@previous_profile)
+    assert_response :success
+  end
+
+  test "members cannot link accounts and manager linking rejects ineligible targets" do
+    sign_in_as(@user)
+    get alumnus_path(@previous_profile)
+    assert_select "form[action=?]", link_member_alumnus_path(@previous_profile), count: 0
+    patch link_member_alumnus_path(@previous_profile), params: { user_id: @user.id }
+    assert_response :forbidden
+    assert_nil @previous_profile.reload.user_id
+
+    sign_in_as(users(:manager))
+    target = users(:unlinked_member)
+    [ { active: false }, { active: true, public_test_account: true },
+      { public_test_account: false, role: "manager" } ].each do |attributes|
+      target.update!(attributes)
+      patch link_member_alumnus_path(@previous_profile), params: { user_id: target.id }
+      assert_nil @previous_profile.reload.user_id
+    end
+    target.update!(role: "member")
+    other = Alumnus.create!(first_name: "Other", last_name: "Profile", user: target,
+      created_by_user: users(:manager), updated_by_user: users(:manager))
+    patch link_member_alumnus_path(@previous_profile), params: { user_id: target.id }
+    assert_nil @previous_profile.reload.user_id
+    other.update!(user: nil)
+    @previous_profile.remove!(by: users(:manager))
+    patch link_member_alumnus_path(@previous_profile), params: { user_id: target.id }
+    assert_nil @previous_profile.reload.user_id
+  end
+
+  test "a member linked after opening creation cannot create a duplicate" do
+    sign_in_as(@user)
+    get my_profile_path
+    @previous_profile.update!(user: @user)
+    assert_no_difference "Alumnus.count" do
+      post my_profile_path, params: { alumnus: { first_name: "Duplicate", last_name: "Profile" } }
+    end
+    assert_redirected_to alumnus_path(@previous_profile)
+  end
+
   test "unlinked alumni can navigate to explicit creation without GET creating a record" do
     sign_in_as(@user)
 
     assert_no_difference "Alumnus.count" do
       get alumni_path
-      assert_select "nav a[href=?]", my_profile_path, text: "My profile"
+      assert_select "nav a[href=?]", my_profile_path, text: "Create my profile"
       get my_profile_path
       assert_response :success
       assert_select "form[action=?][method=post]", my_profile_path
+      assert_select "input[name='alumnus[first_name]'][value=?]", @user.first_name
+      assert_select "input[name='alumnus[last_name]'][value=?]", @user.last_name
+      assert_select "input[type=email][value=?]", @user.email
+      assert_select "input[name='alumnus[profession]'][translate=no]"
+      assert_select "form[data-action='keydown->alumni-form#preventImplicitSubmit']"
       assert_nil @user.reload.alumnus
     end
   end
@@ -42,21 +141,22 @@ class MyProfilesTest < ActionDispatch::IntegrationTest
 
     profile = @user.reload.alumnus
     assert_response :see_other
-    assert_redirected_to edit_alumnus_path(profile)
-    assert_equal [ @user.first_name, @user.last_name ], [ profile.first_name, profile.last_name ]
+    assert_redirected_to alumnus_path(profile)
+    assert_equal [ "Forged", "Identity" ], [ profile.first_name, profile.last_name ]
     assert_equal @user.id, profile.user_id
     assert_equal @user.id, profile.created_by_user_id
     assert_equal @user.id, profile.updated_by_user_id
-    assert_nil profile.graduation_year
+    assert_equal 2026, profile.graduation_year
     assert_equal original, @previous_profile.reload.attributes
   end
 
   test "created profile is editable by its owner but other records remain protected" do
     sign_in_as(@user)
-    post my_profile_path
+    post my_profile_path, params: { alumnus: { first_name: "My", last_name: "Profile" } }
     profile = @user.reload.alumnus
     follow_redirect!
     assert_response :success
+    get edit_alumnus_path(profile)
     assert_select "form[action=?]", alumnus_path(profile)
 
     patch alumnus_path(profile), params: { alumnus: {
@@ -77,7 +177,7 @@ class MyProfilesTest < ActionDispatch::IntegrationTest
 
   test "repeated POST reuses the same profile without changing saved details" do
     sign_in_as(@user)
-    post my_profile_path
+    post my_profile_path, params: { alumnus: { first_name: "My", last_name: "Profile" } }
     profile = @user.reload.alumnus
     profile.update!(first_name: "Already edited", graduation_year: 2024)
     original = profile.attributes
@@ -86,7 +186,7 @@ class MyProfilesTest < ActionDispatch::IntegrationTest
       2.times do
         post my_profile_path
         assert_response :see_other
-        assert_redirected_to edit_alumnus_path(profile)
+        assert_redirected_to alumnus_path(profile)
       end
     end
     assert_equal original, profile.reload.attributes
@@ -103,7 +203,7 @@ class MyProfilesTest < ActionDispatch::IntegrationTest
     assert_no_difference "Alumnus.count" do
       post my_profile_path
       assert_response :see_other
-      assert_redirected_to edit_alumnus_path(@previous_profile)
+      assert_redirected_to alumnus_path(@previous_profile)
     end
     assert_equal original, @previous_profile.reload.attributes
   end
@@ -129,7 +229,7 @@ class MyProfilesTest < ActionDispatch::IntegrationTest
     assert_redirected_to alumni_path
     assert_no_difference "Alumnus.count" do
       post my_profile_path
-      assert_redirected_to edit_alumnus_path(@previous_profile)
+      assert_redirected_to alumnus_path(@previous_profile)
     end
     follow_redirect!
     assert_response :success
@@ -175,12 +275,12 @@ class MyProfilesTest < ActionDispatch::IntegrationTest
     member = users(:unlinked_member)
     sign_in_as(member)
     get alumni_path
-    assert_select "nav a[href=?]", my_profile_path, text: "My profile"
+    assert_select "nav a[href=?]", my_profile_path, text: "Create my profile"
     assert_difference "Alumnus.count", 1 do
-      post my_profile_path
+      post my_profile_path, params: { alumnus: { first_name: member.first_name, last_name: member.last_name } }
     end
     profile = member.reload.alumnus
-    assert_redirected_to edit_alumnus_path(profile)
+    assert_redirected_to alumnus_path(profile)
     assert_equal member, profile.created_by_user
   end
 
