@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_29_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_02_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -60,12 +60,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_29_000001) do
     t.bigint "alumnus_id", null: false
     t.datetime "created_at", null: false
     t.integer "end_year"
-    t.bigint "isa_position_id", null: false
     t.integer "start_year", null: false
+    t.string "title", null: false
     t.datetime "updated_at", null: false
-    t.index ["alumnus_id", "isa_position_id", "start_year"], name: "index_alumni_positions_uniqueness", unique: true
+    t.index "alumnus_id, lower((title)::text), start_year", name: "index_alumni_positions_uniqueness", unique: true
     t.index ["alumnus_id"], name: "index_alumni_positions_on_alumnus_id"
-    t.index ["isa_position_id"], name: "index_alumni_positions_on_isa_position_id"
+    t.check_constraint "btrim(title::text) <> ''::text", name: "alumni_positions_title_present"
     t.check_constraint "end_year IS NULL OR end_year >= start_year", name: "alumni_positions_year_order_check"
   end
 
@@ -79,14 +79,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_29_000001) do
     t.index ["alumnus_id", "contact_type"], name: "index_contact_methods_one_primary_per_type", unique: true, where: "is_primary"
     t.index ["alumnus_id"], name: "index_contact_methods_on_alumnus_id"
     t.check_constraint "contact_type::text = ANY (ARRAY['email'::character varying::text, 'phone'::character varying::text, 'linkedin'::character varying::text, 'other'::character varying::text])", name: "contact_methods_contact_type_check"
-  end
-
-  create_table "isa_positions", force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.text "description"
-    t.string "title", null: false
-    t.datetime "updated_at", null: false
-    t.index "lower((title)::text)", name: "index_isa_positions_on_lower_title", unique: true
   end
 
   create_table "users", force: :cascade do |t|
@@ -112,6 +104,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_29_000001) do
   add_foreign_key "alumni", "users", column: "updated_by_user_id", on_delete: :restrict
   add_foreign_key "alumni", "users", on_delete: :nullify
   add_foreign_key "alumni_positions", "alumni", on_delete: :cascade
-  add_foreign_key "alumni_positions", "isa_positions", on_delete: :restrict
   add_foreign_key "contact_methods", "alumni", on_delete: :cascade
 end

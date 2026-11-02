@@ -10,6 +10,12 @@
 #   rescue handling in this file, with the views and tests in the same commits.
 # Reviewed, tested and edited by the INTLSTUD_502 team. Full specifications are
 #   archived in the project notebook appendix; see README, "AI and LLM Disclaimer".
+#
+# AI-assisted code. Tool: Claude Code (Claude Opus 5.5), November 2026.
+# Prompt (summarized): implement the remaining Sprint 3 Jira stories from their
+#   acceptance criteria, starting with free-text positions and country (SCRUM-79).
+# Response: the Sprint 3 changes to this controller and to the models, views,
+#   migrations and tests that carry a Sprint 3 story reference.
 
 class AlumniController < ApplicationController
   before_action :require_manager, only: [ :new, :create, :destroy, :deleted, :restore ]
@@ -87,7 +93,7 @@ class AlumniController < ApplicationController
 
   def show
     scope = current_user.manager? ? Alumnus.all : Alumnus.active
-    @alumnus = scope.includes(:contact_methods, :deleted_by_user, alumni_positions: :isa_position).find(params[:id])
+    @alumnus = scope.includes(:contact_methods, :deleted_by_user, :alumni_positions).find(params[:id])
     @contacts_by_type = @alumnus.contact_methods.group_by(&:contact_type)
     @position_history = @alumnus.alumni_positions.sort_by { |position| [ -position.start_year, position.id ] }
   rescue ActiveRecord::RecordNotFound
@@ -108,7 +114,6 @@ class AlumniController < ApplicationController
   end
 
   def prepare_form
-    @isa_positions = IsaPosition.order(:title)
     %w[email phone].each do |type|
       unless @alumnus.contact_methods.any? { |contact| contact.contact_type == type && !contact.marked_for_destruction? }
         @alumnus.contact_methods.build(contact_type: type)
@@ -121,7 +126,7 @@ class AlumniController < ApplicationController
     params.require(:alumnus).permit(
       :first_name, :last_name, :graduation_year, :nationality,
       contact_methods_attributes: [ :id, :contact_type, :contact_value, :_destroy ],
-      alumni_positions_attributes: [ :id, :isa_position_id, :start_year, :end_year, :_destroy ]
+      alumni_positions_attributes: [ :id, :title, :start_year, :end_year, :_destroy ]
     )
   end
 end

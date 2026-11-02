@@ -17,19 +17,19 @@ class AlumniCreationTest < ApplicationSystemTestCase
     fill_in "Email", with: "not-an-email"
     fill_in "Phone", with: "979-555-0199"
     within all(".position-row").first do
-      select "President", from: "Position"
+      fill_in "Position title", with: "President"
       fill_in "Start year", with: "2023"
       fill_in "End year", with: "2024"
     end
 
     click_button "Add position"
     within all(".position-row").last do
-      select "Treasurer", from: "Position"
+      fill_in "Position title", with: "Treasurer"
       fill_in "Start year", with: "2024"
     end
     click_button "Add position"
     within all(".position-row").last do
-      select "President", from: "Position"
+      fill_in "Position title", with: "President"
       fill_in "Start year", with: "2020"
       click_button "Remove position"
     end
@@ -43,12 +43,12 @@ class AlumniCreationTest < ApplicationSystemTestCase
     assert_field "Phone", with: "979-555-0199"
     assert_selector ".position-row", count: 2
     within all(".position-row").first do
-      assert_selector :select, "Position", selected: "President"
+      assert_field "Position title", with: "President"
       assert_field "Start year", with: "2023"
       assert_field "End year", with: "2024"
     end
     within all(".position-row").last do
-      assert_selector :select, "Position", selected: "Treasurer"
+      assert_field "Position title", with: "Treasurer"
       assert_field "Start year", with: "2024"
       assert_field "End year", with: ""
     end
@@ -96,7 +96,7 @@ class AlumniCreationTest < ApplicationSystemTestCase
       fill_in "Email", with: "confirmed@example.com"
       click_button "Add position"
       within all(".position-row").last do
-        select "Treasurer", from: "Position"
+        fill_in "Position title", with: "Treasurer"
         fill_in "Start year", with: "2023"
         find_field("Start year").send_keys(:enter)
         fill_in "Start year", with: "2024"

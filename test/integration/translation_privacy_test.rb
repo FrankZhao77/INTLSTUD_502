@@ -12,7 +12,7 @@ class TranslationPrivacyTest < ActionDispatch::IntegrationTest
       assert_select "[translate='no']", text: contact.contact_value
     end
     alumnus.alumni_positions.each do |position|
-      assert_select "[translate='no']", text: position.isa_position.title
+      assert_select "[translate='no']", text: position.title
     end
   end
 

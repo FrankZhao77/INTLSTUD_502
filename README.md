@@ -12,13 +12,13 @@ Directory records use `Alumnus` (`alumni`), contacts use `ContactMethod`, and ye
 
 All three roles can search the directory by a full or partial name, regardless of case. Search matches the displayed first-name/last-name combination, preserves directory ordering, and treats `%` and `_` as literal characters. Clear restores the complete directory; unmatched queries display "No alumni found".
 
-Managers can use **Add Alumni** to create directory records. First and last name are required; graduation year, contacts, and ISA history are optional. Each entered position requires a position and start year, with an optional end year. **Add position** and **Remove position** support repeated terms. Invalid submissions retain all entered values and save no partial record. Creator/updater IDs are assigned by the server; form submissions cannot assign an account owner or change audit IDs.
+Managers can use **Add Alumni** to create directory records. First and last name are required; graduation year, contacts, and ISA history are optional. Each entered position requires a title and start year, with an optional end year. **Add position** and **Remove position** support repeated terms. Invalid submissions retain all entered values and save no partial record. Creator/updater IDs are assigned by the server; form submissions cannot assign an account owner or change audit IDs.
 
-The position drop-down includes all ISA positions. Use separate rows for repeated terms with different start years. End years cannot precede start years; leave the end year blank for an ongoing term displayed as **YYYY – to present**. Record pages show the most recent start year first, with saved-entry order breaking ties. Removing a row takes effect only after saving.
+Position titles are typed freely because they change from year to year; managers can correct any title on the record. Use separate rows for repeated terms with different start years. End years cannot precede start years; leave the end year blank for an ongoing term displayed as **YYYY – to present**. Record pages show the most recent start year first, with saved-entry order breaking ties. Removing a row takes effect only after saving.
 
 Managers can edit any directory record; members can edit only the record already linked to their account. Both edit-page and update requests enforce this rule. Editing preserves the record ID, account link, and creator; successful saves record the current updater. Clearing an existing contact deletes that contact, and removing a position deletes that history entry. Invalid edits save none of the changes.
 
-Nationality/country is optional free text on create/edit forms. Managers and the linked member can update it; other members cannot. The record page shows **Not provided** when it is blank, and entered nationality text is excluded from translation.
+Country is optional free text on create/edit forms and is stored in the `nationality` column. Managers and the linked member can update it; other members cannot. The record page and directory list show **Not provided** when it is blank, and entered country text is excluded from translation.
 
 Members see **My profile** in the main navigation. It opens their linked active record, where **Edit** updates their details. An approved request creates that profile automatically with the requested name and graduation year. Existing or pre-registered member accounts without a linked record can choose **Create my profile** to create their own record and open the edit form. Repeated submissions reuse the same profile. If the linked profile is removed, the member cannot sign in until a manager restores it; they contact ISA to be let back in.
 
@@ -219,3 +219,11 @@ are summarized in the header of `app/controllers/help_controller.rb`.
 
 **Reference:** Claude Code, Claude Opus 5.5. Code generated for INTLSTUD_502,
 October 11, 2026.
+
+Sprint 3 stories from free-text positions (SCRUM-79) onward were implemented
+with Claude Code (Claude Opus 5.5) from the acceptance criteria in the team's
+Jira stories. The prompt and response are summarized in the header of
+`app/controllers/alumni_controller.rb`.
+
+**Reference:** Claude Code, Claude Opus 5.5. Code generated for INTLSTUD_502,
+November 2026.

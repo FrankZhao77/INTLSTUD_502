@@ -20,7 +20,7 @@ export default class extends Controller {
     } while (this.rowsTarget.querySelector(`[name*="[${index}]"]`))
 
     this.rowsTarget.insertAdjacentHTML("beforeend", this.templateTarget.innerHTML.replaceAll("NEW_RECORD", index))
-    this.rowsTarget.lastElementChild.querySelector("select").focus()
+    this.rowsTarget.lastElementChild.querySelector("[data-position-required]").focus()
   }
 
   remove(event) {
