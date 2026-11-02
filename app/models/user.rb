@@ -38,7 +38,7 @@ class User < ApplicationRecord
   # public_test_account marks accounts left over from earlier open staging testing.
   # They were never approved, so they must request access like anyone else.
   def eligible_for_access_request?(uid:)
-    public_test_account? && active? && (google_uid.blank? || google_uid == uid)
+    public_test_account? && active? && !record_removed? && (google_uid.blank? || google_uid == uid)
   end
 
   def update_access(attributes)
