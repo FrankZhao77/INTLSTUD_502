@@ -183,28 +183,27 @@ class AccessRequestTest < ActiveSupport::TestCase
     assert request.reload.rejected?
   end
 
-  test "approval adopts a legacy account preserving its removed profile and audit ownership" do
+  test "US-24 0.3 pending legacy request cannot approve an account after its profile is removed" do
     user = users(:member)
-    user.update!(public_test_account: true, role: "manager", google_uid: "applicant-google")
-    profile = user.alumnus
-    profile.update!(created_by_user: user, updated_by_user: user, deleted_at: Time.current,
-                    deleted_by_user: users(:manager))
-    preserved_profile = profile.attributes
+    user.update!(public_test_account: true, google_uid: "applicant-google")
     request = AccessRequest.create!(request_attributes.merge(email: user.email))
+    profile = user.alumnus
+    profile.remove!(by: users(:manager))
+    preserved_profile = profile.reload.attributes
+    preserved_user = user.reload.attributes
+
     assert_no_difference [ "User.count", "Alumnus.count" ] do
-      request.decide!(manager: users(:manager), decision: "approved")
+      assert_raises(AccessRequest::DecisionError) do
+        request.decide!(manager: users(:manager), decision: "approved")
+      end
     end
-    assert_equal user.id, User.find_by!(email: request.email).id
-    # Sprint 3 US-24: approval preserves the removal, so the person still cannot
-    # sign in until a manager restores the record.
     assert_not user.reload.login_allowed?
-    assert user.record_removed?
-    assert_equal "member", user.role
-    assert_equal "Taylor", user.first_name
-    assert_equal "Example", user.last_name
-    assert_equal request.google_uid, user.google_uid
+    assert_not user.eligible_for_access_request?(uid: request.google_uid)
+    assert_equal preserved_user, user.attributes
     assert_equal preserved_profile, profile.reload.attributes
-    assert request.reload.approved?
+    assert request.reload.pending?
+    assert_nil request.decided_at
+    assert_nil request.decided_by_user_id
   end
 
   test "legacy approval creates a missing alumni profile and binds the verified identity" do
