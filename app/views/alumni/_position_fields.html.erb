@@ -6,15 +6,15 @@
   <div class="form-grid">
     <div class="form-field">
       <%= position.label :title, "Position title" %>
-      <%= position.text_field :title, translate: "no", data: { position_value: true, position_required: true, position_original: position.object.title_in_database.to_s } %>
+      <%= position.text_field :title, translate: "no", data: { position_value: true, position_required: true } %>
     </div>
     <div class="form-field">
       <%= position.label :start_year, "Start year" %>
-      <%= position.number_field :start_year, step: 1, translate: "no", data: { position_value: true, position_start_year: true, position_original: position.object.start_year_in_database.to_s } %>
+      <%= position.number_field :start_year, step: 1, translate: "no", data: { position_value: true } %>
     </div>
     <div class="form-field">
       <%= position.label :end_year, "End year" %>
-      <%= position.number_field :end_year, step: 1, translate: "no", data: { position_value: true, position_original: position.object.end_year_in_database.to_s } %>
+      <%= position.number_field :end_year, step: 1, translate: "no", data: { position_value: true } %>
     </div>
   </div>
   <button type="button" class="button button-secondary" data-action="position-fields#remove">Remove position</button>

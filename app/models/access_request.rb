@@ -100,7 +100,6 @@ class AccessRequest < ApplicationRecord
       contact = profile.contact_methods.find { |entry| entry.contact_type == type } || profile.contact_methods.build(contact_type: type)
       contact.contact_value = value
     end
-    profile.save!
     remaining_positions = profile.alumni_positions.to_a
     positions.each do |attributes|
       position = AlumniPosition.new(attributes)
@@ -108,23 +107,21 @@ class AccessRequest < ApplicationRecord
       if match_index
         saved = remaining_positions.delete_at(match_index)
         saved.end_year = position.end_year if saved.end_year.blank? && position.end_year.present?
-        saved.save!(context: :stored_submission) if saved.changed?
       else
-        position.alumnus = profile
-        position.save!(context: :stored_submission)
+        profile.alumni_positions << position
       end
     end
+    profile.save!
   end
 
   def valid_positions
     unless positions.is_a?(Array) && positions.all? { |row| row.is_a?(Hash) && (row.keys - %w[title start_year end_year]).empty? }
-      errors.add(:positions, "must contain position titles, start years, and optional end years")
+      errors.add(:positions, "must contain position titles and optional years")
       return
     end
-    context = :stored_submission unless new_record? || will_save_change_to_positions?
     positions.each do |attributes|
       position = AlumniPosition.new(attributes.merge("alumnus" => Alumnus.new))
-      unless position.valid?(context)
+      unless position.valid?
         position.errors.full_messages.each { |message| errors.add(:positions, message) }
       end
     end

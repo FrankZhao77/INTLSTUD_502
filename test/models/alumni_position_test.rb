@@ -14,18 +14,12 @@ class AlumniPositionTest < ActiveSupport::TestCase
     assert_includes position.errors.attribute_names, :end_year
   end
 
-  test "new terms require a start year while legacy terms retain their display" do
+  test "US-16 0.2 0.3 0.4 optional years validate and render independently" do
     [ [ nil, nil, "" ], [ nil, 2025, "2025" ],
       [ 2025, nil, "2025 – to present" ], [ 2025, 2026, "2025 – 2026" ] ].each do |start_year, end_year, label|
       position = AlumniPosition.new(alumnus: alumni(:name_only), title: "President",
                                     start_year: start_year, end_year: end_year)
-      if start_year
-        assert position.valid?, position.errors.full_messages.join(", ")
-      else
-        assert_not position.valid?
-        assert_includes position.errors[:start_year], "is required"
-        position = insert_legacy_position(alumni(:name_only), title: "President", end_year: end_year)
-      end
+      assert position.valid?, position.errors.full_messages.join(", ")
       assert_equal label, position.years_held
       assert_equal start_year.present? && end_year.nil?, position.current?
     end
@@ -55,7 +49,7 @@ class AlumniPositionTest < ActiveSupport::TestCase
   end
 
   test "identical title and start years persist as independent history entries" do
-    [ 2025 ].each do |start_year|
+    [ nil, 2025 ].each do |start_year|
       first = alumni(:name_only).alumni_positions.create!(title: "President", start_year: start_year, end_year: 2026)
       second = alumni(:name_only).alumni_positions.create!(title: "President", start_year: start_year, end_year: 2027)
       assert_not_equal first.id, second.id
@@ -66,22 +60,5 @@ class AlumniPositionTest < ActiveSupport::TestCase
       first.destroy!
       assert_equal 2027, second.reload.end_year
     end
-  end
-
-  test "legacy history can remain unchanged but edits require a start year" do
-    position = insert_legacy_position(alumni(:name_only), title: "Legacy")
-    assert position.valid?
-    assert_not position.update(title: "Corrected")
-    assert_includes position.errors[:start_year], "is required"
-    assert_equal "Legacy", position.reload.title
-    assert position.update(title: "Corrected", start_year: 2020)
-  end
-
-  test "clearing a dated term start year is rejected without changing history" do
-    position = alumni_positions(:amir_president)
-    original = position.attributes
-    assert_not position.update(start_year: nil, title: "Unsaved")
-    assert_includes position.errors[:start_year], "is required"
-    assert_equal original, position.reload.attributes
   end
 end

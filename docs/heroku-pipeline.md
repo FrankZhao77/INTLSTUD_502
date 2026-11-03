@@ -65,11 +65,10 @@ legacy protection endpoint is not readable by the current account, so required
 review approval was not independently verified. Follow the teammate-approval
 release process regardless; also require the sixth check, `coverage`.
 
-Use [the authoritative UAT checklist](../UAT_CHECKLIST.md) for acceptance:
-144 exact criteria from `THIS ONE!!!!!!!.xlsx`. The earlier 151-row v4
-checklist is historical, not current compliance. All criteria remain unchecked
-until target-environment acceptance; local evidence does not establish customer
-training, service ownership, actual mail receipt, or production acceptance.
+Use [the complete UAT v4 checklist](../UAT_V4_CHECKLIST.md) for acceptance.
+Its 151 criteria are unchecked: local evidence does not mean production
+acceptance. Seventeen criteria need manual evidence; three implemented
+criteria still need customer clarification.
 
 Verify build and release SHAs after each deployment: a green PR, a branch
 merge, and a successful release are distinct evidence. Production remains
@@ -119,11 +118,8 @@ behind both `main` and staging in the snapshot above.
    unused lookup rows and lookup identifiers need an archive or explicitly
    approved treatment. Do not claim every datum is preserved by the migration.
    Pending additions cover full access-request profiles, sharing preferences,
-   legacy nullable position years and repeated terms. New or edited positions
-   require a start year; the end year remains optional. Preserve existing
-   yearless history and unchanged stored request submissions, without invented
-   dates. This validation change adds no migration. Review actual database
-   migration versions rather than inferring them from branch ancestry.
+   optional position years and repeated terms. Review actual database migration
+   versions rather than inferring them from branch ancestry.
 4. After a teammate merges the promotion, the production owner must manually
    deploy the accepted `main` revision using the existing GitHub connection.
    Auto-deploy is off. Do not use pipeline promotion while production is

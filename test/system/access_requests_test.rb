@@ -17,11 +17,9 @@ class AccessRequestsSystemTest < ApplicationSystemTestCase
     fill_in "Current profession / employer", with: "Engineer"
     fill_in "Phone number", with: "+56 12345"
     fill_in "Position title", with: "Volunteer"
-    fill_in "Start year", with: "2024"
     click_button "Add position"
     within all(".position-row").last do
       fill_in "Position title", with: "President"
-      fill_in "Start year", with: "2024"
       fill_in "End year", with: "2025"
     end
     click_button "Request Access"

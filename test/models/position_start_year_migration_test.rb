@@ -15,8 +15,8 @@ class PositionStartYearMigrationTest < ActiveSupport::TestCase
     assert start_year_column.null
     assert_equal before, AlumniPosition.order(:id).map(&:attributes)
 
-    title_only = insert_legacy_position(alumni(:name_only), title: "Cultural liaison")
-    end_only = insert_legacy_position(alumni(:name_only), title: "Secretary", end_year: 2025)
+    title_only = alumni(:name_only).alumni_positions.create!(title: "Cultural liaison")
+    end_only = alumni(:name_only).alumni_positions.create!(title: "Secretary", end_year: 2025)
     assert_nil title_only.reload.start_year
     assert_nil end_only.reload.start_year
     assert_equal 2025, end_only.end_year
@@ -26,8 +26,8 @@ class PositionStartYearMigrationTest < ActiveSupport::TestCase
 
   test "US-16 rollback refuses missing years without changing or discarding any position" do
     migration = MakePositionStartYearOptional.new
-    insert_legacy_position(alumni(:name_only), title: "Cultural liaison")
-    insert_legacy_position(alumni(:name_only), title: "Secretary", end_year: 2025)
+    alumni(:name_only).alumni_positions.create!(title: "Cultural liaison")
+    alumni(:name_only).alumni_positions.create!(title: "Secretary", end_year: 2025)
     before = AlumniPosition.order(:id).map(&:attributes)
 
     error = assert_raises(ActiveRecord::IrreversibleMigration) { migration.down }

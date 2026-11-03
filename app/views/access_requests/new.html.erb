@@ -42,7 +42,7 @@
     </div>
     <fieldset data-controller="position-fields">
       <legend>Positions held</legend>
-      <p id="position-help">Positions are optional. If you enter a position, its title and start year are required. Leave the end year blank if you still hold it.</p>
+      <p id="position-help">Enter any position title. Start and end years are optional.</p>
       <div data-position-fields-target="rows">
         <% (@access_request.positions.presence || [{}]).each_with_index do |attributes, index| %>
           <%= fields_for "access_request[positions_attributes][#{index}]", AlumniPosition.new(attributes) do |position| %>

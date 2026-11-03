@@ -3,9 +3,6 @@ class AlumniPosition < ApplicationRecord
 
   normalizes :title, with: ->(title) { title.squish }
 
-  # Preserve untouched legacy history and transfers of already-stored requests.
-  validates :start_year, presence: { message: "is required" },
-                         if: -> { validation_context != :stored_submission && (new_record? || changed?) }
   validates :start_year, :end_year, numericality: { only_integer: true }, allow_nil: true
   validates :end_year, numericality: { greater_than_or_equal_to: :start_year },
                        if: -> { start_year.present? && end_year.present? }

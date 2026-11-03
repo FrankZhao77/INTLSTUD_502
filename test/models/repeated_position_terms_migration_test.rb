@@ -4,7 +4,7 @@ require Rails.root.join("db/migrate/20261103000004_allow_repeated_position_terms
 class RepeatedPositionTermsMigrationTest < ActiveSupport::TestCase
   test "rollback and upgrade preserve histories and restore the original expression index" do
     migration = AllowRepeatedPositionTerms.new
-    2.times { insert_legacy_position(alumni(:name_only), title: "President", end_year: 2026) }
+    2.times { alumni(:name_only).alumni_positions.create!(title: "President", end_year: 2026) }
     before = AlumniPosition.order(:id).map(&:attributes)
 
     migration.down

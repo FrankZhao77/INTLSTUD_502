@@ -32,11 +32,6 @@ class ActiveSupport::TestCase
     OmniAuth.config.test_mode = @previous_omniauth_test_mode
   end
 
-  def insert_legacy_position(alumnus, **attributes)
-    result = AlumniPosition.insert!({ alumnus_id: alumnus.id, start_year: nil, end_year: nil }.merge(attributes))
-    AlumniPosition.find(result.rows.first.first)
-  end
-
   def google_auth_for(user, **overrides)
     OmniAuth::AuthHash.new({
       provider: "google_oauth2",
