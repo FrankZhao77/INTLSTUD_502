@@ -185,6 +185,8 @@ a:hover {
   color: #f0dfc3;
 }
 
+.site-header nav { gap: 0.65rem; }
+
 .site-header nav > a {
   padding: 0.35rem 0.6rem;
   border: 1px solid transparent;
