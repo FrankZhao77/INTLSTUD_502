@@ -11,7 +11,7 @@
   <tbody>
     <% @users.each do |user| %>
       <tr id="<%= dom_id(user) %>">
-        <td translate="no"><%= user.first_name %> <%= user.last_name %></td>
+        <td translate="no"><%= user.full_name %></td>
         <td translate="no"><%= user.email %></td>
         <td><%= ApplicationHelper::ROLE_LABELS.fetch(user.role) %></td>
         <td><%= user_access_status(user) %></td>

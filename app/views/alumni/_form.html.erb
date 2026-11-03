@@ -1,5 +1,5 @@
 <%# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb. %>
-<%= form_with model: @alumnus, class: "alumni-form", html: { novalidate: true },
+<%= form_with model: @alumnus, url: local_assigns[:form_url], class: "alumni-form", html: { novalidate: true },
               data: { controller: "alumni-form", action: "keydown->alumni-form#preventImplicitSubmit" } do |form| %>
   <% if @alumnus.errors.any? %>
     <div class="flash flash-alert" role="alert" aria-labelledby="form-errors-heading">
@@ -15,7 +15,7 @@
   <fieldset class="detail-card">
     <legend>Alumni details</legend>
     <div class="with-help">
-      <p>First name and last name are required. All other details are optional.</p>
+      <p>First name is required. Last name and all other details are optional. If you use a single name, enter it as your first name.</p>
       <%= help_tip("Alumni details", anchor: "editing") { "Graduation year, if given, must be a whole year between 1900 and 2100." } %>
     </div>
     <div class="form-grid">
@@ -25,11 +25,11 @@
       </div>
       <div class="form-field">
         <%= form.label :last_name, "Last name" %>
-        <%= form.text_field :last_name, required: true, autocomplete: "family-name", translate: "no" %>
+        <%= form.text_field :last_name, autocomplete: "family-name", translate: "no" %>
       </div>
       <div class="form-field">
         <%= form.label :graduation_year, "Graduation year" %>
-        <%= form.number_field :graduation_year, step: 1 %>
+        <%= form.number_field :graduation_year, step: 1, translate: "no" %>
       </div>
       <div class="form-field">
         <%= form.label :nationality, "Country" %>
@@ -77,16 +77,16 @@
     <legend>ISA position history</legend>
     <div class="with-help">
       <p id="position-help">Optional. Type a title for each position. Both years are optional: a start year alone means "to present", an end year alone is shown on its own, and no years shows only the title.</p>
-      <%= help_tip("ISA position history", anchor: "editing") { "Add position adds another entry. Remove position takes an entry off the form; on a saved record it is deleted when you save. The same position cannot be entered twice with the same start year." } %>
+      <%= help_tip("ISA position history", anchor: "editing") { "Add position adds another entry. Remove position takes an entry off the form; on a saved record it is deleted when you save. The same position title may be entered more than once, including with the same start year." } %>
     </div>
     <div data-position-fields-target="rows">
       <%= form.fields_for :alumni_positions, include_id: false do |position| %>
-        <%= render "position_fields", position: position %>
+        <%= render "alumni/position_fields", position: position %>
       <% end %>
     </div>
     <template data-position-fields-target="template">
       <%= form.fields_for :alumni_positions, AlumniPosition.new, child_index: "NEW_RECORD", include_id: false do |position| %>
-        <%= render "position_fields", position: position %>
+        <%= render "alumni/position_fields", position: position %>
       <% end %>
     </template>
     <button type="button" class="button button-secondary" data-action="position-fields#add" data-position-fields-target="addButton">Add position</button>

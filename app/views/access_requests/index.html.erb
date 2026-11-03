@@ -9,14 +9,56 @@
       <tbody>
         <% @access_requests.each do |request| %>
           <tr id="access_request_<%= request.id %>">
-            <td translate="no"><%= request.name %></td>
+            <td>
+              <details>
+                <summary><span translate="no"><%= request.name %></span></summary>
+                <dl>
+                  <% { "Country" => request.country, "Current profession / employer" => request.profession, "Phone number" => request.phone }.each do |label, value| %>
+                    <dt><%= label %></dt>
+                    <dd><% if value.present? %><span translate="no"><%= value %></span><% else %>Not provided<% end %></dd>
+                  <% end %>
+                  <dt>Requested contact sharing</dt>
+                  <dd><%= request.share_contact_info? ? "Share with other members" : "Do not share with other members" %></dd>
+                  <dt>Positions held</dt>
+                  <dd>
+                    <% if request.positions.empty? %>
+                      Not provided
+                    <% else %>
+                      <ul><% request.positions.each do |position| %>
+                        <li><span translate="no"><%= position["title"] %></span>
+                          <% if position["start_year"].present? %><span translate="no"><%= position["start_year"] %></span> –
+                            <% if position["end_year"].present? %><span translate="no"><%= position["end_year"] %></span><% else %>to present<% end %>
+                          <% elsif position["end_year"].present? %><span translate="no"><%= position["end_year"] %></span><% end %>
+                        </li>
+                      <% end %></ul>
+                    <% end %>
+                  </dd>
+                </dl>
+              </details>
+            </td>
             <td translate="no"><%= request.email %></td>
             <td translate="no"><%= request.graduation_year %></td>
             <td><%= request.created_at.strftime("%Y-%m-%d %H:%M UTC") %></td>
             <td><%= request.status.capitalize %></td>
             <td>
               <% if request.pending? && request.email != current_user.email %>
-                <%= button_to "Approve", approve_access_request_path(request), method: :patch %>
+                <% matches = request.matching_alumni.to_a %>
+                <% if matches.any? %>
+                  <p>Link fills only blank details and contact types, preserves existing positions, and adds new position terms. Existing information, including the existing profile's contact sharing setting, is never overwritten. The member can change sharing on their profile after approval.</p>
+                  <%= form_with url: approve_access_request_path(request), method: :patch do |form| %>
+                    <% matches.each do |candidate| %>
+                      <p>This may be the same person as <span translate="no"><%= candidate.full_name %></span>.</p>
+                      <label>
+                        <%= radio_button_tag :linked_alumnus_id, candidate.id, false %>
+                        <span translate="no"><%= candidate.full_name %> (#<%= candidate.id %>)</span>
+                      </label>
+                    <% end %>
+                    <%= button_tag "Link and approve", name: "approval_choice", value: "link" %>
+                    <%= button_tag "Keep separate and approve", name: "approval_choice", value: "keep_separate" %>
+                  <% end %>
+                <% else %>
+                  <%= button_to "Approve", approve_access_request_path(request), method: :patch %>
+                <% end %>
                 <%= button_to "Reject", reject_access_request_path(request), method: :patch %>
               <% elsif request.pending? %>
                 You cannot decide your own request.

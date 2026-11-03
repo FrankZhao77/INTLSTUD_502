@@ -48,8 +48,17 @@ class AlumniPositionTest < ActiveSupport::TestCase
     end
   end
 
-  test "rejects the same position and start year twice for one alumnus" do
-    duplicate = alumni_positions(:amir_president).dup
-    assert_not duplicate.valid?
+  test "identical title and start years persist as independent history entries" do
+    [ nil, 2025 ].each do |start_year|
+      first = alumni(:name_only).alumni_positions.create!(title: "President", start_year: start_year, end_year: 2026)
+      second = alumni(:name_only).alumni_positions.create!(title: "President", start_year: start_year, end_year: 2027)
+      assert_not_equal first.id, second.id
+      assert_equal [ 2026, 2027 ], [ first.reload.end_year, second.reload.end_year ]
+
+      first.update!(end_year: 2028)
+      assert_equal 2027, second.reload.end_year
+      first.destroy!
+      assert_equal 2027, second.reload.end_year
+    end
   end
 end

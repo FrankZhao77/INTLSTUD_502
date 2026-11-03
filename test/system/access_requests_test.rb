@@ -13,7 +13,16 @@ class AccessRequestsSystemTest < ApplicationSystemTestCase
     # Sprint 3 US-08: requesters no longer choose a role; everyone joins as a member.
     assert_no_selector "input[type=radio][name='access_request[requested_role]']"
     fill_in "Graduation year", with: "2026"
-    click_button "Submit request"
+    fill_in "Country", with: "Chile"
+    fill_in "Current profession / employer", with: "Engineer"
+    fill_in "Phone number", with: "+56 12345"
+    fill_in "Position title", with: "Volunteer"
+    click_button "Add position"
+    within all(".position-row").last do
+      fill_in "Position title", with: "President"
+      fill_in "End year", with: "2025"
+    end
+    click_button "Request Access"
     assert_text "Your request was sent"
     assert_text "waiting for approval"
     assert_no_link "Amir Alum"
@@ -25,6 +34,12 @@ class AccessRequestsSystemTest < ApplicationSystemTestCase
     click_link "Pending requests (1)"
     assert_text "Taylor Corrected"
     assert_text "system-requester@example.com"
+    find("summary", text: "Taylor Corrected").click
+    assert_text "Chile"
+    assert_text "Engineer"
+    assert_text "+56 12345"
+    assert_text "Volunteer"
+    assert_text "President"
     click_button "Approve"
     assert_text "Access request approved"
     assert_no_button "Approve"
@@ -46,6 +61,10 @@ class AccessRequestsSystemTest < ApplicationSystemTestCase
     assert_field "First name", with: "Taylor"
     assert_field "Last name", with: "Corrected"
     assert_field "Graduation year", with: "2026"
+    assert_field "Country", with: "Chile"
+    assert_field "Current profession / employer", with: "Engineer"
+    assert_field "Phone", with: "+56 12345"
+    assert_equal 2, user.alumnus.alumni_positions.count
     fill_in "Graduation year", with: "2027"
     click_button "Save"
     assert_current_path alumnus_path(user.alumnus)

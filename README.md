@@ -15,6 +15,7 @@ All three roles can search the directory by a full or partial name, regardless o
 Managers can press **Export** on the directory (US-21) to download a CSV that opens in Excel, with one row per alumnus: name, email, phone, graduation year, country, profession, and positions held. It contains exactly the alumni the current filters show, never removed records. Members receive "Not permitted". Typed text a spreadsheet would run as a formula is exported as plain text.
 
 Members choose **Share my contact information with other members** on their profile (US-22, on by default, stored as `alumni.share_contact_info`). When it is off, the server sends other members "Not shared" instead of contact values; managers and the owner still see them, and the manager export is unaffected.
+The full access request also offers this checkbox, on by default, and stores the preference in `access_requests.share_contact_info` (migration `20261103000003`, dependent on the full-profile request migration). Approval copies it to a newly created profile. **Link** preserves the existing profile's sharing setting, whether on or off: approval never silently changes another person's recorded privacy choice. The expanded review shows the requested preference and explains this merge policy. After approval the member can change the linked profile's setting themselves.
 
 Managers can use **Add Alumni** to create directory records. First and last name are required; graduation year, contacts, and ISA history are optional. Each entered position requires a title and start year, with an optional end year. **Add position** and **Remove position** support repeated terms. Invalid submissions retain all entered values and save no partial record. Creator/updater IDs are assigned by the server; form submissions cannot assign an account owner or change audit IDs.
 
@@ -24,7 +25,7 @@ Managers can edit any directory record; members can edit only the record already
 
 Country is optional free text on create/edit forms and is stored in the `nationality` column. Managers and the linked member can update it; other members cannot. The record page and directory list show **Not provided** when it is blank, and entered country text is excluded from translation. **Current profession / employer** (US-26) is also optional free text on the same forms, shown on the record page and excluded from translation.
 
-Members see **My profile** in the main navigation. It opens their linked active record, where **Edit** updates their details. An approved request creates that profile automatically with the requested name and graduation year. Existing or pre-registered member accounts without a linked record can choose **Create my profile** to create their own record and open the edit form. Repeated submissions reuse the same profile. If the linked profile is removed, the member cannot sign in until a manager restores it; they contact ISA to be let back in.
+Approved members without a linked record see **Create my profile**. It opens a prefilled full profile form without saving anything until **Save**; invalid submissions retain their input. Once saved, navigation becomes **My profile** and opens the linked record. Repeated submissions reuse that profile. Approved requests create or explicitly link a profile automatically. Removed-profile members must contact ISA to regain access.
 
 On create/edit forms, Enter in name, contact, and year fields does not submit the form. Save deliberately by clicking **Save** or focusing it and pressing Enter. Enter still submits the directory search.
 
@@ -69,6 +70,8 @@ Only text sent to Google consumes the project's shared character quota; adding l
 
 The selected language is remembered for one year in a SameSite=Lax cookie, including across navigation and sign-out/sign-in. Menus, labels, flash messages, validation errors, static submit buttons, and confirmation prompts are translated; choosing English restores their original text. Person-entered names, contact values, position titles, search terms, and editable fields are excluded with `translate="no"` / `.notranslate`; exclusions apply to active and removed profiles and audit names. Use only synthetic records on staging.
 
+Newly added position rows use the same translator: only inserted static labels/buttons are collected, original English is retained for reset, and typed values are not sent. Translation failures keep an honest local status message rather than calling the failing service again to translate its own error. Browser translation regressions mock the provider and OAuth to check dynamic rows, privacy, literal refresh, navigation, sign-out/sign-in, and English reset; they do not establish real Spanish quality or live provider availability.
+
 ## Google OAuth configuration
 
 Create a Google OAuth web client, configure its consent screen and permitted test users where applicable, and set `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` locally or through deployment secrets.
@@ -89,13 +92,13 @@ User.create!(first_name: "First", last_name: "Last",
              email: "actual-google-email@example.com", role: "member")
 ```
 
-Use the approved role (`manager` or `member`). Both name fields are required. If the person already has a directory record, an authorized operator must verify ownership and link that record through `Alumnus.user` before they create another one. The database enforces one linked profile per account; never infer ownership from matching names or contact emails. Members without an existing record can use **My profile → Create my profile** after signing in.
+Use the approved role (`manager` or `member`). First name is required; last name is optional, so a single-word name is accepted. If the person already has a directory record, a manager can open its page and use **Link a member account**, selecting the approved, active member after verifying ownership. Only active unlinked profiles and approved unlinked members can be linked. The database enforces one linked profile per account; matching names or emails alone never establish ownership. Members without an existing record can use **Create my profile** after signing in.
 
-Alternatively, share `/access_requests/new` or choose **Request access** on the sign-in page. Google verifies and pre-fills the name and email; the requester can correct their name and provide a graduation year (1900–2100, optional if unknown). First and last names are required for the existing account model; single-name applicants should contact `SUPPORT_EMAIL` for assistance. Pending and rejected applicants see their status on subsequent sign-in, not a new form. A deactivated account cannot use this flow to regain access.
+Alternatively, share `/access_requests/new` or choose **Request access** on the sign-in page. Google verifies and pre-fills the protected email and editable name. Name and graduation year (1900–2100, expected year for current students) are required; country, profession, phone and position titles with optional years are optional. A single-word name is accepted; no surname is required. Pending and rejected applicants see their status on subsequent sign-in, not a new form. Deactivated or removed accounts must contact ISA rather than re-request access.
 
 The shared link automatically starts Google sign-in using a CSRF-protected POST, without an extra click. A **Continue with Google** button remains available when JavaScript is disabled.
 
-Managers open **Pending requests (n)** on the directory to review the newest pending requests first. Approval creates an active account with the requested role and verified Google identity in the same transaction as the decision. An active, unapproved legacy account with matching email and compatible Google identity is approved in place instead: its ID, linked profile, and audit ownership are preserved. Alumni approval creates a linked profile from the request's name and graduation year only if none exists; it never duplicates or restores an existing removed profile. A new profile records the approving manager as creator/updater. Any failure rolls back the account, profile, and decision together. ISA-member approvals create no profile; rejection grants no access. Decisions are final, and managers cannot decide their own requests. Approval also emails the requester (US-23) at their Google address with a link to the site, once per approval. The email is sent after the approval is saved, so a delivery failure leaves the approval in place and tells the manager to contact the person directly. Production sends mail only when `SMTP_ADDRESS` is configured; see `.env.example`. Existing approved accounts using **Request access** sign in with their stored role rather than registering again. Run migration `20261013000001_create_access_requests.rb` before deploying this flow; profile onboarding uses the existing schema.
+Managers open **Pending requests (n)** and expand a name to review the full submission. Approval creates or adopts an eligible account as a member with its verified Google identity and a complete profile in one transaction. Active unlinked profiles matching the normalized full name or contact email are flagged: the manager must explicitly choose a candidate and **Link and approve**, or **Keep separate and approve**. Linking preserves populated details, contacts and position terms, fills blank fields/contact types, and adds new position terms without overwriting an existing term's years. Candidate eligibility is checked again under lock. The request records the approved account, linked profile (when selected), and decision choice. Decisions are final, self-decisions are forbidden, and failures roll back the account, profile and decision together. Approval mail uses the existing post-commit send path; mail failure does not revoke approval. Apply migration `20261103000002_add_full_profile_to_access_requests.rb` after the optional-position-year migration `20261103000001` before deploying this flow.
 
 The Google migration preserves existing password digests and makes the column nullable for accounts without a local password. There is no password sign-in screen. Restoring the old NOT NULL constraint requires addressing passwordless rows first.
 
@@ -115,6 +118,12 @@ first assign another approved, active account the manager role.
 testing. They must use **Request access**, verify with Google, and obtain manager approval.
 Changing their stored role or reactivating them is not approval.
 Inactive accounts cannot use requests to bypass deactivation.
+
+Approved members without a linked record can open **Create my profile**, complete
+the profile form, and **Save**. Approving a full access request creates the profile
+from the reviewed submission, or links an existing record when the manager explicitly
+chooses it. Managers can also link an approved, unlinked member from an existing
+record's **Link a member account** section.
 
 ## Demo data
 

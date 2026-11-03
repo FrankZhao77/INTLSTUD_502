@@ -21,6 +21,11 @@ team before handoff; they are not yet decided.
   **TEAM TO CONFIRM** who owns this repository after handoff.
 - Known issues: **TEAM TO CONFIRM** where the list is kept.
 
+The header highlights the current section while keeping the signed-in person's
+name and role visible. A member's own record and edit form highlight **My profile**;
+an unlinked member's creation form highlights **Create my profile** until saved.
+**Directory**, **Users**, and **Help** highlight their respective sections.
+
 ## How to report a problem
 
 Email the support address with the page or feature involved, what you were trying
@@ -62,11 +67,28 @@ position migration cannot recreate discarded lookup descriptions, unused lookup
 rows, original IDs, or case variants. Recovering those requires a pre-migration
 backup, not an ordinary migration rollback. See [the deployment guide](heroku-pipeline.md).
 
+Identical position titles and start years are allowed as independent history entries,
+including entries without a start year. Edit or remove the intended entry only.
+The repeated-position migration removes the old unique index; rollback refuses
+when case-insensitive title/start-year duplicates with a supplied start year would
+violate that index. It never deletes or rewrites histories. Do not remove real
+history to force a rollback. Entries with no start year do not conflict under the
+original index's NULL semantics.
+
 ### Google sign-in
 
 Google sign-in uses an OAuth client in a Google Cloud project. Its allowed callback
 URL must include `https://<site address>/auth/google_oauth2/callback`. The client ID
 and secret are stored in the Heroku app's config, never in the code.
+
+For approved members without a profile, the verified Google display name prefills
+the new-profile form for that session only. Members can correct it before saving;
+sign-in never replaces saved account or profile names. If Google supplies no name,
+the form uses the stored account name. Signing out clears the prefill.
+
+When approving a request by linking an existing profile, matching position titles
+(ignoring case and surrounding spaces) and start years reuse the saved term.
+A submitted end year fills a blank end year only; saved end years are preserved.
 
 ### Google Translate
 
