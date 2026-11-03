@@ -25,7 +25,7 @@ class AlumniDirectoryTest < ActionDispatch::IntegrationTest
     alumnus = alumni(:amir)
     alumnus.contact_methods.create!(contact_type: "email", contact_value: "amir.work@example.com")
     alumnus.contact_methods.create!(contact_type: "phone", contact_value: "979-555-0101")
-    sign_in_as(users(:isa_member))
+    sign_in_as(users(:unlinked_member))
     get alumni_path
     link = css_select(".directory-table a").find { |element| element.text == alumnus.full_name }
 
@@ -81,18 +81,18 @@ class AlumniDirectoryTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
     assert_select "h1", text: "Record not found"
-    assert_select "main a[href=?]", alumni_path, text: "Back to directory"
+    assert_select "main a[href=?]", alumni_path, text: "Back to Directory"
     get alumni_path
     assert_response :success
   end
 
-  test "US02 0.6 ISA members have read only directory and record navigation" do
-    sign_in_as(users(:isa_member))
+  test "US02 0.6 members have read only directory and other people's record navigation" do
+    sign_in_as(users(:unlinked_member))
 
     [ alumni_path, alumnus_path(alumni(:amir)) ].each do |path|
       get path
       assert_response :success
-      assert_select "nav", text: /ISA member/
+      assert_select "nav", text: /Member/
       assert_no_record_mutation_controls
     end
   end
@@ -118,7 +118,7 @@ class AlumniDirectoryTest < ActionDispatch::IntegrationTest
 
   test "My profile navigation follows removal restoration and account unlinking" do
     profile = alumni(:amir)
-    sign_in_as(users(:alumni_student))
+    sign_in_as(users(:member))
     get alumni_path
     link = css_select("nav a").find { |element| element.text == "My profile" }
     assert_not_nil link
@@ -129,15 +129,13 @@ class AlumniDirectoryTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: profile.full_name
     assert_select "a[href=?]", edit_alumnus_path(profile), text: "Edit"
 
+    # Sprint 3 US-24: removing the record ends the member's access.
     profile.remove!(by: users(:manager))
-    get alumni_path
-    assert_select "nav a[href=?]", my_profile_path, text: "My profile"
     get my_profile_path
-    assert_response :success
-    assert_select "form[action=?]", my_profile_path, count: 0
-    assert_select "a[href=?]", edit_alumnus_path(profile), count: 0
+    assert_redirected_to login_path
 
     profile.restore!(by: users(:manager))
+    sign_in_as(users(:member))
     get alumni_path
     assert_select "nav a[href=?]", my_profile_path, text: "My profile"
     get my_profile_path
@@ -145,20 +143,19 @@ class AlumniDirectoryTest < ActionDispatch::IntegrationTest
 
     profile.update!(user: nil)
     get alumni_path
-    assert_select "nav a[href=?]", my_profile_path, text: "My profile"
+    assert_select "nav a[href=?]", my_profile_path
     get my_profile_path
     assert_response :success
     assert_select "form[action=?][method=post]", my_profile_path
   end
 
-  test "linked accounts in other roles do not receive alumni profile navigation" do
-    [ users(:manager), users(:isa_member) ].each do |user|
-      alumni(:amir).update!(user: user)
-      sign_in_as(user)
-      get alumni_path
-      assert_response :success
-      assert_select "nav a", text: "My profile", count: 0
-    end
+  test "linked managers do not receive member profile navigation" do
+    user = users(:manager)
+    alumni(:amir).update!(user: user)
+    sign_in_as(user)
+    get alumni_path
+    assert_response :success
+    assert_select "nav a", text: "My profile", count: 0
   end
 
   private

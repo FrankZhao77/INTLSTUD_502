@@ -1,6 +1,7 @@
 class AccessRequestsController < ApplicationController
   skip_before_action :require_login, only: %i[new create status]
   before_action :require_manager, only: %i[index approve reject]
+  before_action :refuse_denied_request_identity, only: %i[new create]
   before_action :require_request_identity, only: :create
 
   def new
@@ -13,14 +14,19 @@ class AccessRequestsController < ApplicationController
 
   def create
     identity = session[:access_request_identity]
-    if User.exists?(email: identity.fetch("email"))
+    known_user = User.find_by(email: identity.fetch("email"))
+    if (known_user && !known_user.eligible_for_access_request?(uid: identity.fetch("uid"))) ||
+        User.where(google_uid: identity.fetch("uid")).where.not(id: known_user&.id).exists?
       reset_session
       return redirect_to login_path, alert: "Please sign in again to check your account access."
     end
     existing = AccessRequest.where(email: identity.fetch("email")).newest_first.first
     return show_status_for(existing) if existing
 
-    @access_request = AccessRequest.new(params.require(:access_request).permit(:name, :requested_role, :graduation_year))
+    @access_request = AccessRequest.new(params.require(:access_request).permit(
+      :name, :graduation_year, :country, :profession, :phone, :share_contact_info,
+      positions_attributes: [ :title, :start_year, :end_year ]
+    ))
     @access_request.email = identity.fetch("email")
     @access_request.google_uid = identity.fetch("uid")
     if @access_request.save
@@ -54,8 +60,12 @@ class AccessRequestsController < ApplicationController
 
   private
 
+  def refuse_denied_request_identity
+    redirect_to login_path, alert: session[:access_request_denial] if session[:access_request_denial]
+  end
+
   def require_manager
-    render plain: "Not permitted", status: :forbidden unless current_user.manager?
+    render "alumni/forbidden", status: :forbidden unless current_user.manager?
   end
 
   def require_request_identity
@@ -73,9 +83,27 @@ class AccessRequestsController < ApplicationController
     redirect_to access_request_status_path, notice: notice, status: :see_other
   end
 
+  # Sprint 3 (US-23): runs after the approval is saved, so a mail failure cannot undo it.
+  def approval_email_sent?(access_request)
+    return false unless AccessRequestMailer.perform_deliveries
+
+    site_url = root_url(**AccessRequestMailer.default_url_options)
+    AccessRequestMailer.with(access_request: access_request, site_url: site_url).approved.deliver_now
+    true
+  rescue StandardError => error
+    Rails.logger.error("Approval email failed for access request #{access_request.id}: #{error.class}")
+    false
+  end
+
   def decide(decision)
-    AccessRequest.find(params[:id]).decide!(manager: current_user, decision: decision)
-    redirect_to access_requests_path, notice: "Access request #{decision}.", status: :see_other
+    access_request = AccessRequest.find(params[:id])
+    access_request.decide!(manager: current_user, decision: decision,
+                          approval_choice: params[:approval_choice], linked_alumnus_id: params[:linked_alumnus_id])
+    notice = "Access request #{decision}."
+    if decision == "approved" && !approval_email_sent?(access_request)
+      notice += " The approval email could not be sent, so please let them know they can sign in."
+    end
+    redirect_to access_requests_path, notice: notice, status: :see_other
   rescue AccessRequest::DecisionError => error
     redirect_to access_requests_path, alert: error.message, status: :see_other
   rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique

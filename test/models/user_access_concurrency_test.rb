@@ -6,13 +6,13 @@ class UserAccessConcurrencyTest < ActiveSupport::TestCase
 
   test "competing changes cannot remove both remaining active managers" do
     first = users(:manager)
-    second = users(:isa_member)
+    second = users(:unlinked_member)
     originals = [ first, second ].to_h { |user| [ user.id, user.attributes.slice("role", "active") ] }
     threads = nil
 
-    [ [ { role: "alumni_student" }, { role: "isa_member" } ],
+    [ [ { role: "member" }, { role: "member" } ],
       [ { active: false }, { active: false } ],
-      [ { role: "alumni_student" }, { active: false } ] ].each do |changes|
+      [ { role: "member" }, { active: false } ] ].each do |changes|
       first.update!(role: "manager", active: true)
       second.update!(role: "manager", active: true)
       ready = Queue.new

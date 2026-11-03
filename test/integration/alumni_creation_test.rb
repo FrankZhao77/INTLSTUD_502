@@ -7,6 +7,24 @@ class AlumniCreationTest < ActionDispatch::IntegrationTest
     sign_in_as(users(:manager))
   end
 
+  test "manager creates and edits single names with an optional surname" do
+    get new_alumnus_path
+    assert_select 'input[name="alumnus[first_name]"][required]'
+    assert_select 'input[name="alumnus[last_name]"][required]', count: 0
+    assert_difference "Alumnus.count", 1 do
+      post alumni_path, params: { alumnus: { first_name: "Nadia" } }
+    end
+    record = Alumnus.order(:id).last
+    assert_equal "", record.last_name
+    patch alumnus_path(record), params: { alumnus: { first_name: "Corrected", last_name: "" } }
+    assert_redirected_to alumnus_path(record)
+    assert_equal "Corrected", record.reload.full_name
+    patch alumnus_path(record), params: { alumnus: { first_name: " ", last_name: "", profession: "Retained" } }
+    assert_response :unprocessable_entity
+    assert_select 'input[name="alumnus[profession]"][value="Retained"]'
+    assert_equal "Corrected", record.reload.full_name
+  end
+
   test "US-04 AC 0.4 manager can save names without optional children" do
     get new_alumnus_path
     assert_response :success
@@ -15,7 +33,7 @@ class AlumniCreationTest < ActionDispatch::IntegrationTest
       assert_no_difference [ "ContactMethod.count", "AlumniPosition.count", "User.count" ] do
         post alumni_path, params: { alumnus: names.merge(
           contact_methods_attributes: [ { contact_type: "email", contact_value: "" }, { contact_type: "phone", contact_value: " " } ],
-          alumni_positions_attributes: [ { isa_position_id: "", start_year: "", end_year: "" } ]
+          alumni_positions_attributes: [ { title: "", start_year: "", end_year: "" } ]
         ) }
       end
     end
@@ -42,7 +60,7 @@ class AlumniCreationTest < ActionDispatch::IntegrationTest
     record = Alumnus.order(:id).last
     assert_equal 2025, record.graduation_year
     assert_equal [ [ "email", "nadia@example.com" ], [ "phone", "979-555-0123" ] ], record.contact_methods.order(:contact_type).pluck(:contact_type, :contact_value)
-    assert_equal [ [ isa_positions(:president).id, 2022, 2023 ], [ isa_positions(:president).id, 2024, nil ] ], record.alumni_positions.order(:start_year).pluck(:isa_position_id, :start_year, :end_year)
+    assert_equal [ [ "President", 2022, 2023 ], [ "President", 2024, nil ] ], record.alumni_positions.order(:start_year).pluck(:title, :start_year, :end_year)
   end
 
   test "US-04 AC 0.5 blank names reject the complete submission" do
@@ -70,13 +88,11 @@ class AlumniCreationTest < ActionDispatch::IntegrationTest
     assert_select 'input[name*="[end_year]"][value="2023"]'
   end
 
-  test "partial invalid and duplicate position terms reject all writes" do
-    [ [ { isa_position_id: isa_positions(:president).id } ],
-      [ { start_year: "2022" } ],
+  test "untitled and invalid position terms reject all writes" do
+    [ [ { start_year: "2022" } ],
       [ { end_year: "2023" } ],
       [ term.merge(start_year: "invalid") ],
-      [ term.merge(end_year: "2021") ],
-      [ term, term ] ].each do |positions|
+      [ term.merge(end_year: "2021") ] ].each do |positions|
       assert_no_creation do
         post alumni_path, params: { alumnus: names.merge(
           contact_methods_attributes: [ { contact_type: "email", contact_value: "nadia@example.com" } ],
@@ -88,7 +104,7 @@ class AlumniCreationTest < ActionDispatch::IntegrationTest
   end
 
   test "US-04 AC 0.8 both nonmanager roles are forbidden from opening or submitting creation" do
-    [ :alumni_student, :isa_member ].each do |role|
+    [ :member, :unlinked_member ].each do |role|
       sign_in_as(users(role))
       get new_alumnus_path
       assert_response :forbidden
@@ -104,9 +120,9 @@ class AlumniCreationTest < ActionDispatch::IntegrationTest
 
   test "owner audit and nested ownership injection cannot override manager ownership" do
     post alumni_path, params: { alumnus: names.merge(
-      user_id: users(:isa_member).id,
-      created_by_user_id: users(:isa_member).id,
-      updated_by_user_id: users(:alumni_student).id,
+      user_id: users(:unlinked_member).id,
+      created_by_user_id: users(:unlinked_member).id,
+      updated_by_user_id: users(:member).id,
       contact_methods_attributes: [ { contact_type: "email", contact_value: "nadia@example.com", alumnus_id: alumni(:amir).id, is_primary: true } ],
       alumni_positions_attributes: [ term.merge(alumnus_id: alumni(:amir).id) ]
     ) }
@@ -143,7 +159,7 @@ class AlumniCreationTest < ActionDispatch::IntegrationTest
   end
 
   def term
-    { isa_position_id: isa_positions(:president).id, start_year: "2022", end_year: "2023" }
+    { title: "President", start_year: "2022", end_year: "2023" }
   end
 
   def assert_no_creation(&block)

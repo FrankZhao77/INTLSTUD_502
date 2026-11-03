@@ -2,32 +2,33 @@
 
 # Heroku pipeline
 
-## Current deployment — read-only snapshot, 2026-10-13 UTC
+## Deployment snapshot — 2026-11-03 UTC
 
 - Pipeline: https://dashboard.heroku.com/pipelines/52e7deeb-2aea-451a-804a-218a215c4ab1
 - Staging: https://isa-alumni-staging-frank-afc5f196de95.herokuapp.com/
-  Current successful release **v27** uses commit
-  `44a71f372cfc7289efacce46538fd1e2026ef763` (translation caching, PR #43).
-  Its build succeeded at 2026-10-13T01:46:27Z; the release completed at
-  2026-10-13T01:47:02Z.
-- Staging GitHub integration is now verified as `branch=test`,
-  `auto_deploy=true`, `wait_for_ci=true`. This supersedes the October 9
-  `main` wiring and manual feature deployment recorded previously.
+  Successful release **v46** uses `ffcd1013a1d726fd235b943082834409ae051eb0`.
+  GitHub integration is `branch=test`, `auto_deploy=true`, `wait_for_ci=true`.
 - Production: https://isa-alumni-production-8eaccc654221.herokuapp.com/
-  (customer-owned). Current successful release **v7** still uses
-  `7f53e23cc158ad812d2cc4ed4ffe7e83d57eceb8`; its last code deployment was
-  v5 on September 28. The v6/v7 releases changed configuration, not code.
-- Production GitHub integration is verified as `branch=main`,
-  `auto_deploy=false`, `wait_for_ci=true`. Merging the promotion PR does
-  **not** automatically deploy production.
-- The pipeline currently contains only the staging app in its staging stage.
-  Production is not attached; a staging-to-production pipeline promotion is
-  not available without separately approved owner configuration.
-- Evidence: Heroku releases, current slug commit metadata, build metadata,
-  pipeline couplings, and authenticated read-only GitHub-integration metadata
-  for each app UUID. No database was accessed or cloud setting changed.
-  Config values were not inspected; OAuth validity, translation credentials,
-  normal-role behavior, and current config-name inventory remain unverified.
+  Successful release **v9** still uses `5e3fabf7e146f484af750c12b4e7559001a4e71b`.
+  The latest release, on October 14, changed configuration rather than code.
+  GitHub integration is `branch=main`, `auto_deploy=false`, `wait_for_ci=true`.
+  Merging the promotion PR does **not** automatically deploy production.
+- The authenticated app inventory contains production and Frank's staging app,
+  not two staging apps. Only staging is attached to the pipeline; production
+  cannot receive a pipeline promotion without separately approved wiring changes.
+- Read-only evidence: Heroku release/slug and GitHub-integration metadata,
+  pipeline couplings, config-name inventory, and `pg:backups` output.
+  Production currently has **no listed backups or restores**. A restorable
+  pre-release backup is a release prerequisite, not completed evidence.
+- Both apps have database, OAuth and Translate config names. Neither has
+  `APP_HOST`, `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`,
+  `MAIL_FROM` or `SUPPORT_EMAIL` config names. Verify effective runtime
+  configuration and arrange ISA-owned mail credentials before claiming delivery.
+  No secret values are published here.
+- The existing authenticated production session opens Directory and Help;
+  Help has no current-navigation marker yet. Staging opens the sign-in page.
+  These observations do not validate the unmerged feature changes or a fresh
+  OAuth login.
 - Keep each app's configuration and database separate. A deployment does not
   copy either. Never restore staging data into production.
 
@@ -45,8 +46,29 @@ Require review and all six CI checks (`scan_ruby`, `scan_js`, `lint`, `test`,
 `system-test`, `coverage`) before a teammate merges. Validate the resulting
 `test` SHA on staging; then use a reviewed `test -> main` promotion PR.
 Do not push directly to long-lived branches. Draft
-[#38](https://github.com/FrankZhao77/INTLSTUD_502/pull/38) is the promotion
-vehicle, not evidence that all pending Sprint 2 work is merged or deployed.
+[#93](https://github.com/FrankZhao77/INTLSTUD_502/pull/93) is the Sprint 3
+promotion vehicle; #38 is already merged. Keep #93 draft until integration,
+staging evidence and migration readiness are complete, then request teammate
+approval before an authorized teammate merges it.
+
+Merge security [#89](https://github.com/FrankZhao77/INTLSTUD_502/pull/89) first.
+The initial #93 security scan correctly fails against the old `test` dependency
+versions; do not suppress it. The corrected feature heads pass all six checks.
+Integrate position histories #90 before full-profile requests #80, and #80
+before dependent sharing #81. Integrate header #91 and full-profile behavior
+before navigation #92; preserve both implementations in shared layout conflicts.
+Help #88 follows its documented workflows (#80–87 and #90). Recheck all six jobs
+on the final combined `test` SHA; individual feature checks are insufficient.
+
+`main` reports protected status and five required check contexts. The full
+legacy protection endpoint is not readable by the current account, so required
+review approval was not independently verified. Follow the teammate-approval
+release process regardless; also require the sixth check, `coverage`.
+
+Use [the complete UAT v4 checklist](../UAT_V4_CHECKLIST.md) for acceptance.
+Its 151 criteria are unchecked: local evidence does not mean production
+acceptance. Seventeen criteria need manual evidence; three implemented
+criteria still need customer clarification.
 
 Verify build and release SHAs after each deployment: a green PR, a branch
 merge, and a successful release are distinct evidence. Production remains
@@ -71,21 +93,33 @@ behind both `main` and staging in the snapshot above.
 - OAuth uses `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`, with
   each app's own Google callback allowlist. Translation uses
   `GOOGLE_TRANSLATE_API_KEY`; `SUPPORT_EMAIL` supplies the help/rejection contact.
-- Require `APP_DEPLOYMENT=production` and `PUBLIC_MANAGER_TESTING=false`
-  (or unset) in production. These are required deployment settings, not
-  claims that current cloud values were inspected.
+- Approval emails require the app's canonical HTTPS `APP_HOST`, `SMTP_ADDRESS`,
+  `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` and `MAIL_FROM`, using an
+  ISA-owned sender. Setup steps are in `docs/support-handoff.md`. The pending
+  approval-mail change disables delivery when the host or SMTP address is
+  absent; approval still succeeds and the manager is warned. Actual inbox
+  receipt remains a manual acceptance check.
+- Every app, including staging, uses approved, active accounts and stored roles.
 
 ## Deployment workflow
 
 1. Merge reviewed feature PRs into `test` only after their six CI checks pass.
    Staging auto-deploys `test` after CI; inspect its successful build and
    release and match the full SHA rather than assuming the deployment ran.
-2. Verify `/` and `/up`, then perform authorized normal-role smoke checks.
-   Public-manager staging mode cannot prove manager/alumni/ISA authorization:
-   normal-role verification needs public testing disabled in an authorized
-   isolated environment. Never use real alumni data for evidence.
+2. Verify `/` and `/up`, then perform authorized normal-role smoke checks with
+   real Google accounts on ordinary staging. A redirect to Google or a synthetic
+   callback does not prove a completed OAuth login. Use synthetic directory
+   records, never real alumni personal data, for evidence.
 3. Review the full `test -> main` diff, migration inventory, per-app ENV
    requirements, and rollback compatibility before approving promotion.
+   Capture and verify a restorable production backup before deployment. Review
+   the intentional two-role consolidation and position-lookup conversion:
+   the latter drops the lookup table after copying used titles, so descriptions,
+   unused lookup rows and lookup identifiers need an archive or explicitly
+   approved treatment. Do not claim every datum is preserved by the migration.
+   Pending additions cover full access-request profiles, sharing preferences,
+   optional position years and repeated terms. Review actual database migration
+   versions rather than inferring them from branch ancestry.
 4. After a teammate merges the promotion, the production owner must manually
    deploy the accepted `main` revision using the existing GitHub connection.
    Auto-deploy is off. Do not use pipeline promotion while production is
@@ -118,89 +152,22 @@ OAuth requires per-app callback URLs and credentials before deployed sign-in
 can be verified. Uploaded files will need persistent object storage before
 use on Heroku, and Action Cable requires a configured supported backend if enabled.
 
-## Public manager testing
+## Earlier public feature testing (removed)
 
-This feature is default-off and must only be enabled after code review, a
-successful staging deployment/migration, and confirmation that **all staging
-alumni/contact data is safe for public access and modification**. The migration
-adds `users.public_test_account` with a false default; it does not promote or
-register existing production users.
+Staging used to open Google entry and session-only role previews through
+`PUBLIC_MANAGER_TESTING`. That mode has been removed from the code, so the
+variable has no effect and can be deleted from the staging app. The screenshots in
+`docs/evidence/SPRINT2/STAGING_FEATURE_TESTING/` record how it behaved at the time.
 
-### Historical staging verification — 2026-10-09
+Accounts created during that testing keep `users.public_test_account=true` and show
+as **Awaiting approval**. They cannot sign in until they request access and a manager
+approves them, which keeps their user ID and profile. Keep the column and its
+migration, and do not bulk approve or delete those accounts.
 
-The following is historical evidence, not a new database inspection or proof
-of current configuration. The read-only snapshot above supersedes its release
-and branch information.
-
-- Staging release v18 was recorded with `APP_DEPLOYMENT=staging` and
-  `PUBLIC_MANAGER_TESTING=true`; production was v7 with the public flag unset.
-  These values were not re-read during Sprint 2 promotion preparation.
-- Before opening access, staging contained eight demo profiles whose contact
-  rows all used `example.com` email addresses, in its separate database.
-- `/up` returned the healthy page. The live login page showed the public-test
-  warning, and its Google button reached Google's sign-in screen for staging.
-- A transaction on the deployed app exercised registration of an unknown
-  account and confirmed its public-account marker, manager access, and allowed
-  login. It was rolled back and no smoke account was retained.
-- This is not proof of a completed real Google login. A tester must complete
-  Google authentication; any Google Cloud audience/domain restrictions remain
-  outside the application flag. No Google settings were changed.
-- Brakeman was updated from 8.0.6 to 8.1.0 to clear its latest-version check;
-  the scan reported no warnings, and all six CI jobs passed for `ab0c5a96`.
-
-### Activation and shutdown
-
-
-1. Verify the target is `isa-alumni-staging-frank`, not the customer app. Confirm
-   its Postgres attachment is distinct from production. Never restore a staging
-   database backup into production.
-2. Keep the production configuration restricted: `PUBLIC_MANAGER_TESTING=false`
-   (or unset) and `APP_DEPLOYMENT=production`. Do not copy configuration between
-   apps. Review apps default to disabled in `app.json`.
-3. Deploy reviewed code and run its release migration with public testing still
-   disabled. Check deployment/release success before changing access.
-4. Only on the isolated staging app, activate:
-
-   ```sh
-   heroku config:set PUBLIC_MANAGER_TESTING=true APP_DEPLOYMENT=staging --app isa-alumni-staging-frank
-   ```
-
-5. Verify the public-test warning, a real previously unregistered Google account's
-   manager access, and the continued rejection of unverified/disabled identities.
-   Google Cloud restrictions may require separate authorized configuration;
-   this flag does not bypass them. Do not alter production's Google policy.
-6. Disable public access when testing ends:
-
-   ```sh
-   heroku config:set PUBLIC_MANAGER_TESTING=false --app isa-alumni-staging-frank
-   ```
-
-   Public-only accounts then lose access, including existing sessions on their
-   next request. Existing registered users regain their stored role permissions.
-
-Only the exact string `true` opts in. If it is paired with a missing or
-non-`staging` deployment marker, initialization raises and the app does not
-start. Both Heroku apps run `RAILS_ENV=production`; that value is deliberately
-not used to distinguish them. Administrators who can change both configuration
-values remain a trust boundary.
-
-Heroku pipeline promotion copies the application slug, not source-app config vars
-or database contents. Thus carrying this code into production does not enable
-the feature. Current production is not in the staging pipeline; any future
-pipeline attachment/promotion still requires the normal review and deployment
-approval.
-
-**Rollback:** disable the flag first. Before reverting to code that predates
-the public-account check, deactivate all public-only accounts on staging through
-the authorized Rails console:
-
-```ruby
-User.where(public_test_account: true).update_all(active: false, updated_at: Time.current)
-```
-
-Do this before removing the marker column or rolling back application code:
-older code would otherwise treat those retained manager rows as approved users.
-Do not delete accounts with ownership/audit links or run demo seeds on Heroku.
+Do not roll back to a release from before this removal while that variable is still
+set, because the old code would reopen public entry. Do not roll back to the older
+isolated-workspace release at all: its sandbox user IDs could be read as real account
+IDs, and staging's session key was rotated to prevent that.
 
 ## References
 

@@ -1,9 +1,9 @@
 # AI-assisted code. Tool: oh-my-pi coding agent running gpt-6-astra, 2026-09-27.
 # Prompt (summarized): add Google sign-in (OmniAuth) on the team's existing User
-#   model so that only pre-registered, active accounts can sign in, the Google
+#   model so that only approved, active accounts can sign in, the Google
 #   identity is bound on first sign-in and cannot be silently rebound,
-#   unregistered accounts are refused with an error, and sign-out clears the
-#   session, per the team's written specification and UAT US-01.
+#   verified unapproved accounts enter the access-request flow, and sign-out
+#   clears the session, per the team's written specification and UAT US-01.
 # Response: the sign-in, callback, failure and sign-out actions in this file.
 # Reviewed, tested and edited by the INTLSTUD_502 team. Full specifications are
 #   archived in the project notebook appendix; see README, "AI and LLM Disclaimer".
@@ -22,25 +22,30 @@ class SessionsController < ApplicationController
     trusted = auth&.dig("provider") == "google_oauth2" && verified == true &&
       auth.dig("info", "email").present? && auth["uid"].present?
     user = if trusted
-      User.from_google(email: auth.dig("info", "email"), uid: auth["uid"], avatar_url: auth.dig("info", "image"),
-                       first_name: auth.dig("info", "first_name"), last_name: auth.dig("info", "last_name"))
+      User.from_google(email: auth.dig("info", "email"), uid: auth["uid"], avatar_url: auth.dig("info", "image"))
     end
 
     reset_session
     if user
       session[:user_id] = user.id
+      session[:google_name] = auth.dig("info", "name").presence
       redirect_to alumni_path, notice: "Signed in with Google."
     elsif trusted
       email = auth.dig("info", "email").to_s.strip.downcase
       known_user = User.find_by(email: email)
-      if known_user
-        message = if !known_user.active? && (known_user.google_uid.blank? || known_user.google_uid == auth["uid"])
-          "This account has been deactivated. Contact support for help."
+      if known_user && !known_user.eligible_for_access_request?(uid: auth["uid"])
+        own_identity = known_user.google_uid.blank? || known_user.google_uid == auth["uid"]
+        message = if own_identity && !known_user.active?
+          "This account has been deactivated. Contact ISA to be let back in."
+        elsif own_identity && known_user.record_removed?
+          # Sprint 3, US-24: removed people contact ISA rather than re-requesting access.
+          "This account has been deactivated because its alumni record was removed. Contact ISA to be let back in."
         else
           "Google sign-in was unsuccessful or this account is not authorized."
         end
+        session[:access_request_denial] = message if own_identity
         redirect_to login_path, alert: message
-      elsif User.exists?(google_uid: auth["uid"])
+      elsif User.where(google_uid: auth["uid"]).where.not(id: known_user&.id).exists?
         redirect_to login_path, alert: "Google sign-in was unsuccessful or this account is not authorized."
       else
         access_request = AccessRequest.where(email: email).newest_first.first

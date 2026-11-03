@@ -3,7 +3,7 @@
 require "test_helper"
 
 class AlumniSearchTest < ActionDispatch::IntegrationTest
-  setup { sign_in_as(users(:isa_member)) }
+  setup { sign_in_as(users(:unlinked_member)) }
 
   test "US-03 AC 0.1 full name returns the matching person" do
     get alumni_path, params: { q: "Amir Alum" }

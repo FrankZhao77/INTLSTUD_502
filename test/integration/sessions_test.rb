@@ -4,14 +4,16 @@ require "test_helper"
 
 class SessionsTest < ActionDispatch::IntegrationTest
   test "US-01 AC 0.1 registered Google accounts enter the directory with their assigned roles" do
-    %i[manager alumni_student isa_member].each do |role|
-      user = users(role)
+    { manager: "manager", member: "member", unlinked_member: "member" }.each do |fixture, role|
+      user = users(fixture)
       sign_in_as(user)
       assert_redirected_to alumni_path
       assert_equal user.id, session[:user_id]
       follow_redirect!
       assert_response :success
-      assert_equal role.to_s, user.reload.role
+      assert_equal role, user.reload.role
+      assert_select "header [translate='no']", text: [ user.first_name, user.last_name ].compact_blank.join(" ")
+      assert_select "header .user-role", text: role.capitalize
       delete logout_path
     end
   end
@@ -33,7 +35,7 @@ class SessionsTest < ActionDispatch::IntegrationTest
       assert_nil session[:access_request_identity]
       assert_nil session[:access_request_id]
       post access_requests_path, params: { access_request: {
-        name: "Replacement Person", requested_role: "alumni_student", graduation_year: 2026
+        name: "Replacement Person", graduation_year: 2026
       } }
       assert_redirected_to new_access_request_path
       follow_redirect!
@@ -92,6 +94,75 @@ class SessionsTest < ActionDispatch::IntegrationTest
     assert_redirected_to login_path
   end
 
+  test "US-25 AC 0.1 the ISA logo links to the directory on signed-in and signed-out pages" do
+    [ login_path, help_path ].each do |path|
+      get path
+      assert_select "header a.site-name[href=?] img.site-logo[alt='']", root_path
+    end
+
+    sign_in_as(users(:manager))
+    [ alumni_path, alumnus_path(alumni(:amir)), users_path, help_path ].each do |path|
+      get path
+      assert_select "header a.site-name[href=?] img.site-logo[alt='']", root_path
+      assert_select "header a.site-name", /ISA Alumni Directory/
+    end
+
+    get root_path
+    assert_response :success
+    assert_select "h1", /Directory/
+  end
+
+  test "US-25 AC 0.1 the ISA logo also appears on Not permitted pages" do
+    sign_in_as(users(:member))
+    get users_path
+    assert_response :forbidden
+    assert_select "header a.site-name[href=?] img.site-logo", root_path
+  end
+
+  test "accounts left over from open testing lose access and must request it" do
+    user = users(:unlinked_member)
+    sign_in_as(user)
+    user.update!(public_test_account: true)
+    get alumni_path
+    assert_redirected_to login_path
+
+    sign_in_as(user)
+    assert_redirected_to new_access_request_path
+    assert_nil session[:user_id]
+    assert_equal "member", user.reload.role
+  end
+
+  test "Google sign-in does not create an account for an unknown identity" do
+    OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(users(:manager),
+      uid: "new-google", info: { email: "new-person@example.com", name: "New Person" })
+    assert_no_difference "User.count" do
+      post "/auth/google_oauth2"
+      follow_redirect!
+    end
+    assert_redirected_to new_access_request_path
+    assert_nil session[:user_id]
+  end
+
+  test "approved accounts sign in normally from the Request access page" do
+    user = users(:member)
+    mock_google_auth(user)
+    get new_access_request_path
+    assert_response :success
+    assert_no_difference [ "User.count", "AccessRequest.count" ] do
+      post "/auth/google_oauth2"
+      follow_redirect!
+    end
+    assert_redirected_to alumni_path
+    assert_equal user.id, session[:user_id]
+  end
+
+  test "pages show the normal sign-in without any testing banner" do
+    get login_path
+    assert_select "button", "Sign in with Google"
+    assert_select "#public-testing-heading", 0
+    assert_no_match(/feature testing/i, response.body)
+  end
+
   test "US-01 AC 0.6 signed-out directory cannot be reused through HTTP or Turbo caches" do
     sign_in_as(users(:manager))
     [ alumni_path, alumnus_path(alumni(:amir)) ].each do |path|
@@ -106,7 +177,7 @@ class SessionsTest < ActionDispatch::IntegrationTest
   end
 
   test "deactivating an account revokes its existing session and rejects subsequent sign-in" do
-    user = users(:isa_member)
+    user = users(:unlinked_member)
     sign_in_as(user)
     user.update!(active: false)
     get alumni_path
@@ -118,7 +189,7 @@ class SessionsTest < ActionDispatch::IntegrationTest
   end
 
   test "deleting an account revokes its existing session" do
-    user = users(:isa_member)
+    user = users(:unlinked_member)
     sign_in_as(user)
     user.destroy!
     get alumni_path
@@ -149,7 +220,7 @@ class SessionsTest < ActionDispatch::IntegrationTest
   end
 
   test "Google email_verified metadata is accepted and outside return URLs are ignored" do
-    user = users(:alumni_student)
+    user = users(:member)
     OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(user,
       extra: { raw_info: { email_verified: true } })
     get "/auth/google_oauth2/callback", params: { return_to: "https://outside.example/" }

@@ -26,7 +26,7 @@ class AlumniEditingTest < ActionDispatch::IntegrationTest
     end
     @record.alumni_positions.each do |term|
       assert_select 'input[name*="[start_year]"][value=?]', term.start_year.to_s
-      assert_select "option[selected][value=?]", term.isa_position_id.to_s
+      assert_select 'input[name*="[title]"][value=?]', term.title
     end
   end
 
@@ -38,8 +38,8 @@ class AlumniEditingTest < ActionDispatch::IntegrationTest
     assert_no_difference "Alumnus.count" do
       patch alumnus_path(@record), params: { alumnus: {
         first_name: "Updated", last_name: "Graduate", graduation_year: 2026,
-        user_id: users(:isa_member).id, created_by_user_id: users(:isa_member).id,
-        updated_by_user_id: users(:isa_member).id,
+        user_id: users(:unlinked_member).id, created_by_user_id: users(:unlinked_member).id,
+        updated_by_user_id: users(:unlinked_member).id,
         contact_methods_attributes: { "0" => { id: contact.id, contact_value: "updated@example.com" }, "1" => { contact_type: "phone", contact_value: "979-555-1234" } },
         alumni_positions_attributes: [ { id: term.id, start_year: 2010, end_year: 2011 } ]
       } }
@@ -82,19 +82,20 @@ class AlumniEditingTest < ActionDispatch::IntegrationTest
     assert_select "input[type=email]:not([hidden])"
   end
 
-  test "US-05 AC 0.8 other alumni and linked or unlinked ISA members cannot edit" do
-    [ [ users(:alumni_student), alumni(:name_only) ],
-      [ users(:isa_member), @record ] ].each do |user, record|
+  test "US-05 AC 0.8 members cannot edit records that are not linked to them" do
+    [ [ users(:member), alumni(:name_only) ],
+      [ users(:unlinked_member), @record ] ].each do |user, record|
       assert_edit_denied(user, record)
     end
-    @record.update!(user: users(:isa_member))
-    assert_edit_denied(users(:isa_member), @record)
+    # Sprint 3 US-08: any member linked to a record may edit it; the previous owner may not.
+    @record.update!(user: users(:unlinked_member))
+    assert_edit_denied(users(:member), @record)
     @record.update!(user: nil)
-    assert_edit_denied(users(:alumni_student), @record)
+    assert_edit_denied(users(:member), @record)
   end
 
   test "US-06 AC 0.1 0.6 0.7 linked alumni can edit only their own record" do
-    sign_in_as(users(:alumni_student))
+    sign_in_as(users(:member))
     get alumnus_path(@record)
     assert_select "a[href=?]", edit_alumnus_path(@record), text: "Edit"
     get edit_alumnus_path(@record)
@@ -102,8 +103,8 @@ class AlumniEditingTest < ActionDispatch::IntegrationTest
     patch alumnus_path(@record), params: { alumnus: { first_name: "Amir Updated" } }
     assert_redirected_to alumnus_path(@record)
     assert_equal "Amir Updated", @record.reload.first_name
-    assert_equal users(:alumni_student), @record.updated_by_user
-    assert_edit_denied(users(:alumni_student), alumni(:name_only))
+    assert_equal users(:member), @record.updated_by_user
+    assert_edit_denied(users(:member), alumni(:name_only))
   end
 
   test "clearing saved contacts and removing history persists without empty rows" do

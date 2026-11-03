@@ -1,11 +1,11 @@
 <%# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb. %>
 <% content_for :title, "Recently deleted | ISA Alumni Directory" %>
 
-<p><%= link_to "Back to directory", alumni_path %></p>
+<p><%= link_to "Back to Directory", alumni_path %></p>
 <h1>Recently deleted</h1>
 <div class="with-help">
-  <p class="page-intro">Removed alumni records are hidden from the directory. Restore a record to make it available again with its details and history intact.</p>
-  <%= help_tip("Restoring records", anchor: "deleting") { "Restore returns a record to the directory and search right away. Select a name first if you want to review the record before restoring it." } %>
+  <p class="page-intro">Removed alumni records are hidden from the Directory. Restore a record to make it available again with its details and history intact.</p>
+  <%= help_tip("Restoring records", anchor: "deleting") { "Restore returns a record to the Directory and search right away. Select a name first if you want to review the record before restoring it." } %>
 </div>
 
 <% if @alumni.empty? %>
@@ -26,7 +26,7 @@
         <% @alumni.each do |alumnus| %>
           <tr>
             <th scope="row"><%= link_to alumnus.full_name, alumnus_path(alumnus), translate: "no" %></th>
-            <td><span translate="no"><%= display_optional([alumnus.deleted_by_user&.first_name, alumnus.deleted_by_user&.last_name].compact.join(" ")) %></span></td>
+            <td><span translate="no"><%= display_optional(alumnus.deleted_by_user&.full_name) %></span></td>
             <td><time datetime="<%= alumnus.deleted_at.iso8601 %>"><%= l(alumnus.deleted_at, format: :long) %></time></td>
             <td><%= button_to "Restore", restore_alumnus_path(alumnus), method: :patch, aria: { label: "Restore #{alumnus.full_name}" } %></td>
           </tr>

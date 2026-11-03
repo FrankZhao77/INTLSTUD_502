@@ -3,19 +3,54 @@
 
 module ApplicationHelper
   ROLE_SUMMARIES = {
-    "manager" => "Managers can browse and search the directory, and can add, change, remove, and restore any alumni record.",
-    "alumni_student" => "Alumni students can browse and search the directory, and can change their own linked profile.",
-    "isa_member" => "ISA members can browse and search the directory. Records are read-only."
+    "manager" => "Managers can browse and search the Directory, and can add, change, remove, and restore any alumni record.",
+    "member" => "Members can browse and search the Directory, and can change their own linked profile."
   }.freeze
+
+  ROLE_LABELS = { "manager" => "Manager", "member" => "Member" }.freeze
 
   def display_optional(value)
     value.presence || "Not provided"
   end
 
-  def user_role_label(user)
-    return "Manager (public testing)" if Rails.configuration.x.public_manager_testing && user.manager?
+  DIRECTORY_PARAMS = %i[q year country position sort direction].freeze
 
-    { "manager" => "Manager", "alumni_student" => "Alumni student", "isa_member" => "ISA member" }.fetch(user.role)
+  def directory_params(**overrides)
+    request.query_parameters.symbolize_keys.slice(*DIRECTORY_PARAMS).merge(overrides)
+  end
+
+  # A directory column heading that sorts by that column; a second click reverses it.
+  def directory_sort_heading(label, column)
+    active = @sort == column
+    next_direction = active && @direction == "asc" ? "desc" : "asc"
+    indicator = active ? (@direction == "asc" ? " ▲" : " ▼") : ""
+    tag.th(scope: "col", aria: { sort: active ? (@direction == "asc" ? "ascending" : "descending") : "none" }) do
+      link_to "#{label}#{indicator}", alumni_path(directory_params(sort: column, direction: next_direction))
+    end
+  end
+
+  def current_navigation_section
+    case controller_name
+    when "help" then :help
+    when "users" then :users
+    when "my_profiles" then :profile
+    when "alumni"
+      current_user&.member? && @alumnus&.user_id == current_user.id ? :profile : :directory
+    when "access_requests" then :directory
+    end
+  end
+
+  def user_role_label(user)
+    ROLE_LABELS.fetch(user.role)
+  end
+
+  def user_access_status(user)
+    if user.public_test_account?
+      return user.active? ? "Awaiting approval" : "Inactive — awaiting approval"
+    end
+    return "Inactive" unless user.active?
+
+    user.record_removed? ? "No access (alumni record removed)" : "Active"
   end
 
   def role_summary(user)

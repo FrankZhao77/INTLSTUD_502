@@ -30,7 +30,7 @@ class AlumniEditingTest < ApplicationSystemTestCase
     fill_in "Email", with: "replacement@example.com"
     click_button "Add position"
     within all(".position-row").last do
-      select "Treasurer", from: "Position"
+      fill_in "Position title", with: "Treasurer"
       fill_in "Start year", with: "2030"
     end
     click_button "Save"
@@ -43,9 +43,9 @@ class AlumniEditingTest < ApplicationSystemTestCase
     assert_equal 1, record.reload.contact_methods.where(contact_type: "email").count
   end
 
-  test "US-16 linked owner corrects year errors and saves repeated ongoing terms" do
+  test "US-16 linked owner saves optional years and corrects invalid year order" do
     record = alumni(:amir)
-    mock_google_auth(users(:alumni_student))
+    mock_google_auth(users(:member))
     visit login_path
     click_button "Sign in with Google"
     assert_current_path alumni_path
@@ -53,21 +53,22 @@ class AlumniEditingTest < ApplicationSystemTestCase
 
     click_button "Add position"
     within all(".position-row").last do
-      select "President", from: "Position"
+      fill_in "Position title", with: "Cultural liaison"
     end
     click_button "Save"
-    assert_selector "[role=alert]", text: /Start year can't be blank/i
-    assert_equal 2, record.alumni_positions.count
-    within all(".position-row").last do
-      assert_selector :select, "Position", selected: "President"
+    assert_current_path alumnus_path(record)
+    assert_selector ".positions-table tbody tr:last-child", text: "Cultural liaison"
+    assert_equal 3, record.alumni_positions.count
+    click_link "Edit"
+    within all(".position-row").find { |row| row.has_field?("Position title", with: "Cultural liaison") } do
+      fill_in "Position title", with: "President"
       fill_in "Start year", with: "2027"
       fill_in "End year", with: "2026"
     end
     click_button "Save"
     assert_selector "[role=alert]", text: /End year must be greater than or equal to 2027/i
-    assert_equal 2, record.alumni_positions.count
-    within all(".position-row").last do
-      assert_field "Start year", with: "2027"
+    assert_equal 3, record.alumni_positions.count
+    within all(".position-row").find { |row| row.has_field?("Start year", with: "2027") } do
       assert_field "End year", with: "2026"
       fill_in "End year", with: ""
     end

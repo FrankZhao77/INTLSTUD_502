@@ -10,9 +10,19 @@ class AccessRequestsSystemTest < ApplicationSystemTestCase
     assert_field "Name", with: "Taylor Example"
     assert_field "Google email", with: "system-requester@example.com", readonly: true
     fill_in "Name", with: "Taylor Corrected"
-    choose "Alumnus"
+    # Sprint 3 US-08: requesters no longer choose a role; everyone joins as a member.
+    assert_no_selector "input[type=radio][name='access_request[requested_role]']"
     fill_in "Graduation year", with: "2026"
-    click_button "Submit request"
+    fill_in "Country", with: "Chile"
+    fill_in "Current profession / employer", with: "Engineer"
+    fill_in "Phone number", with: "+56 12345"
+    fill_in "Position title", with: "Volunteer"
+    click_button "Add position"
+    within all(".position-row").last do
+      fill_in "Position title", with: "President"
+      fill_in "End year", with: "2025"
+    end
+    click_button "Request Access"
     assert_text "Your request was sent"
     assert_text "waiting for approval"
     assert_no_link "Amir Alum"
@@ -20,22 +30,30 @@ class AccessRequestsSystemTest < ApplicationSystemTestCase
     mock_google_auth(users(:manager))
     click_link "Sign in", exact: true
     click_button "Sign in with Google"
+    assert_current_path alumni_path
     click_link "Pending requests (1)"
     assert_text "Taylor Corrected"
     assert_text "system-requester@example.com"
+    find("summary", text: "Taylor Corrected").click
+    assert_text "Chile"
+    assert_text "Engineer"
+    assert_text "+56 12345"
+    assert_text "Volunteer"
+    assert_text "President"
     click_button "Approve"
     assert_text "Access request approved"
     assert_no_button "Approve"
     assert_no_button "Reject"
     click_button "Sign Out"
+    assert_current_path login_path
 
     OmniAuth.config.mock_auth[:google_oauth2] = applicant
     click_button "Sign in with Google"
-    assert_selector "h1", text: "Alumni directory"
+    assert_current_path alumni_path
     assert_link "Amir Alum"
     assert_no_link "Pending requests (0)"
     user = User.find_by!(email: "system-requester@example.com")
-    assert_equal "alumni_student", user.role
+    assert_equal "member", user.role
     click_link "My profile"
     assert_current_path alumnus_path(user.alumnus)
     assert_selector "h1", text: "Taylor Corrected"
@@ -43,6 +61,10 @@ class AccessRequestsSystemTest < ApplicationSystemTestCase
     assert_field "First name", with: "Taylor"
     assert_field "Last name", with: "Corrected"
     assert_field "Graduation year", with: "2026"
+    assert_field "Country", with: "Chile"
+    assert_field "Current profession / employer", with: "Engineer"
+    assert_field "Phone", with: "+56 12345"
+    assert_equal 2, user.alumnus.alumni_positions.count
     fill_in "Graduation year", with: "2027"
     click_button "Save"
     assert_current_path alumnus_path(user.alumnus)

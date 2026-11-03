@@ -29,7 +29,11 @@ button, input[type="submit"] { cursor: pointer; }
 .site-header { background: #fff; border-bottom: 1px solid #d5dde5; }
 .header-content, nav { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; }
 .header-content { justify-content: space-between; padding-block: 1rem; }
-.site-name { font-weight: 700; font-size: 1.15rem; }
+.site-name { display: inline-flex; align-items: center; gap: 0.75rem; font-weight: 700; font-size: 1.15rem; color: inherit; text-decoration: none; }
+/* The logo is maroon on a transparent background, so it needs a white backing on the maroon header. */
+.site-logo { display: block; flex: none; width: auto; height: 4.5rem; padding: 0.25rem; border-radius: 0.4rem; background: #fff; }
+/* Stacking the name beside the logo keeps the language picker on the same row as the menu. */
+.site-name span { max-width: 8rem; line-height: 1.25; }
 .user-role { color: #506071; }
 nav form { margin: 0; }
 main { padding-block: 2rem 4rem; }
@@ -63,7 +67,9 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .flash-alert { background: #fff0ee; border-color: #bb665d; }
 .visually-hidden, .skip-link:not(:focus) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip-link:focus { display: block; padding: 0.75rem; background: #fff; }
-.search-form { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.search-form { display: flex; gap: 0.75rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.search-field { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; max-width: 100%; }
+.search-field input, .search-field select { max-width: 100%; }
 input, select { padding: 0.5rem; border: 1px solid #8b99a6; border-radius: 0.25rem; }
 .alumni-form { max-width: 56rem; }
 .alumni-form fieldset { min-width: 0; }
@@ -71,13 +77,14 @@ input, select { padding: 0.5rem; border: 1px solid #8b99a6; border-radius: 0.25r
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; }
 .form-field { display: flex; flex-direction: column; gap: 0.35rem; }
 .form-field[hidden] { display: none; }
+.form-check { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-top: 1rem; }
 .form-field label { font-weight: 600; }
 .form-field input, .form-field select { width: 100%; min-width: 0; }
 .field_with_errors { display: contents; }
 .field_with_errors input, .field_with_errors select { border-color: #bb665d; }
 .position-row { border: 1px solid #d5dde5; border-radius: 0.35rem; padding: 1rem; margin: 0 0 1.25rem; }
 .position-row button { margin-top: 1rem; }
-.form-actions { display: flex; align-items: center; gap: 1.25rem; }
+.form-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 1.25rem; }
 .language-picker{display: flex; flex-direction: column; gap: 0.25rem;}
 .language-picker label{font-weight: 600;}
 .language-picker select{max-width: 14rem; background: white; color: #24313e;}
@@ -86,6 +93,7 @@ input, select { padding: 0.5rem; border: 1px solid #8b99a6; border-radius: 0.25r
 
 @media (max-width: 36rem) {
   .header-content, nav { gap: 0.8rem; }
+  .site-logo { height: 3.5rem; }
   .record-details { grid-template-columns: 1fr; gap: 0.25rem; }
   dd { margin-bottom: 0.85rem; }
   .detail-card { padding: 1rem; }
@@ -175,6 +183,22 @@ a:hover {
 
 .site-header a:hover {
   color: #f0dfc3;
+}
+
+.site-header nav { gap: 0.65rem; }
+
+.site-header nav > a {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 0.35rem;
+}
+
+.site-header nav > a[aria-current="page"] {
+  background: #fff;
+  color: var(--aggie-maroon);
+  border-color: #fff;
+  font-weight: 700;
+  text-decoration-thickness: 2px;
 }
 
 .button,

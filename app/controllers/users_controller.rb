@@ -21,7 +21,7 @@ class UsersController < ApplicationController
   private
 
   def require_manager
-    render plain: "Not permitted", status: :forbidden unless current_user.manager?
+    render "alumni/forbidden", status: :forbidden unless current_user.manager?
   end
 
   def find_user

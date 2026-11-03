@@ -33,27 +33,32 @@
     <a class="skip-link" href="#main-content">Skip to main content</a>
     <header class="site-header">
       <div class="page-width header-content">
-        <span class="site-name">ISA Alumni Directory</span>
+        <%= link_to root_path, class: "site-name" do %>
+          <%= image_tag "isa-logo.png", alt: "", class: "site-logo", width: 196, height: 216 %>
+          <span>ISA Alumni Directory</span>
+        <% end %>
+        <% active_section = current_navigation_section %>
         <% if logged_in? %>
           <nav aria-label="Main navigation">
-            <%= link_to "Directory", alumni_path %>
-            <%= link_to "Users", users_path if current_user.manager? %>
-            <% if current_user.alumni_student? %>
-              <%= link_to "My profile", my_profile_path %>
+            <%= link_to "Directory", alumni_path, aria: { current: active_section == :directory ? "page" : nil } %>
+            <%= link_to "Users", users_path, aria: { current: active_section == :users ? "page" : nil } if current_user.manager? %>
+            <% if current_user.member? %>
+              <%= link_to current_user.alumnus&.persisted? ? "My profile" : "Create my profile", my_profile_path, aria: { current: active_section == :profile ? "page" : nil } %>
             <% end %>
-            <%= link_to "Help", help_path %>
+            <%= link_to "Help", help_path, aria: { current: active_section == :help ? "page" : nil } %>
+            <span translate="no"><%= [current_user.first_name, current_user.last_name].compact_blank.join(" ") %></span>
             <span class="user-role"><%= user_role_label(current_user) %></span>
             <%= help_tip("Your role", anchor: "roles") { role_summary(current_user) } %>
             <%= button_to "Sign Out", logout_path, method: :delete, class: "button button-secondary" %>
           </nav>
         <% else %>
           <nav aria-label="Main navigation">
-            <%= link_to "Help", help_path %>
+            <%= link_to "Help", help_path, aria: { current: active_section == :help ? "page" : nil } %>
           </nav>
         <% end %>
-        <div class="language-picker" translate="no">
+        <div class="language-picker">
           <label for="language-select">Language:</label>
-          <select id="language-select" data-translation-target="language" data-action="change->translation#change">
+          <select id="language-select" translate="no" data-translation-target="language" data-action="change->translation#change">
             <option value="en" selected>English</option>
             <% Rails.configuration.x.translation_languages.each do |code, language| %>
               <%= tag.option(language.fetch(:label), value: code, data: { direction: language.fetch(:direction, "ltr") }) %>
@@ -62,24 +67,18 @@
 
           <small
             role ="status"
+            translate="no"
             data-translation-target="status">
           </small>
 
           <small>
             Automatic translation by
-            <a href="https://translate.google.com/" target="_blank" rel="noopener noreferrer">Google Translate</a>
+            <a href="https://translate.google.com/" translate="no" target="_blank" rel="noopener noreferrer">Google Translate</a>
           </small>
       </div>
     </div>
   </header>
     <main id="main-content" class="page-width" tabindex="-1">
-      <% if Rails.configuration.x.public_manager_testing %>
-        <aside class="flash flash-alert" aria-label="Public test environment">
-          <strong>Public test environment</strong>
-          Any verified Google account can test manager actions here. Use disposable test data only;
-          other testers can view, change, remove, and restore these records.
-        </aside>
-      <% end %>
       <% flash.each do |type, message| %>
         <div class="flash <%= type == "alert" ? "flash-alert" : "flash-notice" %>" role="<%= type == "alert" ? "alert" : "status" %>"><%= message %></div>
       <% end %>

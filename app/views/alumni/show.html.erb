@@ -1,15 +1,15 @@
 <%# AI-assisted code — see README "AI and LLM Disclaimer" and the header in app/controllers/alumni_controller.rb. %>
 <% content_for :title, "#{@alumnus.full_name} | ISA Alumni Directory" %>
 
-<p><%= link_to "Back to directory", alumni_path %></p>
+<p><%= link_to "Back to Directory", alumni_path %></p>
 <h1 translate="no"><%= @alumnus.full_name %></h1>
 <% if @alumnus.removed? && current_user.manager? %>
   <div class="detail-card">
     <div class="with-help">
       <p><strong>This record is deleted.</strong></p>
-      <%= help_tip("Deleted records", anchor: "deleting") { "This record is hidden from the directory and search, and only managers can open it. Restore returns it exactly as it was. Restore it before making changes." } %>
+      <%= help_tip("Deleted records", anchor: "deleting") { "This record is hidden from the Directory and search, and only managers can open it. Restore returns it exactly as it was. Restore it before making changes." } %>
     </div>
-    <p>Removed on <time datetime="<%= @alumnus.deleted_at.iso8601 %>"><%= l(@alumnus.deleted_at, format: :long) %></time> by <span translate="no"><%= display_optional([@alumnus.deleted_by_user&.first_name, @alumnus.deleted_by_user&.last_name].compact.join(" ")) %></span>.</p>
+    <p>Removed on <time datetime="<%= @alumnus.deleted_at.iso8601 %>"><%= l(@alumnus.deleted_at, format: :long) %></time> by <span translate="no"><%= display_optional(@alumnus.deleted_by_user&.full_name) %></span>.</p>
     <%= button_to "Restore", restore_alumnus_path(@alumnus), method: :patch %>
   </div>
 <% else %>
@@ -17,13 +17,30 @@
     <div class="with-help">
       <%= link_to "Edit", edit_alumnus_path(@alumnus), class: "button" %>
       <% if current_user.manager? %>
-        <%= button_to "Delete", alumnus_path(@alumnus), method: :delete, form: { data: { turbo_confirm: "Are you sure?" } } %>
-        <%= help_tip("Changing and deleting", anchor: "deleting") { "Edit changes this record's details, contacts, and position history. Delete hides the record from the directory after you confirm; it can be restored later from Recently deleted." } %>
+        <% confirm = @alumnus.user_id.present? ? "Are you sure? This person will no longer be able to sign in until the record is restored." : "Are you sure?" %>
+        <%= button_to "Delete", alumnus_path(@alumnus), method: :delete, form: { data: { turbo_confirm: confirm } } %>
+        <%= help_tip("Changing and deleting", anchor: "deleting") { "Edit changes this record's details, contacts, and position history. Delete hides the record from the Directory after you confirm; it can be restored later from Recently deleted." } %>
       <% else %>
         <%= help_tip("Updating your profile", anchor: "my-profile") { "This is your own record. Edit lets you update your details, contacts, and ISA position history." } %>
       <% end %>
     </div>
   <% end %>
+<% end %>
+
+<% if @linkable_members %>
+  <section class="detail-card" aria-labelledby="link-member-heading">
+    <h2 id="link-member-heading">Link a member account</h2>
+    <p>Select the approved member who owns this record. Linking grants them access to edit it; it does not change the profile details.</p>
+    <% if @linkable_members.any? %>
+      <%= form_with url: link_member_alumnus_path(@alumnus), method: :patch do |form| %>
+        <%= form.label :user_id, "Approved active member" %>
+        <%= form.select :user_id, @linkable_members.map { |member| ["#{member.full_name} (#{member.email})", member.id, { translate: "no" }] }, { prompt: "Select a member" }, { required: true } %>
+        <%= form.submit "Link member" %>
+      <% end %>
+    <% else %>
+      <p>No approved active unlinked members are available.</p>
+    <% end %>
+  </section>
 <% end %>
 
 <section class="detail-card" aria-labelledby="contact-heading">
@@ -35,13 +52,21 @@
     <dt>First name</dt>
     <dd translate="no"><%= @alumnus.first_name %></dd>
     <dt>Last name</dt>
-    <dd translate="no"><%= @alumnus.last_name %></dd>
+    <%= tag.dd display_optional(@alumnus.last_name), translate: (@alumnus.last_name.present? ? "no" : nil) %>
     <dt>Graduation year</dt>
-    <dd><%= display_optional(@alumnus.graduation_year) %></dd>
-    <dt>Nationality/country</dt>
+    <%= tag.dd display_optional(@alumnus.graduation_year), translate: (@alumnus.graduation_year.present? ? "no" : nil) %>
+    <dt>Country</dt>
     <dd>
       <% if @alumnus.nationality.present? %>
         <span translate="no"><%= @alumnus.nationality %></span>
+      <% else %>
+        Not provided
+      <% end %>
+    </dd>
+    <dt>Current profession / employer</dt>
+    <dd>
+      <% if @alumnus.profession.present? %>
+        <span translate="no"><%= @alumnus.profession %></span>
       <% else %>
         Not provided
       <% end %>
@@ -51,7 +76,9 @@
       <% next if contacts.empty? && !%w[email phone].include?(type) %>
       <dt><%= label %></dt>
       <dd>
-        <% if contacts.empty? %>
+        <% if !@contact_info_visible %>
+          Not shared
+        <% elsif contacts.empty? %>
           Not provided
         <% else %>
           <ul class="contact-list">
@@ -61,6 +88,10 @@
           </ul>
         <% end %>
       </dd>
+    <% end %>
+    <% if current_user.manager? || @alumnus.user_id == current_user.id %>
+      <dt>Contact sharing</dt>
+      <dd><%= @alumnus.share_contact_info? ? "Shared with other members" : "Not shared with other members" %></dd>
     <% end %>
   </dl>
 </section>
@@ -85,8 +116,12 @@
         <tbody>
           <% @position_history.each do |position| %>
             <tr>
-              <th scope="row" translate="no"><%= position.isa_position.title %></th>
-              <td><%= position.start_year %> – <%= position.end_year || "to present" %></td>
+              <th scope="row" translate="no"><%= position.title %></th>
+              <% if position.current? %>
+                <td><span translate="no"><%= position.start_year %> – </span><span>to present</span></td>
+              <% else %>
+                <td translate="no"><%= position.years_held %></td>
+              <% end %>
             </tr>
           <% end %>
         </tbody>

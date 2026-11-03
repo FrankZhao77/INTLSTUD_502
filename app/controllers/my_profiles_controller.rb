@@ -1,9 +1,19 @@
-class MyProfilesController < ApplicationController
-  before_action :require_alumni_student
+class MyProfilesController < AlumniController
+  before_action :require_member
+  skip_before_action :require_manager, only: :create
 
   def show
-    @profile = current_user.alumnus
-    redirect_to alumnus_path(@profile) if @profile && !@profile.removed?
+    @profile = Alumnus.find_by(user_id: current_user.id)
+    return redirect_to alumnus_path(@profile) if @profile && !@profile.removed?
+
+    first_name, last_name = if session[:google_name].present?
+      session[:google_name].split(" ", 2)
+    else
+      [ current_user.first_name, current_user.last_name ]
+    end
+    @alumnus = Alumnus.new(first_name: first_name, last_name: last_name.to_s, user: current_user)
+    @alumnus.contact_methods.build(contact_type: "email", contact_value: current_user.email)
+    prepare_form
   end
 
   def create
@@ -15,21 +25,25 @@ class MyProfilesController < ApplicationController
         next
       end
 
-      @profile = current_user.alumnus
-      unless @profile
-        @profile = Alumnus.create!(
-          first_name: current_user.first_name,
-          last_name: current_user.last_name,
-          user: current_user,
-          created_by_user: current_user,
-          updated_by_user: current_user
-        )
+      @profile = Alumnus.find_by(user_id: current_user.id)
+      if @profile
+        if @profile.removed?
+          render "alumni/forbidden", status: :conflict
+        else
+          redirect_to alumnus_path(@profile), status: :see_other
+        end
+        next
       end
 
-      if @profile.removed?
-        render :show, status: :conflict
+      @alumnus = Alumnus.new(alumnus_params)
+      @alumnus.user = current_user
+      @alumnus.created_by_user = current_user
+      @alumnus.updated_by_user = current_user
+      if @alumnus.save
+        redirect_to alumnus_path(@alumnus), notice: "Your profile was created.", status: :see_other
       else
-        redirect_to edit_alumnus_path(@profile), status: :see_other
+        prepare_form
+        render :show, status: :unprocessable_entity
       end
     end
   end
@@ -37,10 +51,10 @@ class MyProfilesController < ApplicationController
   private
 
   def eligible_for_profile?
-    current_user.login_allowed? && current_user.alumni_student? && !current_user.manager?
+    current_user.login_allowed? && !current_user.public_test_account? && current_user.member? && !current_user.manager?
   end
 
-  def require_alumni_student
+  def require_member
     render "alumni/forbidden", status: :forbidden unless eligible_for_profile?
   end
 end
