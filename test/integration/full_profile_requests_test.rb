@@ -11,8 +11,8 @@ class FullProfileRequestsTest < ActionDispatch::IntegrationTest
 
   def full_submission
     { name: "Full Applicant", graduation_year: 2026, country: "México", profession: "Research scientist", phone: "+52 123",
-      positions_attributes: { "0" => { title: "Community liaison", start_year: "", end_year: "2025" },
-                              "1" => { title: "Volunteer", start_year: "", end_year: "" } } }
+      positions_attributes: { "0" => { title: "Community liaison", start_year: "2024", end_year: "2025" },
+                              "1" => { title: "Volunteer", start_year: "2026", end_year: "" } } }
   end
 
   test "US-14 0.1 0.2 full form protects Google identity and all typed fields from translation" do
@@ -38,6 +38,32 @@ class FullProfileRequestsTest < ActionDispatch::IntegrationTest
     assert_select 'input[name="access_request[phone]"][value="+52 123"]'
     assert_select 'input[name="access_request[positions_attributes][0][title]"][value="Community liaison"]'
     assert_select 'input[name="access_request[positions_attributes][0][end_year]"][value="2025"]'
+  end
+
+  test "request submission rejects title-only and end-only positions without losing values" do
+    authenticate_applicant
+    [ "", "2025" ].each do |end_year|
+      attributes = full_submission.merge(positions_attributes: {
+        "0" => { title: "Community liaison", start_year: "", end_year: end_year }
+      })
+      assert_no_difference [ "AccessRequest.count", "Alumnus.count", "User.count" ] do
+        post access_requests_path, params: { access_request: attributes }
+      end
+      assert_response :unprocessable_entity
+      assert_select '[role="alert"]', text: /Start year is required/i
+      assert_select 'input[name="access_request[positions_attributes][0][title]"][value="Community liaison"]'
+    end
+  end
+
+  test "request submission ignores all-empty added position rows" do
+    authenticate_applicant
+    attributes = full_submission
+    attributes[:positions_attributes]["2"] = { title: "", start_year: "", end_year: "" }
+    assert_difference "AccessRequest.count", 1 do
+      post access_requests_path, params: { access_request: attributes }
+    end
+    request = AccessRequest.find(session[:access_request_id])
+    assert_equal 2, request.positions.length
   end
 
   test "US-14 0.9 US-15 0.2 0.8 review expands every submitted value and approval transfers protected identity" do

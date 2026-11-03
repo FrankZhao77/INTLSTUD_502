@@ -67,8 +67,13 @@ position migration cannot recreate discarded lookup descriptions, unused lookup
 rows, original IDs, or case variants. Recovering those requires a pre-migration
 backup, not an ordinary migration rollback. See [the deployment guide](heroku-pipeline.md).
 
-Identical position titles and start years are allowed as independent history entries,
-including entries without a start year. Edit or remove the intended entry only.
+New or edited positions require a title and real start year; the end year is
+optional, and a start-only term displays "to present". All-empty added rows are
+ignored. Existing yearless history remains readable and exportable, and unchanged
+terms do not block unrelated profile edits. Editing a legacy term requires its
+real start year; removing it remains supported without inventing dates.
+Identical position titles and start years are allowed as independent history
+entries. Edit or remove the intended entry only.
 The repeated-position migration removes the old unique index; rollback refuses
 when case-insensitive title/start-year duplicates with a supplied start year would
 violate that index. It never deletes or rewrites histories. Do not remove real
@@ -95,6 +100,17 @@ active members without a linked profile are eligible for that action.
 When approving a request by linking an existing profile, matching position titles
 (ignoring case and surrounding spaces) and start years reuse the saved term.
 A submitted end year fills a blank end year only; saved end years are preserved.
+
+Already-stored requests with legacy yearless positions can still be approved or
+rejected without invented dates or lost submitted history. Only transfer of an
+unchanged stored submission may retain missing years through the internal Rails
+validation context `:stored_submission`; newly created or changed request positions
+validate strictly. Do not use this context as a general validation bypass.
+
+Acceptance follows the 144 criteria in **`THIS ONE!!!!!!!.xlsx`** and
+[the current checklist](../UAT_CHECKLIST.md), not the historical 151-row v4
+checklist. Manager self-removal and last-manager lockout protections remain
+additional safety policy; restorable deletion and retained history are unchanged.
 
 ### Google Translate
 

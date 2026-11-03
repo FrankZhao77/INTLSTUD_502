@@ -40,7 +40,13 @@ export default class extends Controller {
   }
 
   setRequirements(row) {
-    const used = !row.hidden && Array.from(row.querySelectorAll("[data-position-value]")).some(field => field.value.trim() !== "")
+    const fields = Array.from(row.querySelectorAll("[data-position-value]"))
+    const used = !row.hidden && fields.some(field => field.value.trim() !== "")
     row.querySelectorAll("[data-position-required]").forEach(field => { field.required = used })
+
+    const startYear = row.querySelector("[data-position-start-year]")
+    const legacy = row.dataset.persisted === "true" && startYear.dataset.positionOriginal === ""
+    const changed = fields.some(field => field.value !== field.dataset.positionOriginal)
+    startYear.required = used && (!legacy || changed)
   }
 }

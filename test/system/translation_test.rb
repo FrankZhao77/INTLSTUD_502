@@ -145,8 +145,8 @@ class TranslationTest < ApplicationSystemTestCase
     record.alumni_positions.destroy_all
     record.alumni_positions.create!(title: "PrivateCurrentTitle", start_year: 1991)
     record.alumni_positions.create!(title: "PrivatePastTitle", start_year: 1992, end_year: 1993)
-    record.alumni_positions.create!(title: "PrivateEndOnlyTitle", end_year: 1994)
-    record.alumni_positions.create!(title: "PrivateUndatedTitle")
+    insert_legacy_position(record, title: "PrivateEndOnlyTitle", end_year: 1994)
+    insert_legacy_position(record, title: "PrivateUndatedTitle")
     missing = Alumnus.create!(first_name: "PrivateMissing", last_name: "Year",
       created_by_user: users(:manager), updated_by_user: users(:manager))
     years = %w[1987 1991 1992 1993 1994]
@@ -192,7 +192,6 @@ class TranslationTest < ApplicationSystemTestCase
     fill_in "alumnus_profession", with: "PrivateTypedProfession"
     fill_in "alumnus_graduation_year", with: "1987"
     choose_spanish
-    assert_selector "#position-help", text: "ES: Optional. Type a title for each position."
     assert_selector "label", exact_text: "ES: Graduation year"
     count = all(".position-row").size
     click_button "ES: Add position"
@@ -221,7 +220,6 @@ class TranslationTest < ApplicationSystemTestCase
     select "English", from: "language-select"
     assert_selector ".position-row legend", exact_text: "Position history entry", count: count + 2
     assert_selector "html[lang='en'][dir='ltr']", visible: :all
-    assert_selector "#position-help", text: "Optional. Type a title for each position."
     assert_field "alumnus_graduation_year", with: "1987"
     assert_equal "1991", row.find("input[name$='[start_year]']").value
     assert_equal "1993", row.find("input[name$='[end_year]']").value
