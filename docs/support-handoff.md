@@ -81,6 +81,12 @@ the new-profile form for that session only. Members can correct it before saving
 sign-in never replaces saved account or profile names. If Google supplies no name,
 the form uses the stored account name. Signing out clears the prefill.
 
+Opening **Create my profile** does not create a record. The member completes the
+full profile form and selects **Save**; **Cancel** leaves without saving. If the
+person already appears in the Directory, a manager should open that record and
+use **Link a member account** instead of creating a duplicate. Only approved,
+active members without a linked profile are eligible for that action.
+
 When approving a request by linking an existing profile, matching position titles
 (ignoring case and surrounding spaces) and start years reuse the saved term.
 A submitted end year fills a blank end year only; saved end years are preserved.

@@ -10,7 +10,7 @@
     <%= link_to "Export", export_alumni_path(directory_params), class: "button button-secondary", data: { turbo: false } %>
     <%= link_to "Recently deleted", deleted_alumni_path %>
     <%= link_to "Pending requests (#{AccessRequest.pending.count})", access_requests_path %>
-    <%= help_tip("Managing records", anchor: "adding") { "Add Alumni creates a new directory record. Export downloads the alumni currently listed as a spreadsheet. Recently deleted lists removed records, which you can restore. To change or delete a record, open it from the list below." } %>
+    <%= help_tip("Managing records", anchor: "adding") { "Add Alumni creates a new Directory record. Export downloads the alumni currently listed as a spreadsheet. Recently deleted lists removed records, which you can restore. To change or delete a record, open it from the list below." } %>
   </div>
 <% end %>
 

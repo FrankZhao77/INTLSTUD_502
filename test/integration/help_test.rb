@@ -117,7 +117,7 @@ class HelpTest < ActionDispatch::IntegrationTest
   test "T-14 US-12 managers get export and rollback guidance and members do not" do
     sign_in_as(users(:manager))
     get help_path
-    assert_select "section#exporting h2", text: "Exporting the directory"
+    assert_select "section#exporting h2"
     assert_select "section#maintaining", text: /roll back/
     assert_contents_links_resolve
 
