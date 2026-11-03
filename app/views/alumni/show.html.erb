@@ -54,7 +54,7 @@
     <dt>Last name</dt>
     <%= tag.dd display_optional(@alumnus.last_name), translate: (@alumnus.last_name.present? ? "no" : nil) %>
     <dt>Graduation year</dt>
-    <dd><%= display_optional(@alumnus.graduation_year) %></dd>
+    <%= tag.dd display_optional(@alumnus.graduation_year), translate: (@alumnus.graduation_year.present? ? "no" : nil) %>
     <dt>Country</dt>
     <dd>
       <% if @alumnus.nationality.present? %>
@@ -117,7 +117,11 @@
           <% @position_history.each do |position| %>
             <tr>
               <th scope="row" translate="no"><%= position.title %></th>
-              <td><%= position.years_held %></td>
+              <% if position.current? %>
+                <td><span translate="no"><%= position.start_year %> – </span><span>to present</span></td>
+              <% else %>
+                <td translate="no"><%= position.years_held %></td>
+              <% end %>
             </tr>
           <% end %>
         </tbody>
