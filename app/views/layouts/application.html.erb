@@ -37,14 +37,15 @@
           <%= image_tag "isa-logo.png", alt: "", class: "site-logo", width: 196, height: 216 %>
           <span>ISA Alumni Directory</span>
         <% end %>
+        <% active_section = current_navigation_section %>
         <% if logged_in? %>
           <nav aria-label="Main navigation">
-            <%= link_to "Directory", alumni_path %>
-            <%= link_to "Users", users_path if current_user.manager? %>
+            <%= link_to "Directory", alumni_path, aria: { current: active_section == :directory ? "page" : nil } %>
+            <%= link_to "Users", users_path, aria: { current: active_section == :users ? "page" : nil } if current_user.manager? %>
             <% if current_user.member? %>
-              <%= link_to current_user.alumnus ? "My profile" : "Create my profile", my_profile_path %>
+              <%= link_to current_user.alumnus&.persisted? ? "My profile" : "Create my profile", my_profile_path, aria: { current: active_section == :profile ? "page" : nil } %>
             <% end %>
-            <%= link_to "Help", help_path %>
+            <%= link_to "Help", help_path, aria: { current: active_section == :help ? "page" : nil } %>
             <span translate="no"><%= [current_user.first_name, current_user.last_name].compact_blank.join(" ") %></span>
             <span class="user-role"><%= user_role_label(current_user) %></span>
             <%= help_tip("Your role", anchor: "roles") { role_summary(current_user) } %>
@@ -52,7 +53,7 @@
           </nav>
         <% else %>
           <nav aria-label="Main navigation">
-            <%= link_to "Help", help_path %>
+            <%= link_to "Help", help_path, aria: { current: active_section == :help ? "page" : nil } %>
           </nav>
         <% end %>
         <div class="language-picker">

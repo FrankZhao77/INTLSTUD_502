@@ -29,6 +29,17 @@ module ApplicationHelper
     end
   end
 
+  def current_navigation_section
+    case controller_name
+    when "help" then :help
+    when "users" then :users
+    when "my_profiles" then :profile
+    when "alumni"
+      current_user&.member? && @alumnus&.user_id == current_user.id ? :profile : :directory
+    when "access_requests" then :directory
+    end
+  end
+
   def user_role_label(user)
     ROLE_LABELS.fetch(user.role)
   end

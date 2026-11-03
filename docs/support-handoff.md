@@ -21,6 +21,11 @@ team before handoff; they are not yet decided.
   **TEAM TO CONFIRM** who owns this repository after handoff.
 - Known issues: **TEAM TO CONFIRM** where the list is kept.
 
+The header highlights the current section while keeping the signed-in person's
+name and role visible. A member's own record and edit form highlight **My profile**;
+an unlinked member's creation form highlights **Create my profile** until saved.
+**Directory**, **Users**, and **Help** highlight their respective sections.
+
 ## How to report a problem
 
 Email the support address with the page or feature involved, what you were trying

@@ -7,6 +7,7 @@
   <p><%= link_to logged_in? ? "Back to Directory" : "Back to sign in", logged_in? ? alumni_path : login_path %></p>
   <h1>Help guide</h1>
   <p class="page-intro">What each part of the ISA Alumni Directory does and how to use it. Look for the <strong>?</strong> buttons next to features throughout the site for a short explanation in place.</p>
+  <p>The highlighted link in the top navigation shows your current section. <strong>My profile</strong> stays highlighted while you view or edit your own profile.</p>
 
   <% if logged_in? %>
     <div class="detail-card guide-role" id="your-role">
