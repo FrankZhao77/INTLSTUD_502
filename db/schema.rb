@@ -15,22 +15,32 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_03_000004) do
   enable_extension "pg_catalog.plpgsql"
 
   create_table "access_requests", force: :cascade do |t|
+    t.string "approval_choice"
+    t.string "country"
     t.datetime "created_at", null: false
     t.datetime "decided_at"
     t.bigint "decided_by_user_id"
     t.string "email", null: false
     t.string "google_uid"
     t.integer "graduation_year"
+    t.bigint "linked_alumnus_id"
     t.string "name", null: false
+    t.string "phone"
+    t.jsonb "positions", default: [], null: false
+    t.string "profession"
     t.string "requested_role", default: "member", null: false
     t.string "status", default: "pending", null: false
     t.datetime "updated_at", null: false
+    t.bigint "user_id"
     t.index ["decided_by_user_id"], name: "index_access_requests_on_decided_by_user_id"
     t.index ["email", "status"], name: "index_access_requests_on_email_and_status", unique: true, where: "((status)::text = 'pending'::text)"
+    t.index ["linked_alumnus_id"], name: "index_access_requests_on_linked_alumnus_id"
     t.index ["status"], name: "index_access_requests_on_status"
+    t.index ["user_id"], name: "index_access_requests_on_user_id"
     t.check_constraint "btrim(name::text) <> ''::text", name: "access_requests_name_present"
     t.check_constraint "email::text = lower(btrim(email::text)) AND email::text <> ''::text", name: "access_requests_normalized_email"
     t.check_constraint "graduation_year >= 1900 AND graduation_year <= 2100", name: "access_requests_valid_year"
+    t.check_constraint "jsonb_typeof(positions) = 'array'::text", name: "access_requests_positions_array"
     t.check_constraint "requested_role::text = 'member'::text", name: "access_requests_valid_role"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text])", name: "access_requests_valid_status"
   end
@@ -99,6 +109,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_03_000004) do
     t.check_constraint "role::text = ANY (ARRAY['manager'::character varying::text, 'member'::character varying::text])", name: "users_role_check"
   end
 
+  add_foreign_key "access_requests", "alumni", column: "linked_alumnus_id"
+  add_foreign_key "access_requests", "users"
   add_foreign_key "access_requests", "users", column: "decided_by_user_id"
   add_foreign_key "alumni", "users", column: "created_by_user_id", on_delete: :restrict
   add_foreign_key "alumni", "users", column: "deleted_by_user_id"

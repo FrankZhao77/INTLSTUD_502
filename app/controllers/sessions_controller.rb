@@ -28,6 +28,7 @@ class SessionsController < ApplicationController
     reset_session
     if user
       session[:user_id] = user.id
+      session[:google_name] = auth.dig("info", "name").presence
       redirect_to alumni_path, notice: "Signed in with Google."
     elsif trusted
       email = auth.dig("info", "email").to_s.strip.downcase

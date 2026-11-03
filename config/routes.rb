@@ -35,6 +35,7 @@ Rails.application.routes.draw do
     end
     member do
       patch :restore
+      patch :link_member
     end
   end
   root "alumni#index"

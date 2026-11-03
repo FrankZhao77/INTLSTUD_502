@@ -25,8 +25,8 @@ class AccessRequestTest < ActiveSupport::TestCase
     end
   end
 
-  test "name requires real first and last names without manufactured placeholders" do
-    [ "", "  ", "Taylor" ].each do |name|
+  test "name must be nonblank and multipart surnames are preserved" do
+    [ "", "  " ].each do |name|
       request = AccessRequest.new(request_attributes.merge(name: name))
       assert_not request.valid?
       assert request.errors[:name].any?
@@ -38,9 +38,18 @@ class AccessRequestTest < ActiveSupport::TestCase
     assert_equal "de Example", user.last_name
   end
 
-  test "roles statuses and year boundaries are validated with nullable year and uid" do
+  test "single name approval stores an empty surname on account and linked profile" do
+    request = AccessRequest.create!(request_attributes.merge(name: "  Taylor  "))
+    request.decide!(manager: users(:manager), decision: "approved")
+    user = request.reload.user
+    assert_equal [ "Taylor", "" ], [ user.first_name, user.last_name ]
+    assert_equal [ "Taylor", "" ], [ user.alumnus.first_name, user.alumnus.last_name ]
+    assert_equal "Taylor", user.alumnus.full_name
+  end
+
+  test "US-14 0.2 roles statuses and year boundaries require a graduation year" do
     request = AccessRequest.new(request_attributes.merge(google_uid: nil, graduation_year: nil))
-    assert request.valid?
+    assert_not request.valid?
     [ 1900, 2100 ].each { |year| request.graduation_year = year; assert request.valid? }
     [ 1899, 2101, "2026.5", "invalid" ].each do |year|
       request.graduation_year = year

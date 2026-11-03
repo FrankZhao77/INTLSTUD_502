@@ -1,9 +1,9 @@
 require "test_helper"
 
 class AccessRequestsTest < ActionDispatch::IntegrationTest
-  def applicant_auth(uid: "requester-google", email: "requester@example.com")
+  def applicant_auth(uid: "requester-google", email: "requester@example.com", name: "Taylor Example")
     OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(users(:manager),
-      uid: uid, info: { email: email, name: "Taylor Example" })
+      uid: uid, info: { email: email, name: name })
     get "/auth/google_oauth2/callback"
   end
 
@@ -181,19 +181,58 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "US-14 0.6 blank and single names show actionable validation without submission" do
+  test "US-14 0.6 blank names show actionable validation without submission" do
     applicant_auth
-    [ "", "Taylor" ].each do |name|
+    [ "", " " ].each do |name|
       assert_no_difference "AccessRequest.count" do
         submit_request(name: name)
       end
       assert_response :unprocessable_entity
-      assert_select '[role="alert"]', text: name.empty? ? /Name is required/ : /first and last name/
+      assert_select '[role="alert"]', text: /Name is required/
+      assert_select 'input[name="access_request[graduation_year]"][value="2026"]'
       assert session[:access_request_identity]
     end
-    submit_request(graduation_year: "")
-    assert_redirected_to access_request_status_path
-    assert_nil AccessRequest.last.graduation_year
+    assert_no_difference "AccessRequest.count" do
+      submit_request(graduation_year: "")
+    end
+    assert_response :unprocessable_entity
+    assert_select '[role="alert"]', text: /Graduation year/
+  end
+
+  test "verified Google single name request becomes one editable profile only after approval" do
+    applicant_auth(name: "Taylor")
+    assert_redirected_to new_access_request_path
+    get new_access_request_path
+    assert_select 'input[name="access_request[name]"][value="Taylor"]'
+    assert_difference "AccessRequest.count", 1 do
+      submit_request(name: "Taylor")
+    end
+    request = AccessRequest.find(session[:access_request_id])
+    assert request.pending?
+    assert_nil session[:user_id]
+    get alumni_path
+    assert_redirected_to login_path
+    sign_in_as(users(:manager))
+    assert_difference [ "User.count", "Alumnus.count" ], 1 do
+      patch approve_access_request_path(request)
+    end
+    assert request.reload.approved?
+    user = request.user
+    assert_equal [ "Taylor", "" ], [ user.first_name, user.last_name ]
+    profile = user.alumnus
+    assert_equal [ "Taylor", "" ], [ profile.first_name, profile.last_name ]
+    applicant_auth(name: "Taylor")
+    assert_equal user.id, session[:user_id]
+    get edit_alumnus_path(profile)
+    assert_response :success
+    patch alumnus_path(profile), params: { alumnus: { first_name: "Corrected", last_name: "" } }
+    assert_redirected_to alumnus_path(profile)
+    applicant_auth(name: "Taylor")
+    assert_equal "Corrected", profile.reload.first_name
+    assert_equal "", profile.last_name
+    assert_equal 1, Alumnus.where(user: user).count
+    get my_profile_path
+    assert_redirected_to alumnus_path(profile)
   end
 
   test "US-14 0.7 rejection shows support and approved status invites fresh sign in" do
@@ -270,7 +309,7 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
       assert_equal [ newer, older, decided ].map { |request| "access_request_#{request.id}" }, rows.map { |row| row["id"] }
     end
     assert_select "#access_request_#{older.id}" do
-      assert_select 'td[translate="no"]', text: older.name
+      assert_select 'summary [translate="no"]', text: older.name
       assert_select 'td[translate="no"]', text: older.email
       assert_select "td", text: older.created_at.strftime("%Y-%m-%d %H:%M UTC")
     end

@@ -31,7 +31,8 @@ class Alumnus < ApplicationRecord
 
   before_validation :remove_cleared_contacts
 
-  validates :first_name, :last_name, presence: true
+  before_validation { self.last_name = "" if last_name.blank? }
+  validates :first_name, presence: true
   validates :user_id, uniqueness: true, allow_nil: true
   validates :graduation_year, numericality: { only_integer: true, in: 1900..2100 }, allow_nil: true
 
@@ -68,7 +69,7 @@ class Alumnus < ApplicationRecord
   end
 
   def full_name
-    "#{first_name} #{last_name}"
+    "#{first_name} #{last_name}".strip
   end
 
   def removed?
