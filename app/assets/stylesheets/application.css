@@ -185,6 +185,20 @@ a:hover {
   color: #f0dfc3;
 }
 
+.site-header nav > a {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 0.35rem;
+}
+
+.site-header nav > a[aria-current="page"] {
+  background: #fff;
+  color: var(--aggie-maroon);
+  border-color: #fff;
+  font-weight: 700;
+  text-decoration-thickness: 2px;
+}
+
 .button,
 button[type="submit"],
 input[type="submit"] {
