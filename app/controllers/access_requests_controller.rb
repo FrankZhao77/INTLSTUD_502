@@ -87,7 +87,8 @@ class AccessRequestsController < ApplicationController
   def approval_email_sent?(access_request)
     return false unless AccessRequestMailer.perform_deliveries
 
-    AccessRequestMailer.with(access_request: access_request, site_url: root_url).approved.deliver_now
+    site_url = root_url(**AccessRequestMailer.default_url_options)
+    AccessRequestMailer.with(access_request: access_request, site_url: site_url).approved.deliver_now
     true
   rescue StandardError => error
     Rails.logger.error("Approval email failed for access request #{access_request.id}: #{error.class}")

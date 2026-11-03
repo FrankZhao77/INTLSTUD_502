@@ -28,7 +28,6 @@ class AccessRequestEmailTest < ActionDispatch::IntegrationTest
     assert_equal [ "nadia@example.com" ], mail.to
     assert_match(/approved/i, mail.subject)
     [ mail.text_part.body.to_s, mail.html_part.body.to_s ].each do |body|
-      assert_includes body, root_url
       assert_match(/same Google account/i, body)
       assert_includes body, "Nadia Haddad"
     end
@@ -53,6 +52,10 @@ class AccessRequestEmailTest < ActionDispatch::IntegrationTest
     user = User.find_by!(email: "nadia@example.com")
     assert user.login_allowed?
     assert user.alumnus
+    OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(user, uid: user.google_uid)
+    get "/auth/google_oauth2/callback"
+    get alumni_path
+    assert_response :success
   end
 
   test "US-23 0.3 the manager is told when email is not set up, and the approval still takes effect" do
@@ -93,5 +96,22 @@ class AccessRequestEmailTest < ActionDispatch::IntegrationTest
     end
     assert_response :forbidden
     assert @request_record.reload.pending?
+  end
+
+  test "US-23 0.2 approval links use the configured site rather than the incoming host" do
+    original_options = AccessRequestMailer.default_url_options
+    AccessRequestMailer.default_url_options = { host: "isa.example.org", protocol: "https" }
+    host! "browser.example.net"
+    sign_in_as(users(:manager))
+
+    patch approve_access_request_path(@request_record)
+
+    mail = ActionMailer::Base.deliveries.last
+    [ mail.text_part.body.to_s, mail.html_part.body.to_s ].each do |body|
+      assert_includes body, "https://isa.example.org/"
+      assert_not_includes body, "browser.example.net"
+    end
+  ensure
+    AccessRequestMailer.default_url_options = original_options
   end
 end
