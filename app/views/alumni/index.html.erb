@@ -27,14 +27,16 @@
           <%= directory_sort_heading("Name", "name") %>
           <%= directory_sort_heading("Graduation year", "graduation_year") %>
           <%= directory_sort_heading("Country", "country") %>
+          <th scope="col">Current profession / employer</th>
         </tr>
       </thead>
       <tbody>
         <% @alumni.each do |alumnus| %>
           <tr>
             <th scope="row"><%= link_to alumnus.full_name, alumnus_path(alumnus), translate: "no" %></th>
-            <td><%= display_optional(alumnus.graduation_year) %></td>
+            <%= tag.td display_optional(alumnus.graduation_year), translate: (alumnus.graduation_year.present? ? "no" : nil) %>
             <%= tag.td display_optional(alumnus.nationality), translate: (alumnus.nationality.present? ? "no" : nil) %>
+            <%= tag.td display_optional(alumnus.profession), translate: (alumnus.profession.present? ? "no" : nil) %>
           </tr>
         <% end %>
       </tbody>

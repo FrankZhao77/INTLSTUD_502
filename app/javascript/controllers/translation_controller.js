@@ -12,41 +12,25 @@ export default class extends Controller {
     this.originals = []
     this.currentLanguage = "en"
 
-    // Save the original English text without changing the page's HTML.
-    const walker = document.createTreeWalker(
-      this.element,
-      NodeFilter.SHOW_TEXT
-    )
+    this.capturedText = new WeakSet()
+    this.capturedAttributes = new WeakSet()
+    this.captureOriginals(this.element)
 
-    while (walker.nextNode()) {
-      const node = walker.currentNode
-      const parent = node.parentElement
-
-      // Do not translate scripts, user input, or excluded content.
-      if (!parent || parent.closest(
-        'script, style, noscript, textarea, code, pre, ' +
-        '[translate="no"], .notranslate'
-      )) {
-        continue
+    // Observe inserted elements only, never our own translated text mutations.
+    this.observer = new MutationObserver(records => {
+      const previousCount = this.originals.length
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node.nodeType === Node.ELEMENT_NODE && node.isConnected) {
+            this.captureOriginals(node)
+          }
+        }
       }
-
-      if (!node.textContent.trim()) continue
-
-      this.originals.push({
-        node: node,
-        text: node.textContent
-      })
-    }
-
-    for (const [selector, attribute] of [
-      ['input[type="submit"], input[type="button"]', "value"],
-      ["[data-turbo-confirm]", "data-turbo-confirm"]
-    ]) {
-      for (const node of this.element.querySelectorAll(selector)) {
-        if (node.closest('[translate="no"], .notranslate')) continue
-        this.originals.push({ node, attribute, text: node.getAttribute(attribute) })
+      if (this.originals.length > previousCount && this.languageTarget.value !== "en") {
+        this.change()
       }
-    }
+    })
+    this.observer.observe(this.element, { childList: true, subtree: true })
 
     // Restore English before Turbo saves a page snapshot.
     this.beforeCache = () => {
@@ -75,7 +59,39 @@ export default class extends Controller {
 
   disconnect() {
     this.abortController?.abort()
+    this.observer.disconnect()
     document.removeEventListener("turbo:before-cache", this.beforeCache)
+  }
+
+  captureOriginals(root) {
+    const excluded = 'script, style, noscript, textarea, code, pre, [translate="no"], .notranslate'
+    if (root.closest(excluded)) return
+
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    while (walker.nextNode()) {
+      const node = walker.currentNode
+      if (this.capturedText.has(node) || !node.textContent.trim() ||
+          node.parentElement?.closest(excluded)) continue
+
+      this.capturedText.add(node)
+      this.originals.push({ node, text: node.textContent })
+    }
+
+    for (const [selector, attribute] of [
+      ['input[type="submit"], input[type="button"]', "value"],
+      ["[data-turbo-confirm]", "data-turbo-confirm"]
+    ]) {
+      const nodes = [...root.querySelectorAll(selector)]
+      if (root.matches(selector)) nodes.unshift(root)
+      for (const node of nodes) {
+        if (node.closest(excluded)) continue
+        // Each element can have both a button value and a confirmation.
+        const key = node.getAttributeNode(attribute)
+        if (this.capturedAttributes.has(key)) continue
+        this.capturedAttributes.add(key)
+        this.originals.push({ node, attribute, text: key.value })
+      }
+    }
   }
 
   restoreEnglish() {
@@ -98,6 +114,7 @@ export default class extends Controller {
   async change() {
     const language = this.languageTarget.value
     this.abortController?.abort()
+    this.originals = this.originals.filter(item => item.node.isConnected)
 
     if (language === "en") {
       this.restoreEnglish()
@@ -192,7 +209,7 @@ export default class extends Controller {
           "Translation unavailable. Please try again."
       }
     } finally {
-      this.languageTarget.disabled = false
+      if (this.abortController.signal === signal) this.languageTarget.disabled = false
     }
   }
 

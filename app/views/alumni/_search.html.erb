@@ -6,7 +6,7 @@
   </div>
   <div class="search-field">
     <%= form.label :year, "Graduation year" %>
-    <%= form.select :year, options_for_select(@graduation_years, @year&.to_i), include_blank: "All years" %>
+    <%= form.select :year, options_for_select(@graduation_years.map { |year| [ year, year, { translate: "no" } ] }, @year&.to_i), include_blank: "All years" %>
   </div>
   <div class="search-field">
     <%= form.label :country, "Country" %>

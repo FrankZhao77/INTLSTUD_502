@@ -10,11 +10,11 @@
     </div>
     <div class="form-field">
       <%= position.label :start_year, "Start year" %>
-      <%= position.number_field :start_year, step: 1, data: { position_value: true } %>
+      <%= position.number_field :start_year, step: 1, translate: "no", data: { position_value: true } %>
     </div>
     <div class="form-field">
       <%= position.label :end_year, "End year" %>
-      <%= position.number_field :end_year, step: 1, data: { position_value: true } %>
+      <%= position.number_field :end_year, step: 1, translate: "no", data: { position_value: true } %>
     </div>
   </div>
   <button type="button" class="button button-secondary" data-action="position-fields#remove">Remove position</button>

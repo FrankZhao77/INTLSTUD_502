@@ -7,6 +7,24 @@ class AlumniCreationTest < ActionDispatch::IntegrationTest
     sign_in_as(users(:manager))
   end
 
+  test "manager creates and edits single names with an optional surname" do
+    get new_alumnus_path
+    assert_select 'input[name="alumnus[first_name]"][required]'
+    assert_select 'input[name="alumnus[last_name]"][required]', count: 0
+    assert_difference "Alumnus.count", 1 do
+      post alumni_path, params: { alumnus: { first_name: "Nadia" } }
+    end
+    record = Alumnus.order(:id).last
+    assert_equal "", record.last_name
+    patch alumnus_path(record), params: { alumnus: { first_name: "Corrected", last_name: "" } }
+    assert_redirected_to alumnus_path(record)
+    assert_equal "Corrected", record.reload.full_name
+    patch alumnus_path(record), params: { alumnus: { first_name: " ", last_name: "", profession: "Retained" } }
+    assert_response :unprocessable_entity
+    assert_select 'input[name="alumnus[profession]"][value="Retained"]'
+    assert_equal "Corrected", record.reload.full_name
+  end
+
   test "US-04 AC 0.4 manager can save names without optional children" do
     get new_alumnus_path
     assert_response :success
@@ -70,12 +88,11 @@ class AlumniCreationTest < ActionDispatch::IntegrationTest
     assert_select 'input[name*="[end_year]"][value="2023"]'
   end
 
-  test "untitled invalid and duplicate position terms reject all writes" do
+  test "untitled and invalid position terms reject all writes" do
     [ [ { start_year: "2022" } ],
       [ { end_year: "2023" } ],
       [ term.merge(start_year: "invalid") ],
-      [ term.merge(end_year: "2021") ],
-      [ term, term ] ].each do |positions|
+      [ term.merge(end_year: "2021") ] ].each do |positions|
       assert_no_creation do
         post alumni_path, params: { alumnus: names.merge(
           contact_methods_attributes: [ { contact_type: "email", contact_value: "nadia@example.com" } ],

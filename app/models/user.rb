@@ -15,7 +15,8 @@ class User < ApplicationRecord
 
   normalizes :email, with: ->(email) { email.strip.downcase }
 
-  validates :first_name, :last_name, presence: true
+  before_validation { self.last_name = "" if last_name.blank? }
+  validates :first_name, presence: true
   validates :email, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
 
   # Accounts that can currently sign in normally: approved, active, and not
@@ -24,6 +25,10 @@ class User < ApplicationRecord
     where(active: true, public_test_account: false)
       .where.not(id: Alumnus.removed.where.not(user_id: nil).select(:user_id))
   }
+
+  def full_name
+    "#{first_name} #{last_name}".strip
+  end
 
   def login_allowed?
     active? && !record_removed? && !public_test_account?
@@ -38,7 +43,7 @@ class User < ApplicationRecord
   # public_test_account marks accounts left over from earlier open staging testing.
   # They were never approved, so they must request access like anyone else.
   def eligible_for_access_request?(uid:)
-    public_test_account? && active? && (google_uid.blank? || google_uid == uid)
+    public_test_account? && active? && !record_removed? && (google_uid.blank? || google_uid == uid)
   end
 
   def update_access(attributes)

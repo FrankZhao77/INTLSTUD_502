@@ -28,6 +28,7 @@ class SessionsController < ApplicationController
     reset_session
     if user
       session[:user_id] = user.id
+      session[:google_name] = auth.dig("info", "name").presence
       redirect_to alumni_path, notice: "Signed in with Google."
     elsif trusted
       email = auth.dig("info", "email").to_s.strip.downcase
@@ -35,13 +36,14 @@ class SessionsController < ApplicationController
       if known_user && !known_user.eligible_for_access_request?(uid: auth["uid"])
         own_identity = known_user.google_uid.blank? || known_user.google_uid == auth["uid"]
         message = if own_identity && !known_user.active?
-          "This account has been deactivated. Contact support for help."
+          "This account has been deactivated. Contact ISA to be let back in."
         elsif own_identity && known_user.record_removed?
           # Sprint 3, US-24: removed people contact ISA rather than re-requesting access.
           "This account has been deactivated because its alumni record was removed. Contact ISA to be let back in."
         else
           "Google sign-in was unsuccessful or this account is not authorized."
         end
+        session[:access_request_denial] = message if own_identity
         redirect_to login_path, alert: message
       elsif User.where(google_uid: auth["uid"]).where.not(id: known_user&.id).exists?
         redirect_to login_path, alert: "Google sign-in was unsuccessful or this account is not authorized."

@@ -1,6 +1,7 @@
 class AccessRequestsController < ApplicationController
   skip_before_action :require_login, only: %i[new create status]
   before_action :require_manager, only: %i[index approve reject]
+  before_action :refuse_denied_request_identity, only: %i[new create]
   before_action :require_request_identity, only: :create
 
   def new
@@ -22,7 +23,10 @@ class AccessRequestsController < ApplicationController
     existing = AccessRequest.where(email: identity.fetch("email")).newest_first.first
     return show_status_for(existing) if existing
 
-    @access_request = AccessRequest.new(params.require(:access_request).permit(:name, :graduation_year))
+    @access_request = AccessRequest.new(params.require(:access_request).permit(
+      :name, :graduation_year, :country, :profession, :phone, :share_contact_info,
+      positions_attributes: [ :title, :start_year, :end_year ]
+    ))
     @access_request.email = identity.fetch("email")
     @access_request.google_uid = identity.fetch("uid")
     if @access_request.save
@@ -56,6 +60,10 @@ class AccessRequestsController < ApplicationController
 
   private
 
+  def refuse_denied_request_identity
+    redirect_to login_path, alert: session[:access_request_denial] if session[:access_request_denial]
+  end
+
   def require_manager
     render "alumni/forbidden", status: :forbidden unless current_user.manager?
   end
@@ -79,7 +87,8 @@ class AccessRequestsController < ApplicationController
   def approval_email_sent?(access_request)
     return false unless AccessRequestMailer.perform_deliveries
 
-    AccessRequestMailer.with(access_request: access_request, site_url: root_url).approved.deliver_now
+    site_url = root_url(**AccessRequestMailer.default_url_options)
+    AccessRequestMailer.with(access_request: access_request, site_url: site_url).approved.deliver_now
     true
   rescue StandardError => error
     Rails.logger.error("Approval email failed for access request #{access_request.id}: #{error.class}")
@@ -88,7 +97,8 @@ class AccessRequestsController < ApplicationController
 
   def decide(decision)
     access_request = AccessRequest.find(params[:id])
-    access_request.decide!(manager: current_user, decision: decision)
+    access_request.decide!(manager: current_user, decision: decision,
+                          approval_choice: params[:approval_choice], linked_alumnus_id: params[:linked_alumnus_id])
     notice = "Access request #{decision}."
     if decision == "approved" && !approval_email_sent?(access_request)
       notice += " The approval email could not be sent, so please let them know they can sign in."
