@@ -35,6 +35,11 @@
       <%= form.label :phone, "Phone number" %>
       <%= form.telephone_field :phone, translate: "no" %>
     </div>
+    <div class="form-check">
+      <%= form.check_box :share_contact_info %>
+      <%= form.label :share_contact_info, "Share my contact information with other members" %>
+      <p>When this is off, other members cannot see your email or phone. You and managers can still see them. If a manager links an existing profile, its current sharing setting is preserved; you can change it on your profile after approval.</p>
+    </div>
     <fieldset data-controller="position-fields">
       <legend>Positions held</legend>
       <p id="position-help">Enter any position title. Start and end years are optional.</p>

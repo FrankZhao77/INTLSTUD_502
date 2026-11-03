@@ -23,7 +23,7 @@ class AccessRequestsController < ApplicationController
     return show_status_for(existing) if existing
 
     @access_request = AccessRequest.new(params.require(:access_request).permit(
-      :name, :graduation_year, :country, :profession, :phone,
+      :name, :graduation_year, :country, :profession, :phone, :share_contact_info,
       positions_attributes: [ :title, :start_year, :end_year ]
     ))
     @access_request.email = identity.fetch("email")

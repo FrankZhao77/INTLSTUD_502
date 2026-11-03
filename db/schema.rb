@@ -29,6 +29,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_03_000004) do
     t.jsonb "positions", default: [], null: false
     t.string "profession"
     t.string "requested_role", default: "member", null: false
+    t.boolean "share_contact_info", default: true, null: false
     t.string "status", default: "pending", null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id"
