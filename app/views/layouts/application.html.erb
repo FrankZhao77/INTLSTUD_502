@@ -43,7 +43,7 @@
             <%= link_to "Directory", alumni_path, aria: { current: active_section == :directory ? "page" : nil } %>
             <%= link_to "Users", users_path, aria: { current: active_section == :users ? "page" : nil } if current_user.manager? %>
             <% if current_user.member? %>
-              <%= link_to "My profile", my_profile_path, aria: { current: active_section == :profile ? "page" : nil } %>
+              <%= link_to current_user.alumnus&.persisted? ? "My profile" : "Create my profile", my_profile_path, aria: { current: active_section == :profile ? "page" : nil } %>
             <% end %>
             <%= link_to "Help", help_path, aria: { current: active_section == :help ? "page" : nil } %>
             <span class="user-role"><%= user_role_label(current_user) %></span>
