@@ -108,6 +108,7 @@ class AlumniEditingTest < ApplicationSystemTestCase
     mock_google_auth(users(:member))
     visit login_path
     click_button "Sign in with Google"
+    assert_current_path alumni_path
     visit edit_alumnus_path(record)
     fill_in "Current profession / employer", with: "Engineer"
     click_button "Save"
