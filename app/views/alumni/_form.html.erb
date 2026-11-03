@@ -77,7 +77,7 @@
     <legend>ISA position history</legend>
     <div class="with-help">
       <p id="position-help">Optional. Type a title for each position. Both years are optional: a start year alone means "to present", an end year alone is shown on its own, and no years shows only the title.</p>
-      <%= help_tip("ISA position history", anchor: "editing") { "Add position adds another entry. Remove position takes an entry off the form; on a saved record it is deleted when you save. The same position cannot be entered twice with the same start year." } %>
+      <%= help_tip("ISA position history", anchor: "editing") { "Add position adds another entry. Remove position takes an entry off the form; on a saved record it is deleted when you save. The same position title may be entered more than once, including with the same start year." } %>
     </div>
     <div data-position-fields-target="rows">
       <%= form.fields_for :alumni_positions, include_id: false do |position| %>

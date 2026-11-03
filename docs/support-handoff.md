@@ -62,6 +62,14 @@ position migration cannot recreate discarded lookup descriptions, unused lookup
 rows, original IDs, or case variants. Recovering those requires a pre-migration
 backup, not an ordinary migration rollback. See [the deployment guide](heroku-pipeline.md).
 
+Identical position titles and start years are allowed as independent history entries,
+including entries without a start year. Edit or remove the intended entry only.
+The repeated-position migration removes the old unique index; rollback refuses
+when case-insensitive title/start-year duplicates with a supplied start year would
+violate that index. It never deletes or rewrites histories. Do not remove real
+history to force a rollback. Entries with no start year do not conflict under the
+original index's NULL semantics.
+
 ### Google sign-in
 
 Google sign-in uses an OAuth client in a Google Cloud project. Its allowed callback
