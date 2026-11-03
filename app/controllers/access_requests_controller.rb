@@ -1,6 +1,7 @@
 class AccessRequestsController < ApplicationController
   skip_before_action :require_login, only: %i[new create status]
   before_action :require_manager, only: %i[index approve reject]
+  before_action :refuse_denied_request_identity, only: %i[new create]
   before_action :require_request_identity, only: :create
 
   def new
@@ -58,6 +59,10 @@ class AccessRequestsController < ApplicationController
   end
 
   private
+
+  def refuse_denied_request_identity
+    redirect_to login_path, alert: session[:access_request_denial] if session[:access_request_denial]
+  end
 
   def require_manager
     render "alumni/forbidden", status: :forbidden unless current_user.manager?

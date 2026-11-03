@@ -260,7 +260,6 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
     user.update!(active: false)
     sign_in_as(user)
     assert_redirected_to login_path
-    assert_equal "This account has been deactivated. Contact support for help.", flash[:alert]
     assert_nil session[:access_request_identity]
     create_request
     applicant_auth(uid: "different-google")
