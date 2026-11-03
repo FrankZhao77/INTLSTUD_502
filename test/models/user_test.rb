@@ -14,13 +14,22 @@ class UserTest < ActiveSupport::TestCase
     assert user.active?
   end
 
-  test "requires names and email but permits passwordless registration" do
+  test "requires first name and email but permits passwordless registration" do
     user = User.new
     assert_not user.valid?
     assert_includes user.errors.attribute_names, :first_name
-    assert_includes user.errors.attribute_names, :last_name
+    assert_not_includes user.errors.attribute_names, :last_name
     assert_includes user.errors.attribute_names, :email
     assert_not_includes user.errors.attribute_names, :password
+  end
+
+  test "single names save absent surnames as empty strings" do
+    [ nil, "", " " ].each_with_index do |surname, index|
+      user = build_user(last_name: surname, email: "single#{index}@example.com")
+      user.save!
+      assert_equal "", user.reload.last_name
+      assert_equal "Test", user.full_name
+    end
   end
 
   test "rejects an invalid email" do

@@ -5,7 +5,7 @@
 <% else %>
   <p>Your account does not have a linked alumni profile yet. Create your profile to add your graduation year, contact details, and ISA position history.</p>
   <p>If you already appear in the Directory, ask an ISA manager to link that record to your account instead of creating another one.</p>
-  <%= button_to "Create my profile", my_profile_path, method: :post, class: "button" %>
+  <%= render "alumni/form", form_url: my_profile_path %>
 <% end %>
 
 <%= link_to "Back to Directory", alumni_path %>

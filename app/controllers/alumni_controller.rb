@@ -18,7 +18,7 @@
 #   migrations and tests that carry a Sprint 3 story reference.
 
 class AlumniController < ApplicationController
-  before_action :require_manager, only: [ :new, :create, :destroy, :deleted, :restore, :export ]
+  before_action :require_manager, only: [ :new, :create, :destroy, :deleted, :restore, :export, :link_member ]
   before_action :find_editable_alumnus, only: [ :edit, :update ]
 
   def new
@@ -63,7 +63,7 @@ class AlumniController < ApplicationController
     alumnus = Alumnus.active.find(params[:id])
     alumnus.remove!(by: current_user)
     notice = "Alumni record removed. You can restore it from Recently deleted."
-    notice += " #{alumnus.full_name} can no longer sign in until it is restored." if alumnus.user_id.present?
+    notice += " The linked account can no longer sign in until it is restored." if alumnus.user_id.present?
     redirect_to alumni_path, notice: notice, status: :see_other
   rescue Alumnus::RemovalError => error
     redirect_to alumnus_path(alumnus), alert: error.message, status: :see_other
@@ -79,7 +79,7 @@ class AlumniController < ApplicationController
     @alumnus = Alumnus.removed.find(params[:id])
     @alumnus.restore!(by: current_user)
     notice = "Alumni record restored."
-    notice += " #{@alumnus.full_name} can sign in again." if @alumnus.user&.login_allowed?
+    notice += " The linked account can sign in again." if @alumnus.user&.login_allowed?
     redirect_to alumnus_path(@alumnus), notice: notice, status: :see_other
   rescue ActiveRecord::RecordNotFound
     render :not_found, status: :not_found
@@ -96,12 +96,41 @@ class AlumniController < ApplicationController
               filename: "alumni-directory-#{Date.current.iso8601}.csv", type: "text/csv; charset=utf-8"
   end
 
+  def link_member
+    @alumnus = Alumnus.find(params[:id])
+    @alumnus.with_lock do
+      member = User.find(params[:user_id])
+      member.with_lock do
+        unless current_user.reload.login_allowed? && current_user.manager?
+          render :forbidden, status: :forbidden
+          next
+        end
+        unless !@alumnus.removed? && @alumnus.user_id.nil? &&
+            member.active? && !member.public_test_account? && member.role == "member" &&
+            !Alumnus.exists?(user_id: member.id)
+          redirect_to alumnus_path(@alumnus), alert: "Only an active unlinked record and an approved active unlinked member can be linked.", status: :see_other
+          next
+        end
+
+        @alumnus.update!(user: member, updated_by_user: current_user)
+        redirect_to alumnus_path(@alumnus), notice: "Member linked to this alumni record.", status: :see_other
+      end
+    end
+  rescue ActiveRecord::RecordNotFound
+    render :not_found, status: :not_found
+  end
+
   def show
     scope = current_user.manager? ? Alumnus.all : Alumnus.active
     @alumnus = scope.includes(:contact_methods, :deleted_by_user, :alumni_positions).find(params[:id])
     @contact_info_visible = @alumnus.contact_info_visible_to?(current_user)
     @contacts_by_type = @contact_info_visible ? @alumnus.contact_methods.group_by(&:contact_type) : {}
     @position_history = @alumnus.alumni_positions.sort_by(&:history_sort_key)
+    if current_user.manager? && !@alumnus.removed? && @alumnus.user_id.nil?
+      @linkable_members = User.with_access.where(role: "member")
+        .where.not(id: Alumnus.where.not(user_id: nil).select(:user_id))
+        .order(:last_name, :first_name, :id)
+    end
   rescue ActiveRecord::RecordNotFound
     render :not_found, status: :not_found
   end

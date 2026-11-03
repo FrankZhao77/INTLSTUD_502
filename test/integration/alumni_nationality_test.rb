@@ -33,12 +33,27 @@ class AlumniNationalityTest < ActionDispatch::IntegrationTest
     assert_redirected_to alumnus_path(@record)
     follow_redirect!
     assert_select 'dd span[translate="no"]', text: "Engineer, Acme Corp"
+
+    get alumni_path
+    assert_select ".directory-table tbody tr", text: /#{@record.full_name}/ do
+      assert_select 'td[translate="no"]', text: "Engineer, Acme Corp"
+    end
   end
 
   test "US-26 a member can set profession only on their own linked record" do
     sign_in_as(users(:member))
     patch alumnus_path(@record), params: { alumnus: { profession: "Teacher" } }
     assert_equal "Teacher", @record.reload.profession
+    get alumni_path
+    assert_select ".directory-table tbody tr", text: /#{@record.full_name}/ do
+      assert_select 'td[translate="no"]', text: "Teacher"
+    end
+
+    patch alumnus_path(@record), params: { alumnus: { profession: "" } }
+    get alumni_path
+    assert_select ".directory-table tbody tr", text: /#{@record.full_name}/ do
+      assert_select "td:last-child:not([translate])", text: "Not provided"
+    end
 
     other = alumni(:name_only)
     patch alumnus_path(other), params: { alumnus: { profession: "Teacher" } }

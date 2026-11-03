@@ -143,7 +143,7 @@ class AlumniDirectoryTest < ActionDispatch::IntegrationTest
 
     profile.update!(user: nil)
     get alumni_path
-    assert_select "nav a[href=?]", my_profile_path, text: "My profile"
+    assert_select "nav a[href=?]", my_profile_path, text: "Create my profile"
     get my_profile_path
     assert_response :success
     assert_select "form[action=?][method=post]", my_profile_path
@@ -161,7 +161,7 @@ class AlumniDirectoryTest < ActionDispatch::IntegrationTest
   test "Sprint 3 US-08 every member, linked or not, receives profile navigation" do
     sign_in_as(users(:unlinked_member))
     get alumni_path
-    assert_select "nav a[href=?]", my_profile_path, text: "My profile"
+    assert_select "nav a[href=?]", my_profile_path, text: "Create my profile"
   end
 
   private
