@@ -42,6 +42,7 @@
           <li><a href="#requests">Approving access requests</a></li>
           <li><a href="#accounts">User accounts and access</a></li>
           <li><a href="#maintaining">Maintaining the site</a></li>
+          <li><a href="#translate-setup">Set up Google Translate under ISA's account</a></li>
         <% end %>
         <li><a href="#privacy">Protecting alumni information</a></li>
       <% end %>
@@ -254,6 +255,20 @@
         <h3>If a change causes a problem</h3>
         <p>Use the <%= link_to "administrator support note: restart and roll back", "https://github.com/FrankZhao77/INTLSTUD_502/blob/test/docs/support-handoff.md#heroku-site-and-database" %> for the separate restart and rollback procedure. Check database compatibility before choosing a release; a rollback does not restore database contents.</p>
         <p>The <%= link_to "deployment guide", "https://github.com/FrankZhao77/INTLSTUD_502/blob/test/docs/heroku-pipeline.md" %> explains release checks. The support note also gives the production site address, service ownership, approval email configuration, and the post-course contact decisions the team must confirm with ISA.</p>
+        <section id="translate-setup" aria-labelledby="translate-setup-heading">
+          <h3 id="translate-setup-heading">Set up Google Translate under ISA's account</h3>
+          <p>An authorized Google Cloud and Heroku administrator performs these steps. Being a Directory manager does not grant access to those services. Keep the API key private; never put it in emails, screenshots, or the repository.</p>
+          <ol>
+            <li>Sign in to <%= link_to "Google Cloud Console", "https://console.cloud.google.com/" %> with an ISA-controlled account. Create and select a project, then open <strong>Billing</strong> and link the intended billing account.</li>
+            <li>Open <strong>APIs &amp; Services → Library</strong>, find <strong>Cloud Translation API</strong>, and enable it for that project.</li>
+            <li>Under <strong>APIs &amp; Services → Credentials</strong>, create an API key and restrict its allowed APIs to <strong>Cloud Translation API</strong>. Do not apply website/HTTP-referrer restrictions: this app sends translation requests from the Rails server, not the browser.</li>
+            <li>Review the API's <strong>Quotas &amp; System Limits</strong> and lower available daily character and per-minute/request quotas to ISA's intended usage. Configure billing budget alerts and their recipients separately. Alerts are <strong>not hard spending caps</strong>, and quotas do not guarantee an exact monetary ceiling.</li>
+            <li>In the correct Heroku app, open <strong>Settings → Config Vars</strong> and set <code translate="no">GOOGLE_TRANSLATE_API_KEY</code> to the new key. This restarts the app; no code deployment is needed. Check whether you are changing staging or production before saving.</li>
+            <li>Choose a non-English language on the site, verify a translation of uncached static text, and switch back to <strong>English</strong>. Names and entered details must remain unchanged. Check the new project's API usage: a cached translation alone does not prove the new key works.</li>
+            <li>Only after verification, ask the old project's administrator to retire the team key, checking first that no other app still depends on it. Record the new project owner and billing responsibility.</li>
+          </ol>
+          <p>If ISA's project is not ready, agree on an owner and setup date and keep the team key until the replacement works. If translation fails, the previous language remains; choosing <strong>English</strong> does not call Google.</p>
+        </section>
       </section>
     <% end %>
 
