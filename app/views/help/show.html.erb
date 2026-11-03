@@ -64,10 +64,11 @@
     <h2 id="requesting-access-heading">Requesting access</h2>
     <ol>
       <li>Use <%= link_to "Request access", new_access_request_path %> on the sign-in page, or the same link ISA sends you, and sign in with Google.</li>
-      <li>Check your pre-filled name and read-only Google email. Correct your name if necessary and enter your graduation year if known.</li>
-      <li>Select <strong>Submit request</strong>. The confirmation says your request is waiting for approval. Sign in again to see its status.</li>
+      <li>Check your pre-filled name and read-only Google email. Correct your name if necessary and enter your graduation year (or expected year). Name and graduation year are required.</li>
+      <li>Optionally enter country, current profession or employer, phone number, and positions held. Position titles are free text and their years are optional. Choose whether to share your contact information with other members; sharing starts on.</li>
+      <li>Select <strong>Request Access</strong>. The confirmation says your request is waiting for approval. Sign in again to see its status.</li>
     </ol>
-    <p>Pending requests cannot open the Directory. Once approved, sign in again to enter. Every approved person becomes a member. Approval creates a linked record from your name and graduation year if you do not already have one; an existing linked record is preserved, including its removed status. Use <strong>My profile</strong> to view it and <strong>Edit</strong> to add or change details. If rejected, contact the support address shown on the status page. If you already have an approved, active account, Request access signs you in without changing your role. Inactive accounts cannot use requests to regain access.</p>
+    <p>Pending requests cannot open the Directory. Once approved, sign in again to enter. Every approved person becomes a member. The manager reviews your full submission and either creates your profile or explicitly links an existing matching record. Linking fills blank details without replacing information already recorded. Use <strong>My profile</strong> to view it and <strong>Edit</strong> to correct it. Approval sends an email when ISA's mail service is configured; you can also check your status by signing in. If rejected, deactivated, or removed, contact ISA at the support address below rather than submitting another request.</p>
   </section>
 
   <section id="language" aria-labelledby="language-heading">
@@ -93,7 +94,7 @@
           <tr><th scope="row">Browse and search the Directory</th><td>Yes</td><td>Yes</td></tr>
           <tr><th scope="row">View an alumni record</th><td>Yes</td><td>Yes</td></tr>
           <tr><th scope="row">Change a record</th><td>Own profile only</td><td>Any record</td></tr>
-          <tr><th scope="row">Add a record</th><td>No</td><td>Yes</td></tr>
+          <tr><th scope="row">Add a record for another person</th><td>No</td><td>Yes</td></tr>
           <tr><th scope="row">Delete and restore records</th><td>No</td><td>Yes</td></tr>
           <tr><th scope="row">Approve requests and manage user access</th><td>No</td><td>Yes</td></tr>
         </tbody>
@@ -105,7 +106,7 @@
   <% if logged_in? %>
     <section id="browsing" aria-labelledby="browsing-heading">
       <h2 id="browsing-heading">Browsing the Directory</h2>
-      <p>The <strong>Directory</strong> link at the top of every page opens the full list of alumni. The list is in alphabetical order by last name, then first name, and shows each person's name and graduation year.</p>
+      <p>The <strong>Directory</strong> link at the top of every page opens the full list of alumni. The list starts in alphabetical order by last name, then first name, and shows each person's name, graduation year, country, and current profession or employer.</p>
       <p>Select a name to open that person's record. "Not provided" means the information has not been entered; it is not an error.</p>
     </section>
 
@@ -118,7 +119,7 @@
         <li>Search by name covers names only. Use <strong>Graduation year</strong>, <strong>Country</strong>, and <strong>Position</strong> to filter the list; results match everything you enter.</li>
         <li>Select the <strong>Name</strong>, <strong>Graduation year</strong>, or <strong>Country</strong> column heading to sort by it; select it again to reverse the order.</li>
         <li><strong>Clear</strong> removes the search and shows the whole Directory again.</li>
-        <li>"No alumni found" means no name matches. Check the spelling or try fewer letters.</li>
+        <li>"No alumni found" means nothing matches all the current search and filters. Check spelling, shorten the text, or select Clear.</li>
       </ul>
     </section>
 
@@ -168,6 +169,7 @@
           <li><strong>Graduation year</strong> is optional. Enter a whole year between 1900 and 2100.</li>
           <li><strong>Share my contact information with other members</strong> is on by default. When it is off, other members see "Not shared" instead of the email and phone number; managers and the person themselves still see them, and the record page shows the current choice.</li>
           <li><strong>Country</strong> is optional; type any country name. It is shown as "Not provided" when blank and never translated.</li>
+          <li><strong>Current profession / employer</strong> is optional. It appears on the record, in the Directory, and in manager exports; it is never translated.</li>
         </ul>
         <h3>Contact information</h3>
         <ul>
@@ -180,7 +182,7 @@
           <li>A start year with no end year means the position is still held. When both years are entered, the end year cannot be earlier than the start year.</li>
           <li><strong>Add position</strong> adds another entry, for people who held several positions or the same position more than once.</li>
           <li><strong>Remove position</strong> takes an entry off the form. On an existing record, the entry is deleted when you save.</li>
-          <li>The same position cannot be entered twice with the same start year.</li>
+          <li>The same position title may be entered more than once, including with the same start year.</li>
           <li>A manager can correct any position title, for example to fix a misspelling, by editing it on the record.</li>
         </ul>
         <h3>Saving</h3>
@@ -223,10 +225,12 @@
         <h2 id="requests-heading">Approving access requests</h2>
         <ol>
           <li>Open <%= link_to "Pending requests", access_requests_path %> from the Directory. The link shows how many are waiting; the list shows newest pending requests first, with name, Google email, graduation year, and request date.</li>
-          <li>Check that the requester is a genuine current or former ISA member. Select <strong>Approve</strong> to give them member access, or <strong>Reject</strong> to deny access.</li>
+          <li>Expand the request to review all submitted profile details and the sharing choice. Check that the requester is a genuine current or former ISA member.</li>
+          <li>If a possible existing record is flagged, review it. Select <strong>Link and approve</strong> for the correct record or <strong>Keep separate and approve</strong> to create a new one. Either button immediately approves the request; there is no additional approval step. A name or email match alone never links accounts.</li>
+          <li>If no existing record is flagged, select <strong>Approve</strong> to give member access. Select <strong>Reject</strong> to deny access instead.</li>
           <li>The decision is final for that request; its buttons disappear. You cannot decide a request for your own email.</li>
         </ol>
-        <p>Approved people can sign in immediately. Approval creates a member account and, if the account does not already have one, a linked Directory record using the requested name and graduation year; the member can then use <strong>My profile → Edit</strong>. An existing linked record is preserved, including its removed status. If a person already has an unlinked Directory record, arrange verified account linking through an authorized operator rather than assuming ownership from their name or contact email.</p>
+        <p>Approval creates a member account and a linked profile from the full submission, including Google email, optional phone, country, profession, positions, and sharing choice. Link approval adds missing details without overwriting existing information or an existing sharing choice. The person can sign in immediately and use <strong>My profile → Edit</strong>. An approval email contains the site link and asks them to use the same Google account. If delivery fails or is not configured, the approval still succeeds and a warning tells you to notify the person directly. Removed or deactivated accounts must be restored or reactivated instead of approved again.</p>
       </section>
 
       <section id="accounts" aria-labelledby="accounts-heading">
@@ -238,7 +242,7 @@
         </ol>
         <p>Accounts marked <strong>Awaiting approval</strong> must use Request access, verify with Google, and submit a request for manager approval. Changing their stored role or reactivating them does not approve access. Inactive accounts cannot request access to bypass deactivation.</p>
         <p>The last approved, active manager cannot be demoted or deactivated. Assign another approved, active manager first. Deleting an alumni record also blocks its linked person from signing in; restoring the record lets them back in. Status shows "No access (alumni record removed)" while that applies.</p>
-        <p>Records and accounts are separate. <a href="#getting-help">Contact support</a> for trusted pre-registration, linking a member to the correct existing record, or changing a bound Google identity. Accounts are never matched to records by name automatically.</p>
+        <p>Records and accounts are separate. To link a pre-registered member who already has a Directory record, open that unlinked record and use <strong>Link a member account</strong>. Only approved active members without another linked record are offered. Contact ISA for trusted pre-registration or changes to a bound Google identity.</p>
       </section>
     <% end %>
 
@@ -247,13 +251,8 @@
         <h2 id="maintaining-heading">Maintaining the site</h2>
         <p>Keep at least two managers. To pass the site to next year's managers, set their role to Manager under <strong>Users</strong> and share the site address, this guide, and the support note your team received at training.</p>
         <h3>If a change causes a problem</h3>
-        <ol>
-          <li>In the Heroku dashboard, open the production app and go to its activity list.</li>
-          <li>Choose the last release that worked and roll back to it.</li>
-          <li>Check that you can sign in and that the Directory loads.</li>
-        </ol>
-        <p>A rollback restores the site's code and settings, not its data, so new records stay. Very old versions may not work with the current data; if you are unsure, contact support first.</p>
-        <p>The support note also explains costs, how to check Google Translate usage, approval email settings, who is responsible for the site, and where known issues are kept.</p>
+        <p>Use the <%= link_to "administrator support note: restart and roll back", "https://github.com/FrankZhao77/INTLSTUD_502/blob/test/docs/support-handoff.md#heroku-site-and-database" %> for the separate restart and rollback procedure. Check database compatibility before choosing a release; a rollback does not restore database contents.</p>
+        <p>The <%= link_to "deployment guide", "https://github.com/FrankZhao77/INTLSTUD_502/blob/test/docs/heroku-pipeline.md" %> explains release checks. The support note also gives the production site address, service ownership, approval email configuration, and the post-course contact decisions the team must confirm with ISA.</p>
       </section>
     <% end %>
 
