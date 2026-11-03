@@ -2,32 +2,33 @@
 
 # Heroku pipeline
 
-## Historical deployment snapshot — 2026-10-13 UTC
+## Deployment snapshot — 2026-11-03 UTC
 
 - Pipeline: https://dashboard.heroku.com/pipelines/52e7deeb-2aea-451a-804a-218a215c4ab1
 - Staging: https://isa-alumni-staging-frank-afc5f196de95.herokuapp.com/
-  The then-current successful release **v27** used commit
-  `44a71f372cfc7289efacce46538fd1e2026ef763` (translation caching, PR #43).
-  Its build succeeded at 2026-10-13T01:46:27Z; the release completed at
-  2026-10-13T01:47:02Z.
-- Staging GitHub integration was verified as `branch=test`,
-  `auto_deploy=true`, `wait_for_ci=true`. This supersedes the October 9
-  `main` wiring and manual feature deployment recorded previously.
+  Successful release **v46** uses `ffcd1013a1d726fd235b943082834409ae051eb0`.
+  GitHub integration is `branch=test`, `auto_deploy=true`, `wait_for_ci=true`.
 - Production: https://isa-alumni-production-8eaccc654221.herokuapp.com/
-  (customer-owned). The then-current successful release **v7** used
-  `7f53e23cc158ad812d2cc4ed4ffe7e83d57eceb8`; its last code deployment was
-  v5 on September 28. The v6/v7 releases changed configuration, not code.
-- Production GitHub integration was verified as `branch=main`,
-  `auto_deploy=false`, `wait_for_ci=true`. Merging the promotion PR does
-  **not** automatically deploy production.
-- The pipeline then contained only the staging app in its staging stage.
-  Production is not attached; a staging-to-production pipeline promotion is
-  not available without separately approved owner configuration.
-- Evidence: Heroku releases, current slug commit metadata, build metadata,
-  pipeline couplings, and authenticated read-only GitHub-integration metadata
-  for each app UUID. No database was accessed or cloud setting changed.
-  Config values were not inspected; OAuth validity, translation credentials,
-  normal-role behavior, and current config-name inventory remain unverified.
+  Successful release **v9** still uses `5e3fabf7e146f484af750c12b4e7559001a4e71b`.
+  The latest release, on October 14, changed configuration rather than code.
+  GitHub integration is `branch=main`, `auto_deploy=false`, `wait_for_ci=true`.
+  Merging the promotion PR does **not** automatically deploy production.
+- The authenticated app inventory contains production and Frank's staging app,
+  not two staging apps. Only staging is attached to the pipeline; production
+  cannot receive a pipeline promotion without separately approved wiring changes.
+- Read-only evidence: Heroku release/slug and GitHub-integration metadata,
+  pipeline couplings, config-name inventory, and `pg:backups` output.
+  Production currently has **no listed backups or restores**. A restorable
+  pre-release backup is a release prerequisite, not completed evidence.
+- Both apps have database, OAuth and Translate config names. Neither has
+  `APP_HOST`, `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`,
+  `MAIL_FROM` or `SUPPORT_EMAIL` config names. Verify effective runtime
+  configuration and arrange ISA-owned mail credentials before claiming delivery.
+  No secret values are published here.
+- The existing authenticated production session opens Directory and Help;
+  Help has no current-navigation marker yet. Staging opens the sign-in page.
+  These observations do not validate the unmerged feature changes or a fresh
+  OAuth login.
 - Keep each app's configuration and database separate. A deployment does not
   copy either. Never restore staging data into production.
 
@@ -45,8 +46,29 @@ Require review and all six CI checks (`scan_ruby`, `scan_js`, `lint`, `test`,
 `system-test`, `coverage`) before a teammate merges. Validate the resulting
 `test` SHA on staging; then use a reviewed `test -> main` promotion PR.
 Do not push directly to long-lived branches. Draft
-[#38](https://github.com/FrankZhao77/INTLSTUD_502/pull/38) is the promotion
-vehicle, not evidence that all pending Sprint 2 work is merged or deployed.
+[#93](https://github.com/FrankZhao77/INTLSTUD_502/pull/93) is the Sprint 3
+promotion vehicle; #38 is already merged. Keep #93 draft until integration,
+staging evidence and migration readiness are complete, then request teammate
+approval before an authorized teammate merges it.
+
+Merge security [#89](https://github.com/FrankZhao77/INTLSTUD_502/pull/89) first.
+The initial #93 security scan correctly fails against the old `test` dependency
+versions; do not suppress it. The corrected feature heads pass all six checks.
+Integrate position histories #90 before full-profile requests #80, and #80
+before dependent sharing #81. Integrate header #91 and full-profile behavior
+before navigation #92; preserve both implementations in shared layout conflicts.
+Help #88 follows its documented workflows (#80–87 and #90). Recheck all six jobs
+on the final combined `test` SHA; individual feature checks are insufficient.
+
+`main` reports protected status and five required check contexts. The full
+legacy protection endpoint is not readable by the current account, so required
+review approval was not independently verified. Follow the teammate-approval
+release process regardless; also require the sixth check, `coverage`.
+
+Use [the complete UAT v4 checklist](../UAT_V4_CHECKLIST.md) for acceptance.
+Its 151 criteria are unchecked: local evidence does not mean production
+acceptance. Seventeen criteria need manual evidence; three implemented
+criteria still need customer clarification.
 
 Verify build and release SHAs after each deployment: a green PR, a branch
 merge, and a successful release are distinct evidence. Production remains
@@ -71,10 +93,12 @@ behind both `main` and staging in the snapshot above.
 - OAuth uses `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`, with
   each app's own Google callback allowlist. Translation uses
   `GOOGLE_TRANSLATE_API_KEY`; `SUPPORT_EMAIL` supplies the help/rejection contact.
-- Approval emails use `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`,
-  and `MAIL_FROM` on each app, sent through an ISA-owned Gmail account. Setup steps
-  are in `docs/support-handoff.md`. Without `SMTP_ADDRESS`, no email is attempted,
-  approvals still work, and the manager is told the email could not be sent.
+- Approval emails require the app's canonical HTTPS `APP_HOST`, `SMTP_ADDRESS`,
+  `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` and `MAIL_FROM`, using an
+  ISA-owned sender. Setup steps are in `docs/support-handoff.md`. The pending
+  approval-mail change disables delivery when the host or SMTP address is
+  absent; approval still succeeds and the manager is warned. Actual inbox
+  receipt remains a manual acceptance check.
 - Every app, including staging, uses approved, active accounts and stored roles.
 
 ## Deployment workflow
@@ -88,6 +112,14 @@ behind both `main` and staging in the snapshot above.
    records, never real alumni personal data, for evidence.
 3. Review the full `test -> main` diff, migration inventory, per-app ENV
    requirements, and rollback compatibility before approving promotion.
+   Capture and verify a restorable production backup before deployment. Review
+   the intentional two-role consolidation and position-lookup conversion:
+   the latter drops the lookup table after copying used titles, so descriptions,
+   unused lookup rows and lookup identifiers need an archive or explicitly
+   approved treatment. Do not claim every datum is preserved by the migration.
+   Pending additions cover full access-request profiles, sharing preferences,
+   optional position years and repeated terms. Review actual database migration
+   versions rather than inferring them from branch ancestry.
 4. After a teammate merges the promotion, the production owner must manually
    deploy the accepted `main` revision using the existing GitHub connection.
    Auto-deploy is off. Do not use pipeline promotion while production is
