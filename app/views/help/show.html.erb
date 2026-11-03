@@ -66,7 +66,7 @@
     <ol>
       <li>Use <%= link_to "Request access", new_access_request_path %> on the sign-in page, or the same link ISA sends you, and sign in with Google.</li>
       <li>Check your pre-filled name and read-only Google email. Correct your name if necessary and enter your graduation year (or expected year). Name and graduation year are required.</li>
-      <li>Optionally enter country, current profession or employer, phone number, and positions held. Position titles are free text and their years are optional. Choose whether to share your contact information with other members; sharing starts on.</li>
+      <li>Optionally enter country, current profession or employer, phone number, and positions held. Each new or edited position needs a free-text title and start year; the end year is optional. Choose whether to share your contact information with other members; sharing starts on.</li>
       <li>Select <strong>Request Access</strong>. The confirmation says your request is waiting for approval. Sign in again to see its status.</li>
     </ol>
     <p>Pending requests cannot open the Directory. Once approved, sign in again to enter. Every approved person becomes a member. The manager reviews your full submission and either creates your profile or explicitly links an existing matching record. Linking fills blank details without replacing information already recorded. Use <strong>My profile</strong> to view it and <strong>Edit</strong> to correct it. Approval sends an email when ISA's mail service is configured; you can also check your status by signing in. If rejected, deactivated, or removed, contact ISA at the support address below rather than submitting another request.</p>
@@ -129,7 +129,7 @@
       <p>A record page has two parts:</p>
       <ul>
         <li><strong>Alumni details</strong>: name, graduation year, optional country, optional current profession or employer, and contact information such as email and phone. A person can have more than one of each; "Primary" marks the preferred one.</li>
-        <li><strong>ISA position history</strong>: most recent start year first, with entries without a start year last. A start year alone is shown as "to present", an end year alone is shown on its own, and an entry without years shows only its title.</li>
+        <li><strong>ISA position history</strong>: most recent start year first, with legacy entries without a start year last. A start year alone is shown as "to present". Older saved entries may show only an end year or a title; these remain preserved, including in manager exports.</li>
       </ul>
       <p><strong>Back to Directory</strong> returns to the full list. "Record not found" means the record was removed or the link is out of date.</p>
     </section>
@@ -147,7 +147,7 @@
         <h2 id="adding-heading">Adding an alumni record</h2>
         <ol>
           <li>On the Directory page, select <strong>Add Alumni</strong>.</li>
-          <li>Fill in the form. Only first name is required; last name is optional. See <a href="#editing">Filling in the record form</a>.</li>
+          <li>Fill in the form. First name is required; last name is optional. If you add a position, its title and start year are required. See <a href="#editing">Filling in the record form</a>.</li>
           <li>Select <strong>Save</strong>. You return to the Directory with the message "Alumni record created". <strong>Cancel</strong> leaves without saving.</li>
         </ol>
         <p>Adding a record does not create a sign-in account for that person. See <a href="#accounts">User accounts and access</a>.</p>
@@ -179,12 +179,13 @@
         </ul>
         <h3>ISA position history</h3>
         <ul>
-          <li>Positions are optional. For each one you enter, type a <strong>Position title</strong> (there is no fixed list, because titles change from year to year). Both years are optional.</li>
-          <li>A start year with no end year means the position is still held. When both years are entered, the end year cannot be earlier than the start year.</li>
+          <li>Positions are optional. For each new or edited entry, type a <strong>Position title</strong> (there is no fixed list, because titles change from year to year) and a <strong>Start year</strong>. A missing start year reports "is required". The <strong>End year</strong> is optional. An entirely blank added row is ignored.</li>
+          <li>A start year with no end year displays "to present". When both years are entered, the end year cannot be earlier than the start year. Unchanged older entries without a start year do not block other profile changes; editing one requires its real start year. Do not invent a year.</li>
           <li><strong>Add position</strong> adds another entry, for people who held several positions or the same position more than once.</li>
           <li><strong>Remove position</strong> takes an entry off the form. On an existing record, the entry is deleted when you save.</li>
           <li>The same position title may be entered more than once, including with the same start year.</li>
           <li>A manager can correct any position title, for example to fix a misspelling, by editing it on the record.</li>
+          <li>Managers can approve or reject an already-submitted legacy request without inventing years or losing its unchanged position history. New or changed request entries need a start year.</li>
         </ul>
         <h3>Saving</h3>
         <ul>

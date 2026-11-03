@@ -83,6 +83,30 @@ class MyProfilesTest < ActionDispatch::IntegrationTest
     assert_equal [ "Treasurer", 2020, 2021 ], profile.alumni_positions.sole.attributes.values_at("title", "start_year", "end_year")
   end
 
+  test "own profile creation requires a start for used positions but ignores empty rows" do
+    sign_in_as(@user)
+    [ "", "2024" ].each do |end_year|
+      assert_no_difference [ "Alumnus.count", "AlumniPosition.count" ] do
+        post my_profile_path, params: { alumnus: {
+          first_name: "Taylor",
+          alumni_positions_attributes: [ { title: "Volunteer", start_year: "", end_year: end_year } ]
+        } }
+      end
+      assert_response :unprocessable_entity
+      assert_select '[role="alert"]', text: /Start year is required/i
+      assert_nil @user.reload.alumnus
+    end
+    assert_difference "Alumnus.count", 1 do
+      assert_no_difference "AlumniPosition.count" do
+        post my_profile_path, params: { alumnus: {
+          first_name: "Taylor",
+          alumni_positions_attributes: [ { title: "", start_year: "", end_year: "" } ]
+        } }
+      end
+    end
+    assert_redirected_to alumnus_path(@user.reload.alumnus)
+  end
+
   test "manager explicitly links an approved member once without changing profile details" do
     sign_in_as(users(:manager))
     get alumnus_path(@previous_profile)

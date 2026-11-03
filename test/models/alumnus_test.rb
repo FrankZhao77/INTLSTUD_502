@@ -172,7 +172,7 @@ class AlumnusTest < ActiveSupport::TestCase
   end
 
   test "nested identical title and start years both persist with distinct end years" do
-    [ nil, 2025 ].each do |start_year|
+    [ 2025 ].each do |start_year|
       term = { title: "President", start_year: start_year }
       alumnus = build_alumnus(alumni_positions_attributes: [
         term.merge(end_year: 2026), term.merge(end_year: 2027)
