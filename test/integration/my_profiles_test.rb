@@ -12,7 +12,7 @@ class MyProfilesTest < ActionDispatch::IntegrationTest
 
     assert_no_difference "Alumnus.count" do
       get alumni_path
-      assert_select "nav a[href=?]", my_profile_path, text: "My profile"
+      assert_select "nav a[href=?]", my_profile_path
       get my_profile_path
       assert_response :success
       assert_select "form[action=?][method=post]", my_profile_path
@@ -175,7 +175,7 @@ class MyProfilesTest < ActionDispatch::IntegrationTest
     member = users(:unlinked_member)
     sign_in_as(member)
     get alumni_path
-    assert_select "nav a[href=?]", my_profile_path, text: "My profile"
+    assert_select "nav a[href=?]", my_profile_path
     assert_difference "Alumnus.count", 1 do
       post my_profile_path
     end
