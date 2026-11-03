@@ -45,6 +45,7 @@
               <%= link_to current_user.alumnus ? "My profile" : "Create my profile", my_profile_path %>
             <% end %>
             <%= link_to "Help", help_path %>
+            <span translate="no"><%= [current_user.first_name, current_user.last_name].compact_blank.join(" ") %></span>
             <span class="user-role"><%= user_role_label(current_user) %></span>
             <%= help_tip("Your role", anchor: "roles") { role_summary(current_user) } %>
             <%= button_to "Sign Out", logout_path, method: :delete, class: "button button-secondary" %>
