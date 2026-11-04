@@ -35,13 +35,20 @@ checks (`scan_ruby`, `scan_js`, `lint`, `test`, `system-test`, `coverage`) befor
 teammate merges. Verify the resulting revision on staging before an ordinary
 production promotion. Never push directly to long-lived branches or bypass checks.
 
-**Help-only release exception:** PR #98 is based directly on production `main`,
+**Help and security release exception:** PR #98 is based directly on production `main`,
 not on `test`, to avoid importing the disputed required-position-year change.
 At the November 4 GitHub check, `main` was `78586629` (optional years), while `test`
 was `de48891` (PR #95's required-year behavior); the corrective PR #97 was closed.
 Do not promote `test` wholesale just to publish the Help guide. Review the actual
 diff and customer-approved behavior before any later promotion. These are source
 ref observations, not a fresh assertion of Heroku's deployed release.
+
+This release also patches Rails and its framework gems from `8.1.3.1` to
+`8.1.4.1`, the fixed version required by the November 4 dependency audit.
+The Gemfile requires at least `8.1.4.1` within Rails 8.1; deploy the committed
+lockfile. No application behavior, schema or position-year requirements change.
+Recheck all six CI jobs on the patched revision before merging; do not suppress
+advisories or reuse the earlier Help-only revision's check results.
 
 Use [the complete UAT v4 checklist](../UAT_V4_CHECKLIST.md), with 151 criteria, as
 the accepted basis specified by the team/customer decision. Both position years
