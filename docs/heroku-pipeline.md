@@ -2,77 +2,56 @@
 
 # Heroku pipeline
 
-## Deployment snapshot — 2026-11-03 UTC
+## Environments and access
 
-- Pipeline: https://dashboard.heroku.com/pipelines/52e7deeb-2aea-451a-804a-218a215c4ab1
-- Staging: https://isa-alumni-staging-frank-afc5f196de95.herokuapp.com/
-  Successful release **v46** uses `ffcd1013a1d726fd235b943082834409ae051eb0`.
-  GitHub integration is `branch=test`, `auto_deploy=true`, `wait_for_ci=true`.
 - Production: https://isa-alumni-production-8eaccc654221.herokuapp.com/
-  Successful release **v9** still uses `5e3fabf7e146f484af750c12b4e7559001a4e71b`.
-  The latest release, on October 14, changed configuration rather than code.
-  GitHub integration is `branch=main`, `auto_deploy=false`, `wait_for_ci=true`.
-  Merging the promotion PR does **not** automatically deploy production.
-- The authenticated app inventory contains production and Frank's staging app,
-  not two staging apps. Only staging is attached to the pipeline; production
-  cannot receive a pipeline promotion without separately approved wiring changes.
-- Read-only evidence: Heroku release/slug and GitHub-integration metadata,
-  pipeline couplings, config-name inventory, and `pg:backups` output.
-  Production currently has **no listed backups or restores**. A restorable
-  pre-release backup is a release prerequisite, not completed evidence.
-- Both apps have database, OAuth and Translate config names. Neither has
-  `APP_HOST`, `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`,
-  `MAIL_FROM` or `SUPPORT_EMAIL` config names. Verify effective runtime
-  configuration and arrange ISA-owned mail credentials before claiming delivery.
-  No secret values are published here.
-- The existing authenticated production session opens Directory and Help;
-  Help has no current-navigation marker yet. Staging opens the sign-in page.
-  These observations do not validate the unmerged feature changes or a fresh
-  OAuth login.
-- Keep each app's configuration and database separate. A deployment does not
-  copy either. Never restore staging data into production.
+- Staging: https://isa-alumni-staging-frank-afc5f196de95.herokuapp.com/
+- Pipeline: https://dashboard.heroku.com/pipelines/52e7deeb-2aea-451a-804a-218a215c4ab1
+- Customer-facing operating instructions are in manager **Help → Maintaining
+  the site**. The [support note](support-handoff.md) provides an offline copy of
+  ownership, email, Translate, sign-in and recovery guidance.
 
-Deploy this application using the Heroku Ruby buildpack on heroku-24. The
-application uses import maps, so it does not need the guide's Node buildpack,
-package.json, or Yarn installation.
+Directory manager access does not grant Heroku, Google Cloud, Gmail or repository
+administration. Existing service administrators must grant and verify access
+separately. Review current resources, plans, billing and backup status in the
+authorized dashboards; this guide is not evidence of completed account transfer
+or a current restorable production backup.
 
-## Branch flow
+The established connection auto-deploys `test` to staging after CI, while production
+uses `main` with automatic deployment off. Only staging was attached to the
+pipeline at the last inspection. Confirm the connection and settings before a
+release: merging a PR is not proof of deployment, and an unattached production app
+cannot receive pipeline promotion. Wiring changes require separate approval.
 
-The agreed flow is **`feature/* -> test -> main`**. Create each feature branch
-from fresh `origin/test` and target its PR at `test`. `dev` is stale and is
-not an integration branch or PR target for this workflow.
+Deploy with the Heroku Ruby buildpack on heroku-24. This import-map application
+does not need Node, package.json or Yarn. Keep each app's configuration and database
+separate; code deployment does not copy them. Never restore staging data into
+production or copy a local `.env` into a deployed app.
 
-Require review and all six CI checks (`scan_ruby`, `scan_js`, `lint`, `test`,
-`system-test`, `coverage`) before a teammate merges. Validate the resulting
-`test` SHA on staging; then use a reviewed `test -> main` promotion PR.
-Do not push directly to long-lived branches. Draft
-[#93](https://github.com/FrankZhao77/INTLSTUD_502/pull/93) is the Sprint 3
-promotion vehicle; #38 is already merged. Keep #93 draft until integration,
-staging evidence and migration readiness are complete, then request teammate
-approval before an authorized teammate merges it.
+## Branch flow and release gate
 
-Merge security [#89](https://github.com/FrankZhao77/INTLSTUD_502/pull/89) first.
-The initial #93 security scan correctly fails against the old `test` dependency
-versions; do not suppress it. The corrected feature heads pass all six checks.
-Integrate position histories #90 before full-profile requests #80, and #80
-before dependent sharing #81. Integrate header #91 and full-profile behavior
-before navigation #92; preserve both implementations in shared layout conflicts.
-Help #88 follows its documented workflows (#80–87 and #90). Recheck all six jobs
-on the final combined `test` SHA; individual feature checks are insufficient.
+The normal flow is **`feature/* -> test -> main`**. Require review and all six CI
+checks (`scan_ruby`, `scan_js`, `lint`, `test`, `system-test`, `coverage`) before a
+teammate merges. Verify the resulting revision on staging before an ordinary
+production promotion. Never push directly to long-lived branches or bypass checks.
 
-`main` reports protected status and five required check contexts. The full
-legacy protection endpoint is not readable by the current account, so required
-review approval was not independently verified. Follow the teammate-approval
-release process regardless; also require the sixth check, `coverage`.
+**Help-only release exception:** PR #98 is based directly on production `main`,
+not on `test`, to avoid importing the disputed required-position-year change.
+At the November 4 GitHub check, `main` was `78586629` (optional years), while `test`
+was `de48891` (PR #95's required-year behavior); the corrective PR #97 was closed.
+Do not promote `test` wholesale just to publish the Help guide. Review the actual
+diff and customer-approved behavior before any later promotion. These are source
+ref observations, not a fresh assertion of Heroku's deployed release.
 
-Use [the complete UAT v4 checklist](../UAT_V4_CHECKLIST.md) for acceptance.
-Its 151 criteria are unchecked: local evidence does not mean production
-acceptance. Seventeen criteria need manual evidence; three implemented
-criteria still need customer clarification.
+Use [the complete UAT v4 checklist](../UAT_V4_CHECKLIST.md), with 151 criteria, as
+the accepted basis specified by the team/customer decision. Both position years
+are optional, title-only entries are valid, and end-only years display alone.
+Local evidence and unchecked checklist boxes are not customer signoff; record
+actual training, ownership, email receipt and deployed acceptance separately.
 
-Verify build and release SHAs after each deployment: a green PR, a branch
-merge, and a successful release are distinct evidence. Production remains
-behind both `main` and staging in the snapshot above.
+Check the full code/migration diff and each environment's settings before release.
+A green feature PR, merged branch and successful deployed release are three
+different facts. Record their SHAs and evidence independently.
 
 ## Configuration
 
@@ -90,15 +69,26 @@ behind both `main` and staging in the snapshot above.
   `WEB_CONCURRENCY=1`. Never commit secrets or copy the local `.env` to Heroku.
 - The directory and Google sign-in are merged into `main`. A staging login page
   alone does not verify OAuth configuration, account provisioning, or role access.
-- OAuth uses `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`, with
-  each app's own Google callback allowlist. Translation uses
-  `GOOGLE_TRANSLATE_API_KEY`; `SUPPORT_EMAIL` supplies the help/rejection contact.
-- Approval emails require the app's canonical HTTPS `APP_HOST`, `SMTP_ADDRESS`,
-  `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` and `MAIL_FROM`, using an
-  ISA-owned sender. Setup steps are in `docs/support-handoff.md`. The pending
-  approval-mail change disables delivery when the host or SMTP address is
-  absent; approval still succeeds and the manager is warned. Actual inbox
-  receipt remains a manual acceptance check.
+- OAuth uses `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`. Each app
+  needs its exact `https://<hostname>/auth/google_oauth2/callback` allowlisted in
+  the intended OAuth web client. Moving Translate does not move OAuth.
+- Translation uses `GOOGLE_TRANSLATE_API_KEY`. Follow manager Help or
+  [the Translate procedure](support-handoff.md#google-translate) for ISA project
+  ownership, billing, API restrictions, quotas, verification and old-key retirement.
+- `SUPPORT_EMAIL` sets the Help/access-denial contact. Use a monitored nonblank
+  address; absent uses `frankzhao@tamu.edu`, while blank does not. It does not set
+  approval-email From or Reply-To.
+- Approval mail requires `APP_HOST` (hostname only), `SMTP_ADDRESS`, `SMTP_PORT`,
+  `SMTP_USERNAME`, `SMTP_PASSWORD` and `MAIL_FROM`. For the selected Gmail sender,
+  use `smtp.gmail.com`, port 587, the full address and a Google app password.
+  See [email setup](support-handoff.md#approval-emails). Keep values free of
+  surrounding whitespace. The app uses username/password SMTP with STARTTLS.
+- Without `APP_HOST` and `SMTP_ADDRESS`, delivery is disabled; approval still
+  succeeds and the manager is warned. SMTP failure does not reverse approval.
+  There is no automatic retry/resend. Notify the person and investigate settings,
+  logs, spam and bounces. Verify an actual received message after changes.
+- Config updates restart the app without a code deployment. Keep secret values out
+  of logs, screenshots, email, Git and acceptance evidence.
 - Every app, including staging, uses approved, active accounts and stored roles.
 
 ## Deployment workflow
@@ -117,7 +107,7 @@ behind both `main` and staging in the snapshot above.
    the latter drops the lookup table after copying used titles, so descriptions,
    unused lookup rows and lookup identifiers need an archive or explicitly
    approved treatment. Do not claim every datum is preserved by the migration.
-   Pending additions cover full access-request profiles, sharing preferences,
+   The current schema includes full access-request profiles, sharing preferences,
    optional position years and repeated terms. Review actual database migration
    versions rather than inferring them from branch ancestry.
 4. After a teammate merges the promotion, the production owner must manually
@@ -127,7 +117,6 @@ behind both `main` and staging in the snapshot above.
 5. The `Procfile` release phase runs `bundle exec rails db:migrate` against
    the target app's database before the new release serves traffic. A failed
    release must be investigated, not bypassed with seeds or schema loading.
-   No operator should run migrations from this preparation task.
 6. Record the successful production release, full slug/build SHA, CI links,
    and authorized post-deploy smoke evidence. Config and database contents
    are not promoted with the code.
@@ -135,6 +124,19 @@ behind both `main` and staging in the snapshot above.
 Review apps are optional, isolated, and billable. `app.json` selects the Ruby
 buildpack, heroku-24, and Essential-0 Postgres. Do not create apps, add-ons,
 or pipeline attachments as part of documentation preparation.
+
+### Backup verification
+
+An authorized database operator checks the intended app's PostgreSQL add-on for
+available backups, their timestamps and retention. Capture a recent backup before
+schema/data changes and establish that it is restorable in a separate isolated
+database. Restrict access to backup files and links because they contain personal
+information. Do not claim a historical rehearsal establishes today's backup.
+
+A production data restore is a separate approved operation: record the chosen
+backup, affected app, expected data loss since that backup, and verification plan.
+Do not run a restore merely to demonstrate handoff, reset the database, or use
+seeds as a repair. Code rollback does not recover deleted database contents.
 
 ### Release rollback
 

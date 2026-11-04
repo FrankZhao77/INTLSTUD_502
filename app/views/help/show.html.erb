@@ -42,7 +42,13 @@
           <li><a href="#requests">Approving access requests</a></li>
           <li><a href="#accounts">User accounts and access</a></li>
           <li><a href="#maintaining">Maintaining the site</a></li>
+          <li><a href="#service-ownership">Service owners and costs</a></li>
           <li><a href="#translate-setup">Set up Google Translate under ISA's account</a></li>
+          <li><a href="#email-setup">Set up approval emails</a></li>
+          <li><a href="#support-contact">Change the support contact</a></li>
+          <li><a href="#sign-in-maintenance">Maintain Google sign-in</a></li>
+          <li><a href="#troubleshooting">Troubleshoot common problems</a></li>
+          <li><a href="#recovery">Restart, deploy, back up, and roll back</a></li>
         <% end %>
         <li><a href="#privacy">Protecting alumni information</a></li>
       <% end %>
@@ -251,10 +257,18 @@
     <% if manager %>
       <section id="maintaining" aria-labelledby="maintaining-heading">
         <h2 id="maintaining-heading">Maintaining the site</h2>
-        <p>Keep at least two managers. To pass the site to next year's managers, set their role to Manager under <strong>Users</strong> and share the site address, this guide, and the support note your team received at training.</p>
-        <h3>If a change causes a problem</h3>
-        <p>Use the <%= link_to "administrator support note: restart and roll back", "https://github.com/FrankZhao77/INTLSTUD_502/blob/test/docs/support-handoff.md#heroku-site-and-database" %> for the separate restart and rollback procedure. Check database compatibility before choosing a release; a rollback does not restore database contents.</p>
-        <p>The <%= link_to "deployment guide", "https://github.com/FrankZhao77/INTLSTUD_502/blob/test/docs/heroku-pipeline.md" %> explains release checks. The support note also gives the production site address, service ownership, approval email configuration, and the post-course contact decisions the team must confirm with ISA.</p>
+        <p>Keep at least two approved, active managers. To pass the site to next year's managers, approve their account if necessary, set their role to Manager under <strong>Users</strong>, and share this guide. Service-account access must be granted separately.</p>
+        <section id="service-ownership" aria-labelledby="service-ownership-heading">
+          <h3 id="service-ownership-heading">Service owners and costs</h3>
+          <p>Record the named custodian for each service in the handoff email. This guide does not mean ownership or billing has already transferred to ISA.</p>
+          <ul>
+            <li><strong>Heroku:</strong> the website, PostgreSQL database, releases, config and billing. Review the app's resources and current billing with its administrator.</li>
+            <li><strong>Google Cloud:</strong> the OAuth sign-in project and Cloud Translation project, their credentials, access, quotas and billing. These may be separate projects; record both.</li>
+            <li><strong>Gmail:</strong> the sending mailbox, app password, two-step verification and recovery access.</li>
+            <li><strong>Support:</strong> who monitors the address below, handles account issues, and contacts the relevant service administrator. Agree on post-course availability; a configured address is not a promise of indefinite support.</li>
+          </ul>
+          <p>Existing service administrators must grant incoming custodians the appropriate access. Verify sign-in, billing notifications and recovery methods before removing outgoing access. Transfer secrets through an approved secure channel, never through this site, email, screenshots or GitHub issues.</p>
+        </section>
         <section id="translate-setup" aria-labelledby="translate-setup-heading">
           <h3 id="translate-setup-heading">Set up Google Translate under ISA's account</h3>
           <p>An authorized Google Cloud and Heroku administrator performs these steps. Being a Directory manager does not grant access to those services. Keep the API key private; never put it in emails, screenshots, or the repository.</p>
@@ -269,6 +283,87 @@
           </ol>
           <p>If ISA's project is not ready, agree on an owner and setup date and keep the team key until the replacement works. If translation fails, the previous language remains; choosing <strong>English</strong> does not call Google.</p>
         </section>
+        <section id="email-setup" aria-labelledby="email-setup-heading">
+          <h3 id="email-setup-heading">Set up approval emails</h3>
+          <p>The project's selected sending mailbox is <span translate="no">isa.alumni.directory@gmail.com</span>, displayed as <strong>ISA Alumni Directory</strong>. This identifies the mailbox, not its ownership. An authorized Gmail custodian and Heroku administrator can configure or replace it.</p>
+          <ol>
+            <li>Sign in to the sending Google account, enable <strong>2-Step Verification</strong>, and verify the intended custodian's recovery access.</li>
+            <li>Open <%= link_to "Google App passwords", "https://myaccount.google.com/apppasswords" %> and create an app password for this site. Use that password, not the normal Google password. If app passwords are unavailable under the account's policy, contact its mail administrator rather than disabling account security.</li>
+            <li>Open the correct Heroku app's <strong>Settings → Config Vars</strong> and set the values below. Use each environment's own host and credentials; do not copy staging config into production blindly.</li>
+          </ol>
+          <dl>
+            <dt><code translate="no">APP_HOST</code></dt>
+            <dd>The site's hostname only, without <code translate="no">https://</code>, a path or trailing slash. For the current production address: <span translate="no">isa-alumni-production-8eaccc654221.herokuapp.com</span>. Approval links use HTTPS.</dd>
+            <dt><code translate="no">SMTP_ADDRESS</code></dt>
+            <dd><code translate="no">smtp.gmail.com</code> for Gmail.</dd>
+            <dt><code translate="no">SMTP_PORT</code></dt>
+            <dd><code translate="no">587</code>. The app uses username/password SMTP authentication with STARTTLS.</dd>
+            <dt><code translate="no">SMTP_USERNAME</code></dt>
+            <dd>The full sending address, currently <span translate="no">isa.alumni.directory@gmail.com</span>.</dd>
+            <dt><code translate="no">SMTP_PASSWORD</code></dt>
+            <dd>The app password. Remove Google's display spaces; do not publish or share it in ordinary messages.</dd>
+            <dt><code translate="no">MAIL_FROM</code></dt>
+            <dd><span translate="no">ISA Alumni Directory &lt;isa.alumni.directory@gmail.com&gt;</span>, or the replacement sender identity authorized by the mail provider.</dd>
+          </dl>
+          <ol start="4">
+            <li>Check all values for leading/trailing spaces or newlines, especially <code translate="no">SMTP_ADDRESS</code> and the app password. Saving config restarts the app; it does not require a code deployment.</li>
+            <li>Approve one authorized test request. Check the recipient's actual inbox and spam folder, the displayed sender, the HTTPS site link, and the instruction to sign in with the same Google account. Check the sender's inbox for bounces. A test mail preview is not proof of external delivery.</li>
+            <li>To change the sending account, update its username, app password and authorized <code translate="no">MAIL_FROM</code> together, then repeat the inbox check before retiring old credentials. Changing a Google account's normal password revokes its app passwords, so create and configure a replacement afterward.</li>
+          </ol>
+          <p>Without both <code translate="no">APP_HOST</code> and <code translate="no">SMTP_ADDRESS</code>, production email delivery is disabled. Approval still succeeds; a delivery failure also leaves the account approved. Notify the person directly rather than deleting their account or approving it again. There is no automatic retry or resend button.</p>
+          <p>For a TAMU or other organizational sender, obtain an approved SMTP service and authorized sender identity from its administrator. An OAuth-only mail service is not supported by this username/password configuration without a reviewed application change; changing the visible From address alone is not enough.</p>
+        </section>
+        <section id="support-contact" aria-labelledby="support-contact-heading">
+          <h3 id="support-contact-heading">Change the support contact</h3>
+          <p>The current Help contact is <%= mail_to support_email, support_email, translate: "no" %>. An authorized Heroku administrator can set <code translate="no">SUPPORT_EMAIL</code> to a monitored, nonblank address under <strong>Settings → Config Vars</strong>. Reload Help and check the displayed link, then send a normal test message to confirm someone receives it.</p>
+          <p>If the variable is absent, the fallback is <span translate="no">frankzhao@tamu.edu</span>. An empty or whitespace-only value does not use that fallback: enter a real address or remove the variable. Updating this setting changes the Help/access-denial contact; it does not configure SMTP, change <code translate="no">MAIL_FROM</code>, or set an approval-email Reply-To header. Replies normally go to the sending address.</p>
+          <p>Report problems using the page address, time, expected result and exact error. Include a screenshot only after removing private alumni information and secrets. The repository's <%= link_to "GitHub Issues", "https://github.com/FrankZhao77/INTLSTUD_502/issues" %> lists known issues; if you cannot access it, email the Help contact instead.</p>
+        </section>
+        <section id="sign-in-maintenance" aria-labelledby="sign-in-maintenance-heading">
+          <h3 id="sign-in-maintenance-heading">Maintain Google sign-in</h3>
+          <p>Keep access to the Google Cloud project containing the OAuth web client. Its authorized redirect URI must match <code translate="no">https://&lt;site hostname&gt;/auth/google_oauth2/callback</code> for each deployed app. The Heroku settings are <code translate="no">GOOGLE_OAUTH_CLIENT_ID</code> and <code translate="no">GOOGLE_OAUTH_CLIENT_SECRET</code>; never publish the secret.</p>
+          <p>A Translate API key is not an OAuth client credential. Moving translation to ISA's project does not automatically move Google sign-in. Before rotating sign-in credentials, have the project administrator verify the consent-screen/audience settings and callback URI, retain a recovery route through Heroku, and verify a real approved manager can sign in afterward.</p>
+        </section>
+        <section id="troubleshooting" aria-labelledby="troubleshooting-heading">
+          <h3 id="troubleshooting-heading">Troubleshoot common problems</h3>
+          <dl>
+            <dt><strong>Approved, but no email arrived</strong></dt>
+            <dd>The account can still sign in. Notify the person directly; check the configured host, SMTP values, whitespace, app-password validity, spam and bounce messages. Ask the service administrator to inspect logs without sharing credentials or personal data.</dd>
+            <dt><strong>Translation fails</strong></dt>
+            <dd>Choose English; that does not call Google. The previous language otherwise remains. Check the selected project's billing, API enablement, key restrictions and quotas. Verify uncached text after a fix; cached text alone is not proof of service recovery.</dd>
+            <dt><strong>Google rejects the sign-in callback</strong></dt>
+            <dd>The OAuth administrator should compare the browser's site hostname with the web client's exact authorized redirect URI and the intended app's client settings. Check account/audience policy rather than weakening it.</dd>
+            <dt><strong>Google sign-in works, but Directory access is denied</strong></dt>
+            <dd>A manager should check approval status, the account's active status and whether its linked profile was removed. Pending users need an access-request decision. Restore a removed profile and separately reactivate the account if necessary; changing a role alone does not approve access. Do not create a duplicate account to bypass a denial.</dd>
+            <dt><strong>A member has no profile or the wrong link</strong></dt>
+            <dd>For an existing record, verify ownership and use Link a member account instead of creating a duplicate. Linking requires an approved, active member without another linked profile. Do not overwrite somebody else's account link; contact a manager/operator to investigate.</dd>
+            <dt><strong>The website is unavailable or a new release behaves incorrectly</strong></dt>
+            <dd>Use the recovery steps below. Record the release, time and error; do not reset the database, run seeds or expose config values while troubleshooting.</dd>
+          </dl>
+        </section>
+        <section id="recovery" aria-labelledby="recovery-heading">
+          <h3 id="recovery-heading">Restart, deploy, back up, and roll back</h3>
+          <p>These steps are for an authorized Heroku operator, not ordinary Directory managers. Confirm the app name and environment before every action.</p>
+          <h4>Inspect and restart</h4>
+          <ol>
+            <li>Check the app's logs and Activity/release history. Record the current release and deployed commit, not just the GitHub branch name.</li>
+            <li>For a stalled app, choose <strong>More → Restart all dynos</strong>. This does not undo a release or restore data.</li>
+            <li>Check the site, a real sign-in, Directory search and one controlled record. If the problem remains, contact the responsible service administrator.</li>
+          </ol>
+          <h4>Deploy reviewed code</h4>
+          <p>Use a reviewed PR with all six CI checks passing. The established production connection deploys <code translate="no">main</code> manually: after the approved merge, an authorized operator uses Heroku's <strong>Deploy</strong> tab to deploy that branch. Confirm the current connection and settings first. Do not promote unrelated staging changes just to release a Help update.</p>
+          <p>The release phase applies database migrations. Inspect any failure rather than bypassing it. A successful PR or merge is not proof of deployment: record the successful release and commit, then check sign-in, roles, profile changes, approval email and translation as applicable. Each app keeps its own configuration and database.</p>
+          <h4>Backups and data recovery</h4>
+          <p>Open the app's PostgreSQL add-on and inspect available backups, timestamps and retention. Before schema/data work, the database operator must verify a recent restorable backup and arrange a recovery rehearsal in an isolated database. Keep backups access-controlled because they contain alumni information. Restoring one can replace data and lose changes made since it was taken; an authorized operator must plan that separately, never as a production demonstration.</p>
+          <h4>Roll back a faulty release</h4>
+          <ol>
+            <li>Record the current release and which migrations ran. Verify a recent backup and confirm the previous code is compatible with the current database schema.</li>
+            <li>If compatibility is confirmed, the authorized operator selects that known-good release in Heroku's Activity history and rolls back. If it is uncertain, stop and seek a reviewed forward fix.</li>
+            <li>Recheck configuration: a Heroku release rollback also restores that release's config. Verify sign-in, Directory access, search, records and manager permissions.</li>
+          </ol>
+          <p>A release rollback does <strong>not</strong> restore database contents. Do not force down migrations, invent position years, delete legitimate history, copy staging data into production or run production seeds. Older public-testing releases must not be restored because they can re-enable unsafe access.</p>
+        </section>
+        <p>These operating steps are available here without repository access. Technical references: <%= link_to "administrator support note: restart and roll back", "https://github.com/FrankZhao77/INTLSTUD_502/blob/main/docs/support-handoff.md#heroku-site-and-database" %> and <%= link_to "deployment guide", "https://github.com/FrankZhao77/INTLSTUD_502/blob/main/docs/heroku-pipeline.md" %>. If GitHub is inaccessible, use this guide and the Help contact.</p>
       </section>
     <% end %>
 
