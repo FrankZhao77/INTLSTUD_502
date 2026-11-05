@@ -2,24 +2,33 @@
 
 # ISA Alumni Directory: support and handoff note
 
-For ISA's current and future managers. Give this page to the customer at the
-training walkthrough. Items marked **TEAM TO CONFIRM** must be filled in by the
-team before handoff; they are not yet decided.
+For ISA's current and future managers. The complete operating instructions are
+also available directly in manager **Help → Maintaining the site**, including
+email, Translate, support, sign-in, troubleshooting and recovery. GitHub access
+is not required to use the website guide.
 
 ## Who to contact after the course ends
 
-- Person responsible for the site after the semester: **TEAM TO CONFIRM**
-- Support email shown in the app's Help guide (`SUPPORT_EMAIL` setting):
-  **TEAM TO CONFIRM** that this is an address ISA keeps. Change it in the Heroku
-  app's config when it changes.
+- Use the monitored address displayed under **Help → Getting help**.
+  `SUPPORT_EMAIL` controls the Help/access-denial contact. If absent, the fallback
+  is `frankzhao@tamu.edu`; a blank or whitespace-only value does not use it.
+- An authorized Heroku administrator changes the contact in **Settings → Config
+  Vars**. Reload Help, check its mail link, and send an ordinary test message.
+- This setting does **not** configure SMTP, change `MAIL_FROM`, or set an
+  approval-email Reply-To header. Replies normally go to the sending address.
+- Record the post-course support owner and agreed availability in the handoff
+  email. A configured address does not promise indefinite service.
+- App managers handle approvals and profile corrections. Heroku, Google Cloud
+  and mailbox administrators handle releases, credentials, access and billing.
 
 ## Where things are kept
 
 - Site address: https://isa-alumni-production-8eaccc654221.herokuapp.com/
 - User and administrator guide: **Help** at the top of every page of the site.
 - Code: https://github.com/FrankZhao77/INTLSTUD_502
-  **TEAM TO CONFIRM** who owns this repository after handoff.
-- Known issues: **TEAM TO CONFIRM** where the list is kept.
+- Known issues: https://github.com/FrankZhao77/INTLSTUD_502/issues
+- If repository access fails or shows 404, use the in-app guide and email its
+  support contact. Ask a repository administrator for access or an offline copy.
 
 The header highlights the current section while keeping the signed-in person's
 name and role visible. A member's own record and edit form highlight **My profile**;
@@ -31,15 +40,24 @@ an unlinked member's creation form highlights **Create my profile** until saved.
 Email the support address with the page or feature involved, what you were trying
 to do, and any error message. Do not include passwords or private personal details.
 
-## Services ISA pays for or owns
+## Service access and costs
 
-Confirm the current plan and cost with the customer at training; this note does
-not state prices because they change.
+At handoff, record four named custodians: Heroku; Google Cloud (identify both
+OAuth and Translate projects if separate); the Gmail sender; and support emails.
+Review actual resources, plans, billing responsibility and alerts with authorized
+administrators. This guide does not assert that ISA already owns those accounts.
+An app-manager role does not grant platform administration or transfer billing.
 
 ### Heroku (site and database)
 
 The app and its Postgres database run on Heroku. To check costs, open the app in the
 Heroku dashboard and review its resources and the account's billing page.
+
+Inspect available backups, timestamps and retention in the app's PostgreSQL add-on.
+Before schema/data work, verify a recent restorable backup and arrange a rehearsal
+in an isolated database. Backups contain alumni information; restrict access.
+A restore can replace data and lose changes since the backup. An authorized
+database operator must plan it separately, never as a production demonstration.
 
 To restart a stalled app without changing its release or data:
 
@@ -81,6 +99,13 @@ Google sign-in uses an OAuth client in a Google Cloud project. Its allowed callb
 URL must include `https://<site address>/auth/google_oauth2/callback`. The client ID
 and secret are stored in the Heroku app's config, never in the code.
 
+The Heroku config names are `GOOGLE_OAUTH_CLIENT_ID` and
+`GOOGLE_OAUTH_CLIENT_SECRET`. These are not Translate API credentials. Moving
+translation does not move OAuth. The OAuth project administrator must check the
+web client's callback URI and consent-screen/audience policy for each environment.
+Before rotating credentials, retain a recovery route through Heroku and verify a
+real approved manager can sign in afterward.
+
 For approved members without a profile, the verified Google display name prefills
 the new-profile form for that session only. Members can correct it before saving;
 sign-in never replaces saved account or profile names. If Google supplies no name,
@@ -98,39 +123,65 @@ A submitted end year fills a blank end year only; saved end years are preserved.
 
 ### Google Translate
 
-The language selector uses the Cloud Translation API. It currently runs on a team
-member's account. To move it to an ISA-owned account:
+Use manager **Help → Set up Google Translate under ISA's account**
+(`/help#translate-setup`) for the same steps on the website.
 
-1. Create a Google Cloud project under an ISA-owned account and enable billing.
-2. Enable the **Cloud Translation API** and create an API key restricted to it. Do
-   not add website restrictions, because requests come from the server.
-3. Set a budget alert and a daily quota limit so costs stay under ISA's spending limit.
-4. Set `GOOGLE_TRANSLATE_API_KEY` to the new key in the Heroku app's config.
-5. Choose another language on the site to confirm it works.
-6. Delete the old key from the team member's project.
+1. Sign in to Google Cloud Console with an ISA-controlled account. Create and
+   select a project, then link the intended billing account.
+2. Under **APIs & Services → Library**, enable **Cloud Translation API**.
+3. Under **APIs & Services → Credentials**, create an API key restricted to
+   **Cloud Translation API**. Do not apply website/HTTP-referrer restrictions:
+   requests come from Rails on Heroku, not the browser. Keep the key private.
+4. Review **Quotas & System Limits** and lower available daily character and
+   per-minute/request quotas to the intended usage. Set billing budget alerts
+   and recipients separately. Alerts are not hard spending caps; quotas do not
+   guarantee an exact monetary ceiling.
+5. In the correct Heroku app's **Settings → Config Vars**, replace
+   `GOOGLE_TRANSLATE_API_KEY`. This restarts the app without a code deployment.
+6. Verify non-English translation of uncached static text, then switch to English.
+   Names and entered details must remain unchanged. Check the new project's API
+   usage: cached text alone does not prove the replacement key works.
+7. Only after verification, have the old project's administrator retire the old
+   key, first checking that no other app depends on it. Record the new owner and
+   billing responsibility. If ISA's project is not ready, agree on a setup owner
+   and date and keep the team key until the replacement works.
 
-To check usage, open the Cloud Translation API's metrics and the project's billing
-report in Google Cloud. If the limit is reached, the site keeps working in English
-and shows an error when translating text it has not cached.
+Monitor API usage, quotas and billing. On translation failure the previous
+language remains and an error is shown; choosing English does not call Google.
+Test provider-failure recovery in non-production, not by breaking the live site.
 
 ### Approval emails
 
-Approval emails use the ISA-owned Gmail account and a canonical public site hostname.
-To set it up or move it to a new account:
+The selected project mailbox is `isa.alumni.directory@gmail.com`, displayed as
+**ISA Alumni Directory**. This is the sender identity, not proof of ISA ownership.
+Manager **Help → Set up approval emails** (`/help#email-setup`) contains the
+configuration steps without requiring repository access.
 
-1. Sign in to the ISA Gmail account and turn on 2-Step Verification.
-2. In the Google Account's security settings, create an app password for this site.
-3. In the Heroku app's config, set:
+1. The mailbox custodian enables Google **2-Step Verification** and verifies
+   authorized recovery access.
+2. Create an app password at https://myaccount.google.com/apppasswords — not the
+   normal Google password. If organizational policy hides app passwords, contact
+   the mail administrator; do not disable security.
+3. An authorized Heroku administrator sets these values in the intended app:
    - `SMTP_ADDRESS`: `smtp.gmail.com`
-   - `SMTP_PORT`: `587`
-   - `SMTP_USERNAME`: the full Gmail address
-   - `SMTP_PASSWORD`: the app password, without spaces
-   - `MAIL_FROM`: `ISA Alumni Directory <the Gmail address>`
-   - `APP_HOST`: the site's hostname, without a scheme, path, or trailing slash
-4. Approve a controlled test request and check the actual inbox, sender, HTTPS
-   site link, and same-Google-account instruction. Also check the sender's Sent
-   folder and inbox for bounce messages. A local mail preview or test delivery
-   does not prove the external service works.
+   - `SMTP_PORT`: `587` (username/password authentication with STARTTLS)
+   - `SMTP_USERNAME`: `isa.alumni.directory@gmail.com`
+   - `SMTP_PASSWORD`: the app password, without display spaces
+   - `MAIL_FROM`: `ISA Alumni Directory <isa.alumni.directory@gmail.com>`
+   - `APP_HOST`: the site's hostname, without scheme, path or trailing slash.
+     Current production hostname: `isa-alumni-production-8eaccc654221.herokuapp.com`.
+4. Remove leading/trailing whitespace or newlines from configuration values.
+   Saving config restarts the app; no code deployment is needed.
+5. Approve one authorized test request and inspect the real recipient inbox/spam
+   folder, sender, HTTPS link and same-Google-account instruction. Check the
+   sender's inbox for bounces. A local preview is not delivery evidence.
+6. For a replacement sender, update its username, app password and authorized
+   `MAIL_FROM` together. Verify receipt before retiring the old credentials.
+
+For a TAMU or other organizational mailbox, obtain a compatible approved SMTP
+service and authorized sender identity from its administrator. An OAuth-only mail
+service needs a reviewed application change; changing the displayed From address
+alone does not configure authenticated sending.
 
 Set `APP_HOST` separately for staging and production so mail never links to the
 wrong environment. Links use HTTPS. Keep the app password out of email, chat,
@@ -143,6 +194,26 @@ directly. A delivery failure likewise does not undo approval. An email that Gmai
 accepts but later bounces shows no message on the site; the bounce goes to the
 Gmail inbox.
 
+The app has no automatic mail retry or resend button. Notify an approved person
+directly if delivery fails; do not delete/recreate or reapprove the account.
+
+### Common problems
+
+- **Approved, no email:** verify approval remains valid; notify the person,
+  inspect SMTP/host values, whitespace and app-password validity, then check
+  spam/bounces and service logs. Never share credentials or private log contents.
+- **Translation fails:** choose English, then check billing, API enablement,
+  key restrictions and quotas. Verify uncached text after a fix.
+- **Google callback error:** the OAuth administrator checks the exact site
+  hostname/redirect URI, client settings and account/audience policy.
+- **Google succeeds, Directory denied:** a manager checks request approval,
+  active status and removed linked profile. Restore and reactivate separately
+  if both apply; changing a role does not approve access.
+- **No profile or wrong link:** verify identity and existing records before
+  linking; do not create duplicates or overwrite another person's account link.
+- **Site down/bad release:** record the environment, release, time and error;
+  follow the restart/rollback instructions. Never reset or seed production.
+
 ### Dependency security checks
 
 Before release, run `bundle exec bundler-audit check --update` in the project's
@@ -153,15 +224,16 @@ security checks. Do not suppress these advisories to obtain a passing result.
 
 ## Passing the site to next year's managers
 
-1. A current manager opens **Users** and sets the new person's role to Manager. They
-   must request access first if they do not have an account.
-2. Keep at least two managers. The site refuses to remove the last active one.
-   Deactivated people must contact ISA rather than request access again. After their
-   verified Google sign-in is refused, that browser cannot reopen the request form;
-   signing in with a different eligible Google account starts a fresh session.
-3. Share this note and the site address, and show them **Help**.
-4. Add the new person to the Heroku and Google Cloud accounts, and remove people who
-   have left.
+1. Approve the incoming person's request if necessary, then set their role to
+   Manager under **Users**. Keep at least two approved, active managers.
+2. Deactivated/removed users must contact ISA, not request access again. Restore
+   a removed linked profile and separately reactivate its account when needed.
+3. Share the site and Help links, support contact, operating documents, known
+   issues and accepted handoff email. Confirm the recipient can find and use them.
+4. Existing Heroku, Google Cloud, mailbox and repository administrators grant
+   the appropriate platform access separately. Verify incoming sign-in, billing
+   alerts, 2FA/recovery and secure credential custody before removing old access.
+   Never transfer secrets through ordinary email, screenshots or GitHub issues.
 
 Removing a linked alumni record blocks that person's sign-in and new access
 requests, including legacy public-test accounts and pending requests awaiting
