@@ -37,6 +37,10 @@ Run migration `20260928000001_add_removal_metadata_to_alumni.rb` before deployin
 
 Managers and future maintainers: see [the support and handoff note](docs/support-handoff.md) for contacts, costs, Google Translate ownership, email settings, and rollback.
 
+Screenshot evidence: [browse the user-story index](SCREENSHOT_EVIDENCE.md) for
+the published Sprint 1–3 captures, their provenance, and the distinction between
+local demonstration, historical UI, superseded behavior, and customer acceptance.
+
 ## Local setup
 
 Run Ruby, Bundler, Rails, and test commands inside the project's Docker environment. The course image is `paulinewade/csce431`; the repository also includes a Ruby 3.3 Dockerfile and PostgreSQL Compose configuration. The application requires PostgreSQL and the native `libvips` library.
