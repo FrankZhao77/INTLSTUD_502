@@ -12,6 +12,7 @@ Rails.application.routes.draw do
   get "help", to: "help#show", as: :help
 
   get "access_requests/status", to: "access_requests#status", as: :access_request_status
+  post "access_requests/reapply", to: "access_requests#reapply", as: :reapply_access_request
   resources :access_requests, only: [ :index, :new, :create ] do
     member do
       patch :approve
