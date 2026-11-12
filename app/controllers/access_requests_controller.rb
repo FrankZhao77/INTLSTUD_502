@@ -1,7 +1,7 @@
 class AccessRequestsController < ApplicationController
-  skip_before_action :require_login, only: %i[new create status]
+  skip_before_action :require_login, only: %i[new create status reapply]
   before_action :require_manager, only: %i[index approve reject]
-  before_action :refuse_denied_request_identity, only: %i[new create]
+  before_action :refuse_denied_request_identity, only: %i[new create reapply]
   before_action :require_request_identity, only: :create
 
   def new
@@ -21,7 +21,8 @@ class AccessRequestsController < ApplicationController
       return redirect_to login_path, alert: "Please sign in again to check your account access."
     end
     existing = AccessRequest.where(email: identity.fetch("email")).newest_first.first
-    return show_status_for(existing) if existing
+    # A rejected applicant may file a fresh request; pending or approved ones may not.
+    return show_status_for(existing) if existing && !existing.rejected?
 
     @access_request = AccessRequest.new(params.require(:access_request).permit(
       :name, :graduation_year, :country, :profession, :phone, :share_contact_info,
@@ -44,6 +45,20 @@ class AccessRequestsController < ApplicationController
       session.delete(:access_request_id)
       redirect_to new_access_request_path
     end
+  end
+
+  # A rejected applicant starts a new request with the Google identity verified for
+  # the rejected one. Only the newest request for that email can be reopened this way.
+  def reapply
+    rejected = AccessRequest.find_by(id: session[:access_request_id])
+    unless rejected&.rejected? && rejected.google_uid.present? &&
+        AccessRequest.where(email: rejected.email).newest_first.first == rejected
+      return redirect_to access_request_status_path, status: :see_other
+    end
+
+    session.delete(:access_request_id)
+    session[:access_request_identity] = { "uid" => rejected.google_uid, "email" => rejected.email, "name" => rejected.name }
+    redirect_to new_access_request_path, status: :see_other
   end
 
   def index

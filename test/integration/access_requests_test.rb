@@ -248,6 +248,63 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
     assert_select "p", text: /request was approved/
   end
 
+  test "a rejected applicant can submit a new request that managers review again" do
+    rejected = create_request
+    rejected.decide!(manager: users(:manager), decision: "rejected")
+    applicant_auth
+    follow_redirect!
+    assert_select "form[action=?] button", reapply_access_request_path, text: "Submit a new request"
+    assert_no_difference "AccessRequest.count" do
+      submit_request
+    end
+
+    post reapply_access_request_path
+    assert_redirected_to new_access_request_path
+    assert_nil session[:access_request_id]
+    follow_redirect!
+    assert_select "input[name=?][value=?]", "access_request[email]", "requester@example.com"
+    assert_difference "AccessRequest.count", 1 do
+      submit_request(name: "Taylor Again")
+    end
+    fresh = AccessRequest.find(session[:access_request_id])
+    assert fresh.pending?
+    assert_equal "requester-google", fresh.google_uid
+    assert_equal "Taylor Again", fresh.name
+    assert rejected.reload.rejected?
+
+    applicant_auth
+    assert_redirected_to access_request_status_path
+    assert_equal fresh.id, session[:access_request_id]
+    follow_redirect!
+    assert_select "button", text: "Submit a new request", count: 0
+    post reapply_access_request_path
+    assert_redirected_to access_request_status_path
+    assert_nil session[:access_request_identity]
+
+    sign_in_as(users(:manager))
+    get access_requests_path
+    assert_select "td", text: /\ATaylor Again/
+    assert_select "td", text: /\ATaylor Example/
+    assert_select "td", text: "Pending", count: 1
+    assert_select "td", text: "Rejected", count: 1
+  end
+
+  test "pending and approved requests and visitors without a status cannot reapply" do
+    post reapply_access_request_path
+    assert_redirected_to access_request_status_path
+
+    %w[pending approved].each do |status|
+      request = create_request(email: "#{status}@example.com", status: status)
+      applicant_auth(email: request.email)
+      assert_equal request.id, session[:access_request_id]
+      assert_no_difference "AccessRequest.count" do
+        post reapply_access_request_path
+        submit_request
+      end
+      assert_nil session[:access_request_identity]
+    end
+  end
+
   test "unverified unknown identities inactive users and different bound UIDs cannot apply" do
     [ false, nil, "true" ].each do |verified|
       OmniAuth.config.mock_auth[:google_oauth2] = google_auth_for(users(:manager), uid: "new-google",

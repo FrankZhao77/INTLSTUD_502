@@ -3,6 +3,8 @@
     <p>Your request is waiting for approval. You will be able to sign in once a manager approves it.</p>
 <% elsif @access_request.rejected? %>
   <p>Access was not granted. Contact <%= mail_to support_email, support_email, translate: "no" %> for help.</p>
+  <p>If your details have changed or you think this was a mistake, you can send a new request for a manager to review.</p>
+  <%= button_to "Submit a new request", reapply_access_request_path %>
 <% else %>
   <p>Your request was approved. Sign in with Google to use the Directory.</p>
 <% end %>
