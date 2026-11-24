@@ -2,10 +2,12 @@
 
 # ISA Alumni Directory: support and handoff note
 
-For ISA's current and future managers. The complete operating instructions are
-also available directly in manager **Help → Maintaining the site**, including
-email, Translate, support, sign-in, troubleshooting and recovery. GitHub access
-is not required to use the website guide.
+For ISA's current and future managers and authorized service administrators.
+The non-secret operating instructions are also available in **Help → Maintaining
+the site**, including while signed out. Reading the guide requires neither
+GitHub access nor a working Google sign-in; performing service operations still
+requires the appropriate platform permissions. Keep an offline copy of this
+document with the incoming custodians in case the website itself is unavailable.
 
 ## Who to contact after the course ends
 
@@ -67,15 +69,30 @@ To restart a stalled app without changing its release or data:
 4. Check sign-in, the Directory, and one record. If the problem remains, contact the
    responsible operator rather than resetting the database.
 
-To roll back a faulty release:
+For a faulty code deployment, prefer a reviewed revert or forward fix and a new
+deployment. Use a Heroku release rollback only when necessary:
 
 1. Record the current release and database migration version. Check which migrations
    ran with the release and whether the previous code supports the current schema.
 2. Verify a recent restorable database backup exists before any schema/data work.
    A code rollback is not a database backup or a data-recovery procedure.
-3. If the previous release is compatible, select it in the app's activity list and
-   choose rollback. If compatibility is uncertain, stop and ask the responsible operator.
-4. Check sign-in, Directory search, record display, and manager permissions.
+3. Privately compare the current and target release's configuration before rollback.
+   Heroku restores old config vars, including add-on-related values, but does not
+   undo add-on provisioning or restore data. A previous `DATABASE_URL` may no
+   longer be valid after credential rotation or a database change. Have the
+   database/add-on administrator identify the correct current connection values;
+   also preserve intended OAuth, SMTP, Translate and security settings.
+4. Only if code, schema and configuration compatibility are established, select
+   the known-good release in Heroku's Activity history and roll back. Immediately
+   reconcile `DATABASE_URL` and other attachment/config vars with the current
+   services through the authorized dashboard. Do not publish or screenshot secrets.
+   If compatibility or the correct settings are uncertain, stop and seek a
+   reviewed forward fix.
+5. Verify sign-in, Directory search, records and manager permissions, plus email
+   and translation when affected. Record the resulting release and the follow-up
+   code fix; rollback is a temporary recovery action.
+
+See [Heroku's rollback rules](https://devcenter.heroku.com/articles/releases#rollback).
 
 Heroku release rollback restores code and config, not database contents. Never
 reset production data to recover from a code change. The optional-position-year
@@ -99,12 +116,57 @@ Google sign-in uses an OAuth client in a Google Cloud project. Its allowed callb
 URL must include `https://<site address>/auth/google_oauth2/callback`. The client ID
 and secret are stored in the Heroku app's config, never in the code.
 
-The Heroku config names are `GOOGLE_OAUTH_CLIENT_ID` and
-`GOOGLE_OAUTH_CLIENT_SECRET`. These are not Translate API credentials. Moving
-translation does not move OAuth. The OAuth project administrator must check the
-web client's callback URI and consent-screen/audience policy for each environment.
-Before rotating credentials, retain a recovery route through Heroku and verify a
-real approved manager can sign in afterward.
+These are OAuth credentials, not Translate API credentials. Moving translation
+does not move OAuth. Use this procedure with the current Google Cloud administrator
+and an authorized Heroku operator:
+
+1. Record the existing OAuth project ID, web-client ID, deployed environments and
+   incoming custodians in the restricted handoff record. Verify incoming Heroku
+   access independently of the app's Google sign-in. Retain the working client and
+   its credential pair in approved secret storage until the replacement is verified.
+2. For the existing project, the current administrator opens **IAM & Admin → IAM
+   → Grant access** and grants ISA-controlled administrators the organization-approved
+   roles needed to manage OAuth configuration and project access. Have the incoming
+   administrator sign in and verify those permissions. IAM access alone does not
+   move a project between organizations or transfer billing; arrange those with
+   the organization/billing administrator if required. If custody cannot transfer,
+   create an ISA-controlled project and configure a replacement client there.
+3. In the intended project's **Google Auth Platform → Branding**, configure the
+   application identity and monitored support/developer contacts. Under **Audience**,
+   choose the audience ISA actually serves: Internal excludes accounts outside
+   that Google Workspace organization, so it is unsuitable if alumni use personal
+   Google accounts. For External apps in Testing, add the designated test accounts;
+   before general use, set the appropriate production publishing status and satisfy
+   any Google verification or organization-policy requirements. Under **Data Access**,
+   retain only the existing basic identity scopes (`openid`, `email`, `profile`).
+4. If keeping the existing client, verify its settings instead of replacing it
+   unnecessarily. For a replacement, open **Google Auth Platform → Clients →
+   Create client → Web application**. Add each intended environment's exact authorized
+   redirect URI, `https://<site hostname>/auth/google_oauth2/callback`, without a
+   wildcard or extra trailing slash. Configure staging separately; do not add
+   unrelated hosts. Store the new client secret securely when it is shown.
+5. Leave the old client/secret valid during the controlled cutover. In the intended
+   Heroku app's **Settings → Config Vars**, set `GOOGLE_OAUTH_CLIENT_ID` and
+   `GOOGLE_OAUTH_CLIENT_SECRET` as a matching pair. No code deployment is needed;
+   config updates restart the app. Coordinate a short maintenance window if the
+   interface saves the two values separately, and do not test while they mismatch.
+6. Using a fresh signed-out/private session, verify that two approved, active
+   managers can complete Google sign-in with their existing accounts. Check the
+   correct environment, Directory access and manager controls; an existing logged-in
+   session does not prove the new credentials work. Do not delete accounts or
+   rewrite their bound Google identities to bypass failures.
+7. If verification fails, use the retained Heroku access to restore the previous
+   matching credential pair while it is still valid, then investigate project,
+   audience and callback settings. Do not weaken access restrictions or roll back
+   unrelated application code/configuration to fix OAuth.
+8. After verification, check whether another app uses the old client/secret.
+   Retire it only when no remaining consumer depends on it. Confirm ISA's project,
+   recovery and billing custody before removing outgoing access; record the
+   acceptance and owners without storing secret values in the notebook.
+
+If the old credentials were already revoked, restoring their config values will
+not recover sign-in: an authorized Google Cloud administrator must create a valid
+replacement. See [Google's web-client setup](https://developers.google.com/identity/protocols/oauth2/web-server#creatingcred).
 
 For approved members without a profile, the verified Google display name prefills
 the new-profile form for that session only. Members can correct it before saving;
@@ -123,7 +185,7 @@ A submitted end year fills a blank end year only; saved end years are preserved.
 
 ### Google Translate
 
-Use manager **Help → Set up Google Translate under ISA's account**
+Use **Help → Set up Google Translate under ISA's account**
 (`/help#translate-setup`) for the same steps on the website.
 
 1. Sign in to Google Cloud Console with an ISA-controlled account. Create and
@@ -154,8 +216,8 @@ Test provider-failure recovery in non-production, not by breaking the live site.
 
 The selected project mailbox is `isa.alumni.directory@gmail.com`, displayed as
 **ISA Alumni Directory**. This is the sender identity, not proof of ISA ownership.
-Manager **Help → Set up approval emails** (`/help#email-setup`) contains the
-configuration steps without requiring repository access.
+**Help → Set up approval emails** (`/help#email-setup`) contains the
+configuration steps without requiring repository access or application sign-in.
 
 1. The mailbox custodian enables Google **2-Step Verification** and verifies
    authorized recovery access.
