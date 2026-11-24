@@ -41,17 +41,17 @@
           <li><a href="#exporting">Exporting the Directory</a></li>
           <li><a href="#requests">Approving access requests</a></li>
           <li><a href="#accounts">User accounts and access</a></li>
-          <li><a href="#maintaining">Maintaining the site</a></li>
-          <li><a href="#service-ownership">Service owners and costs</a></li>
-          <li><a href="#translate-setup">Set up Google Translate under ISA's account</a></li>
-          <li><a href="#email-setup">Set up approval emails</a></li>
-          <li><a href="#support-contact">Change the support contact</a></li>
-          <li><a href="#sign-in-maintenance">Maintain Google sign-in</a></li>
-          <li><a href="#troubleshooting">Troubleshoot common problems</a></li>
-          <li><a href="#recovery">Restart, deploy, back up, and roll back</a></li>
         <% end %>
         <li><a href="#privacy">Protecting alumni information</a></li>
       <% end %>
+      <li><a href="#maintaining">Maintaining the site</a></li>
+      <li><a href="#service-ownership">Service owners and costs</a></li>
+      <li><a href="#translate-setup">Set up Google Translate under ISA's account</a></li>
+      <li><a href="#email-setup">Set up approval emails</a></li>
+      <li><a href="#support-contact">Change the support contact</a></li>
+      <li><a href="#sign-in-maintenance">Maintain Google sign-in</a></li>
+      <li><a href="#troubleshooting">Troubleshoot common problems</a></li>
+      <li><a href="#recovery">Restart, deploy, back up, and roll back</a></li>
       <li><a href="#getting-help">Getting help</a></li>
     </ol>
   </div>
@@ -254,9 +254,15 @@
       </section>
     <% end %>
 
-    <% if manager %>
+
+    <section id="privacy" aria-labelledby="privacy-heading">
+      <h2 id="privacy-heading">Protecting alumni information</h2>
+      <p>The Directory contains personal contact details. Use them only for appropriate ISA-related purposes, do not share them outside ISA, and sign out when you are finished.</p>
+    </section>
+  <% end %>
       <section id="maintaining" aria-labelledby="maintaining-heading">
         <h2 id="maintaining-heading">Maintaining the site</h2>
+        <p>These non-secret instructions are available without signing in. Performing an operation still requires the appropriate service administrator's permissions. Give incoming custodians an offline copy of the support note linked below so website downtime does not hide recovery instructions.</p>
         <p>Keep at least two approved, active managers. To pass the site to next year's managers, approve their account if necessary, set their role to Manager under <strong>Users</strong>, and share this guide. Service-account access must be granted separately.</p>
         <section id="service-ownership" aria-labelledby="service-ownership-heading">
           <h3 id="service-ownership-heading">Service owners and costs</h3>
@@ -321,8 +327,18 @@
         </section>
         <section id="sign-in-maintenance" aria-labelledby="sign-in-maintenance-heading">
           <h3 id="sign-in-maintenance-heading">Maintain Google sign-in</h3>
-          <p>Keep access to the Google Cloud project containing the OAuth web client. Its authorized redirect URI must match <code translate="no">https://&lt;site hostname&gt;/auth/google_oauth2/callback</code> for each deployed app. The Heroku settings are <code translate="no">GOOGLE_OAUTH_CLIENT_ID</code> and <code translate="no">GOOGLE_OAUTH_CLIENT_SECRET</code>; never publish the secret.</p>
-          <p>A Translate API key is not an OAuth client credential. Moving translation to ISA's project does not automatically move Google sign-in. Before rotating sign-in credentials, have the project administrator verify the consent-screen/audience settings and callback URI, retain a recovery route through Heroku, and verify a real approved manager can sign in afterward.</p>
+          <p>A Translate API key is not an OAuth client credential. Moving translation to ISA's project does not move Google sign-in. The current Google Cloud administrator and an authorized Heroku operator should follow this procedure together; never publish credentials.</p>
+          <ol>
+            <li>Record the OAuth project ID, web-client ID, environments and incoming custodians in the restricted handoff record. Verify incoming Heroku access independently of this site's sign-in. Retain the working client and matching credentials in approved secret storage until the cutover is verified.</li>
+            <li>For the existing project, open <strong>IAM &amp; Admin → IAM → Grant access</strong> and grant ISA-controlled administrators the organization-approved roles needed to manage OAuth configuration and project access. Have the incoming administrator verify those permissions. IAM access does not transfer billing or move a project between organizations; arrange those separately with the responsible administrators. If custody cannot transfer, create an ISA-controlled project for a replacement client.</li>
+            <li>In the intended project's <strong>Google Auth Platform → Branding</strong>, configure the application identity and monitored contacts. Under <strong>Audience</strong>, Internal excludes accounts outside that Workspace organization; use the appropriate External audience if alumni use personal Google accounts. For External apps in Testing, add the designated test accounts. Before general use, configure production publishing and satisfy any Google verification or organization-policy requirements. Under <strong>Data Access</strong>, retain only the existing basic identity scopes: <code translate="no">openid</code>, <code translate="no">email</code> and <code translate="no">profile</code>.</li>
+            <li>Keep the existing client if only its custody is changing. If a replacement is needed, open <strong>Google Auth Platform → Clients → Create client → Web application</strong>. Verify each intended environment's exact authorized redirect URI: <code translate="no">https://&lt;site hostname&gt;/auth/google_oauth2/callback</code>, with no wildcard or extra trailing slash. Configure staging separately and store the new secret securely when shown.</li>
+            <li>Keep the old client/secret valid during cutover. In the intended Heroku app's <strong>Settings → Config Vars</strong>, set <code translate="no">GOOGLE_OAUTH_CLIENT_ID</code> and <code translate="no">GOOGLE_OAUTH_CLIENT_SECRET</code> as a matching pair. Config updates restart the app; no code deployment is needed. Coordinate a short maintenance window if the interface saves them separately, and do not test while the pair mismatches.</li>
+            <li>From fresh signed-out/private sessions, have two approved, active managers complete real Google sign-in and verify Directory access and manager controls in the intended environment. An already signed-in session does not verify new credentials. Never delete accounts or rewrite bound Google identities to bypass a failure.</li>
+            <li>If verification fails, use the retained Heroku access to restore the previous matching credential pair while it remains valid. Investigate audience, callback and project settings rather than weakening access rules or rolling back unrelated code/configuration. Already-revoked credentials cannot recover access; the Google Cloud administrator must create a valid replacement.</li>
+            <li>After verification, check for other apps using the old client/secret before retiring it. Confirm ISA's project, recovery and billing custody before removing outgoing access. Record verified owners and acceptance, not secret values, in the handoff evidence.</li>
+          </ol>
+          <p>Google's <%= link_to "web-client setup instructions", "https://developers.google.com/identity/protocols/oauth2/web-server#creatingcred" %> describe client creation. Platform access does not grant an application account approval or manager role.</p>
         </section>
         <section id="troubleshooting" aria-labelledby="troubleshooting-heading">
           <h3 id="troubleshooting-heading">Troubleshoot common problems</h3>
@@ -356,22 +372,17 @@
           <h4>Backups and data recovery</h4>
           <p>Open the app's PostgreSQL add-on and inspect available backups, timestamps and retention. Before schema/data work, the database operator must verify a recent restorable backup and arrange a recovery rehearsal in an isolated database. Keep backups access-controlled because they contain alumni information. Restoring one can replace data and lose changes made since it was taken; an authorized operator must plan that separately, never as a production demonstration.</p>
           <h4>Roll back a faulty release</h4>
+          <p>For faulty code, prefer a reviewed revert or forward fix and a new deployment. Use release rollback only when necessary.</p>
           <ol>
-            <li>Record the current release and which migrations ran. Verify a recent backup and confirm the previous code is compatible with the current database schema.</li>
-            <li>If compatibility is confirmed, the authorized operator selects that known-good release in Heroku's Activity history and rolls back. If it is uncertain, stop and seek a reviewed forward fix.</li>
-            <li>Recheck configuration: a Heroku release rollback also restores that release's config. Verify sign-in, Directory access, search, records and manager permissions.</li>
+            <li>Record the current release and migrations. Verify a recent backup and confirm the target code supports the current database schema.</li>
+            <li>Privately compare current and target-release config before rollback. Heroku restores old config vars, including add-on-related values, but does not undo add-on provisioning or restore data. A previous <code translate="no">DATABASE_URL</code> may be invalid after database or credential changes. Have the relevant administrators identify correct current connection values and intended OAuth, SMTP, Translate and security settings.</li>
+            <li>Only after establishing code, schema and configuration compatibility, select the known-good release in Heroku's Activity history and roll back. Immediately reconcile <code translate="no">DATABASE_URL</code> and other attachment/config vars with the current services. If compatibility or correct values are uncertain, stop and seek a reviewed forward fix. Never print or screenshot secrets.</li>
+            <li>Verify sign-in, Directory access, search, records and manager permissions, plus email and translation when affected. Record the resulting release and arrange the follow-up code fix; rollback is temporary.</li>
           </ol>
           <p>A release rollback does <strong>not</strong> restore database contents. Do not force down migrations, invent position years, delete legitimate history, copy staging data into production or run production seeds. Older public-testing releases must not be restored because they can re-enable unsafe access.</p>
         </section>
-        <p>These operating steps are available here without repository access. Technical references: <%= link_to "administrator support note: restart and roll back", "https://github.com/FrankZhao77/INTLSTUD_502/blob/main/docs/support-handoff.md#heroku-site-and-database" %> and <%= link_to "deployment guide", "https://github.com/FrankZhao77/INTLSTUD_502/blob/main/docs/heroku-pipeline.md" %>. If GitHub is inaccessible, use this guide and the Help contact.</p>
+        <p>These operating steps are available without application sign-in or repository access. Keep an offline copy for website outages. Technical references: <%= link_to "administrator support note: restart and roll back", "https://github.com/FrankZhao77/INTLSTUD_502/blob/main/docs/support-handoff.md#heroku-site-and-database" %>, <%= link_to "deployment guide", "https://github.com/FrankZhao77/INTLSTUD_502/blob/main/docs/heroku-pipeline.md" %> and <%= link_to "Heroku rollback rules", "https://devcenter.heroku.com/articles/releases#rollback" %>. If GitHub is inaccessible, use this guide and the Help contact.</p>
       </section>
-    <% end %>
-
-    <section id="privacy" aria-labelledby="privacy-heading">
-      <h2 id="privacy-heading">Protecting alumni information</h2>
-      <p>The Directory contains personal contact details. Use them only for appropriate ISA-related purposes, do not share them outside ISA, and sign out when you are finished.</p>
-    </section>
-  <% end %>
 
   <section id="getting-help" aria-labelledby="getting-help-heading">
     <h2 id="getting-help-heading">Getting help</h2>

@@ -16,6 +16,11 @@ class HelpTest < ActionDispatch::IntegrationTest
     assert_select "section#getting-help a[href=?]", "mailto:frankzhao@tamu.edu"
     assert_select "section#browsing, section#adding, section#deleting, section#requests, section#accounts, #your-role", count: 0
     assert_select "header nav a[href=?]", help_path, text: "Help"
+    assert_select "section#maintaining section#recovery"
+    assert_select "section#maintaining section#sign-in-maintenance"
+    assert_select ".guide-contents a[href='#recovery']"
+    assert_select ".guide-contents a[href='#sign-in-maintenance']"
+    assert_contents_links_resolve
   end
 
   test "sign-in page links to the guide and explains which account to use" do
@@ -114,17 +119,17 @@ class HelpTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "T-14 US-12 managers get export and rollback guidance and members do not" do
+  test "export guidance is manager-only but operating instructions are public" do
     sign_in_as(users(:manager))
     get help_path
     assert_select "section#exporting h2"
-    assert_select "section#maintaining", text: /roll back/
+    assert_select "section#maintaining section#recovery"
     assert_contents_links_resolve
 
     sign_in_as(users(:member))
     get help_path
     assert_select "section#exporting", count: 0
-    assert_select "section#maintaining", count: 0
+    assert_select "section#maintaining section#recovery"
     assert_contents_links_resolve
   end
 

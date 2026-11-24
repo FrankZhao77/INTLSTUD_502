@@ -7,9 +7,10 @@
 - Production: https://isa-alumni-production-8eaccc654221.herokuapp.com/
 - Staging: https://isa-alumni-staging-frank-afc5f196de95.herokuapp.com/
 - Pipeline: https://dashboard.heroku.com/pipelines/52e7deeb-2aea-451a-804a-218a215c4ab1
-- Customer-facing operating instructions are in manager **Help → Maintaining
-  the site**. The [support note](support-handoff.md) provides an offline copy of
-  ownership, email, Translate, sign-in and recovery guidance.
+- Customer-facing operating instructions are in **Help → Maintaining the site**,
+  including while signed out. Give incoming operators an offline copy of the
+  [support note](support-handoff.md) so website downtime does not hide recovery,
+  ownership, email, Translate or Google sign-in instructions.
 
 Directory manager access does not grant Heroku, Google Cloud, Gmail or repository
 administration. Existing service administrators must grant and verify access
@@ -79,7 +80,7 @@ different facts. Record their SHAs and evidence independently.
 - OAuth uses `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`. Each app
   needs its exact `https://<hostname>/auth/google_oauth2/callback` allowlisted in
   the intended OAuth web client. Moving Translate does not move OAuth.
-- Translation uses `GOOGLE_TRANSLATE_API_KEY`. Follow manager Help or
+- Translation uses `GOOGLE_TRANSLATE_API_KEY`. Follow Help or
   [the Translate procedure](support-handoff.md#google-translate) for ISA project
   ownership, billing, API restrictions, quotas, verification and old-key retirement.
 - `SUPPORT_EMAIL` sets the Help/access-denial contact. Use a monitored nonblank
@@ -147,15 +148,26 @@ seeds as a repair. Code rollback does not recover deleted database contents.
 
 ### Release rollback
 
-An authorized owner can select a known-good, schema-compatible release with
-`heroku releases:rollback vNN --app isa-alumni-production` (replace `vNN`
-only after inspecting release history). A code rollback is not a database
-rollback: migrations and new request/nationality data remain. Heroku rollback
-also restores the selected release's configuration, so re-check production
-safety settings without printing secrets. Do not blindly choose the old v7
-or run down migrations; old code may lack public-account safeguards and new
-authorization behavior. Prefer a reviewed forward fix when compatibility is
-uncertain. Never copy databases or seed production to recover a release.
+Prefer a reviewed revert or forward fix and a new deployment for faulty code.
+Only when necessary, an authorized owner can select a known-good, schema-compatible
+release with `heroku releases:rollback vNN --app isa-alumni-production` (replace
+`vNN` only after inspecting release history and planning configuration reconciliation).
+A code rollback does not undo migrations, restore database contents, or reverse
+add-on provisioning. It does restore old config vars, **including add-on-related
+values** such as `DATABASE_URL`. Those values may be invalid after credential
+rotation or an add-on change.
+
+Before rollback, privately compare current and target-release settings and have
+the relevant administrators identify the correct current service credentials.
+Immediately afterward, reconcile `DATABASE_URL` and other attachment vars with the
+currently provisioned resources; preserve the intended OAuth, mail, translation and
+security settings. Never print secrets in evidence. Verify database connectivity,
+sign-in, authorization and affected integrations, then record the resulting release.
+If compatibility or correct configuration is uncertain, stop and seek a reviewed
+forward fix. See the [operator procedure](support-handoff.md#heroku-site-and-database)
+and [Heroku's rollback rules](https://devcenter.heroku.com/articles/releases#rollback).
+Do not blindly choose old public-testing releases, run down migrations, copy
+databases or seed production to recover a release.
 
 OAuth requires per-app callback URLs and credentials before deployed sign-in
 can be verified. Uploaded files will need persistent object storage before
