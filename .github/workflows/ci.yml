@@ -149,10 +149,20 @@ jobs:
         with:
           bundler-cache: true
 
+      - name: Set up compatible Chrome and ChromeDriver
+        id: chrome
+        uses: browser-actions/setup-chrome@v2
+        with:
+          # Capybara 3.40's wildcard storage reset fails on Chrome 158+.
+          # Remove this pin after https://github.com/teamcapybara/capybara/issues/2865 is released.
+          chrome-version: "157.0.8103.78"
+          install-chromedriver: true
+
       - name: Run System Tests
         env:
           RAILS_ENV: test
           SIMPLECOV_COMMAND_NAME: system
+          CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
           DATABASE_URL: postgres://postgres:postgres@localhost:5432
           # RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
           # REDIS_URL: redis://localhost:6379/0
