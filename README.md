@@ -1,8 +1,70 @@
 # ISA Alumni Directory
 
-Rails 8.1 and PostgreSQL application for the International Student Association.
+The ISA Alumni Directory replaces a manually maintained spreadsheet with a private, searchable directory for the International Student Association. ISA officers act as managers; alumni and current members act as members. Members self-submit their profiles for manager approval and control whether other members can see their contact details (sharing is on by default).
 
-## Access and data model
+**Table of contents**
+
+- [Title and description](#isa-alumni-directory)
+- [Features](#features)
+- [Usage](#usage)
+  - [Member walkthrough](#member-walkthrough)
+  - [Manager walkthrough](#manager-walkthrough)
+  - [Access and data model](#access-and-data-model)
+- [Requirements](#requirements)
+  - [Configuration variables](#configuration-variables)
+- [Dependencies](#dependencies)
+  - [Runtime and deployment gems](#runtime-and-deployment-gems)
+  - [Development and test gems](#development-and-test-gems)
+  - [JavaScript dependencies](#javascript-dependencies)
+  - [AI libraries](#ai-libraries)
+- [Installation](#installation)
+  - [Docker installation](#docker-installation)
+- [Setup, restart and deployment](#setup-restart-and-deployment)
+  - [Page translation](#page-translation)
+  - [Google OAuth configuration](#google-oauth-configuration)
+    - [Provisioning an account](#provisioning-an-account)
+    - [Managing accounts](#managing-accounts)
+  - [Demo data](#demo-data)
+- [Testing](#testing)
+- [Contact](#contact)
+- [Credits and acknowledgments](#credits-and-acknowledgments)
+- [AI and LLM Disclaimer](#ai-and-llm-disclaimer)
+  - [Safeguards to ensure AI was used safely](#safeguards-to-ensure-ai-was-used-safely)
+  - [Where AI was used and how it is documented](#where-ai-was-used-and-how-it-is-documented)
+
+## Features
+
+- Sign in securely with a verified Google account.
+- Request access with a full profile, including graduation year, optional country, profession, contacts, and ISA positions.
+- Managers expand requests to review details and explicitly choose **Link and approve** or **Keep separate and approve** for possible duplicates.
+- Send approval emails; approval remains valid if email delivery fails, with a manager warning.
+- Browse, search by name, filter by graduation year/country/position, and sort the directory.
+- Create and edit profiles with free-text positions, repeated terms, and optional start/end years.
+- Choose whether contact information is shared with other members; managers and the profile owner retain access.
+- Manage the two roles, **manager** and **member**, account activation, and account/profile links.
+- Remove and restore records with confirmation, audit information, and safeguards for self-removal and the last active manager.
+- Export the filtered directory to spreadsheet-safe CSV (managers only).
+- Read role-aware in-app Help and contextual **?** explanations, including signed-out recovery instructions.
+- Translate interface text using Google Cloud Translation, a 24-hour per-process cache, and exclusions for personal/entered data.
+- Use the ISA-branded interface and navigation.
+
+## Usage
+
+Members maintain their own information; managers review access and maintain the directory.
+
+### Member walkthrough
+
+1. Choose **Request access**, verify your Google identity, complete the profile and sharing choice, and submit for review. Pending/rejected applicants see status; rejected applicants may submit a new request.
+2. After approval, sign in with the same Google account. Browse, search, filter, and sort the Directory; open **My profile** to edit your information and positions.
+3. If provisioned without a profile, choose **Create my profile** and save it. Set **Share my contact information with other members** deliberately; use **Help** or the language picker as needed.
+
+### Manager walkthrough
+
+1. Open **Pending requests (n)**, expand each submission, and approve or reject. For possible duplicates, verify ownership and choose **Link and approve** or **Keep separate and approve**; do not approve your own request.
+2. Use **Add Alumni**, edit records, link approved member accounts, or **Export** the filtered directory. Review privacy choices before sharing an export.
+3. Use **Recently deleted** to inspect and restore removed records. Use **Users** to change approved account roles or activation; maintain another approved active manager before demoting/deactivating the last one.
+
+### Access and data model
 
 Normal operation requires an **active account provisioned by an operator or approved by a manager**. Unknown or active unapproved verified Google identities can request access; every approved person becomes a `member`. Since Sprint 3 there are only two roles, `manager` and `member` (the old `alumni_student` and `isa_member` roles were merged into `member` by migration `20261029000001`). Removing a person's alumni record also blocks their sign-in until the record is restored.
 
@@ -41,22 +103,143 @@ Screenshot evidence: [browse the user-story index](SCREENSHOT_EVIDENCE.md) for
 the published Sprint 1–3 captures, their provenance, and the distinction between
 local demonstration, historical UI, superseded behavior, and customer acceptance.
 
-## Local setup
+## Requirements
 
-Run Ruby, Bundler, Rails, and test commands inside the project's Docker environment. The course image is `paulinewade/csce431`; the repository also includes a Ruby 3.3 Dockerfile and PostgreSQL Compose configuration. The application requires PostgreSQL and the native `libvips` library.
+Use Ruby **3.3.14**, Rails **8.1.x** (Gemfile requires at least **8.1.4.1**), and PostgreSQL **16**, matching the repository's Compose service.
 
-1. Copy `.env.example` to `.env` and fill in local PostgreSQL settings and Google OAuth credentials. The real `.env` is ignored by Git. Existing exported/container environment variables take precedence over `.env`.
-2. In the container, run:
+- Git, Bundler, a compiler/build tools, PostgreSQL client/development headers (`libpq-dev`), and native `libvips`; Docker with Compose is an alternative local environment. On Windows, use Docker or WSL for the shell commands below.
+- No Node.js, npm, or Yarn installation is required: JavaScript is delivered through Rails import maps, Turbo, and Stimulus. There is no `package.json`.
+- A Google OAuth web client and its authorized callback URLs; a Google Cloud Translation API key is optional for translation, not sign-in.
+- An SMTP mailbox and app password/credentials for approval emails, and authorized Heroku access for deployed operations.
+- Chrome/Chromium for system tests; see [Testing](#testing).
 
+### Configuration variables
+
+Keep secret values in ignored local `.env` files or the deployment's configuration, never in Git or evidence.
+
+| Variable | Purpose |
+| --- | --- |
+| `APP_HOST` | Deployed hostname only (no scheme/path), used for approval links. |
+| `DATABASE_URL` | Deployment database connection; Heroku supplies it. Do not point local/test commands at production. |
+| `GOOGLE_OAUTH_CLIENT_ID` | Google OAuth web client identifier. |
+| `GOOGLE_OAUTH_CLIENT_SECRET` | OAuth client secret. |
+| `GOOGLE_TRANSLATE_API_KEY` | Optional server-side Cloud Translation key restricted to that API. |
+| `MAIL_FROM` | Approval-email sender. |
+| `SMTP_ADDRESS` | SMTP server; with `APP_HOST`, enables production delivery. |
+| `SMTP_PASSWORD` | SMTP credential; for Gmail use an app password. |
+| `SMTP_PORT` | SMTP port, normally 587 with STARTTLS. |
+| `SMTP_USERNAME` | SMTP login, normally the full mailbox address. |
+| `SUPPORT_EMAIL` | Help/access-denial contact; omit for the configured fallback, not a blank value. |
+
+[`.env.example`](.env.example) includes local `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_USER`, `DATABASE_PASSWORD`, `DATABASE_NAME`, Compose `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, and development `SEED_MANAGER_EMAIL`, `SEED_ALUMNI_EMAIL`, `SEED_MEMBER_EMAIL`. It does **not** include `DATABASE_URL` or `GOOGLE_TRANSLATE_API_KEY`; add the latter locally if using translation, and use the former only for the intended environment. Exported/container variables override `.env`.
+
+## Dependencies
+
+The following inventory covers every direct gem in [Gemfile](Gemfile); [Gemfile.lock](Gemfile.lock) pins transitive versions.
+
+### Runtime and deployment gems
+
+| Gem | Purpose |
+| --- | --- |
+| `rails` | Web framework and application components. |
+| `propshaft` | Asset pipeline. |
+| `pg` | PostgreSQL adapter. |
+| `puma` | Web server. |
+| `importmap-rails` | Browser ESM dependencies without a Node build. |
+| `turbo-rails` | Hotwire navigation and page updates. |
+| `stimulus-rails` | JavaScript controllers. |
+| `jbuilder` | JSON response templates. |
+| `json` | JSON encoding/decoding; 2.x preserves Rails 8.1 session compatibility. |
+| `csv` | Manager directory CSV export. |
+| `bcrypt` | Existing password-digest support; no password sign-in screen is exposed. |
+| `omniauth` | Authentication middleware. |
+| `omniauth-google-oauth2` | Google OAuth strategy. |
+| `omniauth-rails_csrf_protection` | CSRF protection for authentication requests. |
+| `tzinfo-data` | Time-zone data on Windows/JRuby. |
+| `solid_cache` | Available database-backed cache adapter, not the translation cache. |
+| `solid_queue` | Available database-backed job adapter. |
+| `solid_cable` | Available database-backed Action Cable adapter. |
+| `bootsnap` | Boot-time caching. |
+| `kamal` | Included container-deployment tooling; Heroku uses the Ruby buildpack. |
+| `thruster` | Optional HTTP caching/compression and file-serving proxy. |
+| `image_processing` | Active Storage image transformations. |
+| `ruby-vips` | Ruby bindings for native libvips. |
+
+Solid gems are bundled, but the deployed configuration does not require separate Solid databases; translation uses a bounded in-process memory cache.
+
+### Development and test gems
+
+| Group | Gem | Purpose |
+| --- | --- | --- |
+| Development and test | `dotenv-rails` | Load local environment configuration. |
+| Development and test | `debug` | Ruby debugger (MRI/Windows). |
+| Development and test | `bundler-audit` | Check dependencies for published vulnerabilities. |
+| Development and test | `brakeman` | Static Rails security analysis. |
+| Development and test | `rubocop-rails-omakase` | Rails Ruby style rules and linting. |
+| Development | `web-console` | Local exception-page console. |
+| Test | `simplecov` | Line and branch coverage collection. |
+| Test | `capybara` | Browser-level acceptance/system tests. |
+| Test | `selenium-webdriver` | Drive Chrome for system tests. |
+
+### JavaScript dependencies
+
+There are no npm packages declared in a `package.json`. [config/importmap.rb](config/importmap.rb) pins the application, `@hotwired/turbo-rails`, `@hotwired/stimulus`, `@hotwired/stimulus-loading`, and local controllers; the Rails gems supply the Hotwire assets.
+
+### AI libraries
+
+There are no AI/LLM SDK libraries at runtime. Google Cloud Translation is called as a REST API, not through an AI gem or npm SDK. Development-time AI use is documented verbatim in [AI and LLM Disclaimer](#ai-and-llm-disclaimer).
+
+## Installation
+
+Install a local development copy with the following clean-machine steps; [the standalone installation guide](docs/INSTALL.md) includes first-manager setup, configuration, restart, and rollback.
+
+1. Clone the repository and enter it:
    ```sh
-   bundle install
-   bin/rails db:prepare
-   bin/rails server -b 0.0.0.0
+   git clone https://github.com/FrankZhao77/INTLSTUD_502.git
+   cd INTLSTUD_502
    ```
+2. Install Ruby 3.3.14 with rbenv (and its ruby-build plugin), or your existing asdf Ruby setup, plus PostgreSQL 16, build tools, `libpq-dev`, and `libvips` for your OS. With rbenv:
+   ```sh
+   rbenv install 3.3.14
+   rbenv local 3.3.14
+   gem install bundler
+   bundle install
+   ```
+3. Start PostgreSQL, create/use a local database role with permission to create development/test databases, and configure the ignored environment file:
+   ```sh
+   cp .env.example .env
+   ```
+   Fill the local database and OAuth names listed under [Configuration variables](#configuration-variables). Configure the local OAuth callback and a real `SEED_MANAGER_EMAIL` before first database preparation; never use production database credentials.
+4. Prepare the database and start Rails:
+   ```sh
+   bin/rails db:prepare
+   bin/dev
+   ```
+5. Open `http://localhost:3000`, sign in with the seeded manager's Google account, and follow [Usage](#usage). A new development database is seeded by `db:prepare`; on an existing database run `bin/rails db:seed` deliberately if demo accounts are needed. Production seeds are prohibited.
 
-For the included Compose setup, set a nonempty `POSTGRES_PASSWORD` in `.env`, then run `docker compose up --build`. Run migrations with `docker compose run --rm web bin/rails db:prepare`.
+### Docker installation
 
-## Page translation
+The repository includes a Ruby 3.3 Dockerfile and PostgreSQL 16 Compose service. The Docker base tag is floating (`ruby:3.3-bookworm`); verify that its resolved Ruby matches `.ruby-version` (3.3.14) before use. The course image `paulinewade/csce431` is a historical alternative, not a replacement for the committed version requirement.
+
+After cloning, copy `.env.example` to `.env`, fill OAuth and seed settings, and set a nonempty local `POSTGRES_PASSWORD`. Compose supplies the web container's database settings from `POSTGRES_*`; do not add a conflicting `DATABASE_URL`.
+
+```sh
+docker compose up -d db
+docker compose run --rm --build web bin/rails db:prepare
+docker compose up --build web
+```
+
+Open `http://localhost:3000`. Run Rails/Bundler commands inside the web container when using Docker; Compose mounts the project at `/rails`. Stop with `docker compose stop`; do not delete the database volume as a restart procedure.
+
+## Setup, restart and deployment
+
+Use [docs/INSTALL.md](docs/INSTALL.md) for first-run setup and restart, [the Heroku pipeline guide](docs/heroku-pipeline.md) for deployment/rollback, and [the support handoff](docs/support-handoff.md) for service ownership and recovery.
+
+Local restart: stop the foreground server with Ctrl+C and run `bin/dev` again, or run `docker compose restart web`. An authorized Heroku operator can run `heroku restart --app isa-alumni-production` or use the app dashboard's **More → Restart all dynos**; restart does not migrate or restore data.
+
+The December 2026 handoff flow is **feature branch → reviewed PR → team main**. Gaston performs merges and customer-repository synchronization; production deploys from the customer-owned `christapaull/Isa-Alumni` repository, not the team repository. The production owner deploys the accepted customer `main` revision and checks its release phase and SHA. Historical `feature → test → main` instructions are not permission to promote `test`; review the actual diff and customer-approved behavior.
+
+### Page translation
 
 The language picker covers every language and regional/script variant in Google's [Cloud Translation Basic/NMT language table](https://docs.cloud.google.com/translate/docs/languages#nmt), reviewed October 12, 2026. It uses one choice per documented language row, including separate Simplified Chinese (`zh-CN`) and Traditional Chinese (`zh-TW`) choices. Documented aliases are not duplicate choices: Chinese uses `zh-CN` rather than `zh`, Filipino uses `fil` rather than `tl`, Hebrew uses `he` rather than `iw`, and Javanese uses `jv` rather than `jw`. English restores the original page without an API call. Translation LLM/Adaptive Translation-only variants and Advanced-only romanization/transliteration are not offered.
 
@@ -78,7 +261,7 @@ The selected language is remembered for one year in a SameSite=Lax cookie, inclu
 
 Newly added position rows use the same translator: only inserted static labels/buttons are collected, original English is retained for reset, and typed values are not sent. Translation failures keep an honest local status message rather than calling the failing service again to translate its own error. Browser translation regressions mock the provider and OAuth to check dynamic rows, privacy, literal refresh, navigation, sign-out/sign-in, and English reset; they do not establish real Spanish quality or live provider availability.
 
-## Google OAuth configuration
+### Google OAuth configuration
 
 Create a Google OAuth web client, configure its consent screen and permitted test users where applicable, and set `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` locally or through deployment secrets.
 
@@ -89,7 +272,7 @@ Authorized redirect URIs must include:
 
 Sign-in begins through a CSRF-protected POST, not a GET link. Only provider-verified emails may authenticate. Never commit the client secret.
 
-### Provisioning an account
+#### Provisioning an account
 
 An authorized operator can use `bin/rails console` to create a registered user before their first Google sign-in:
 
@@ -108,7 +291,7 @@ Managers open **Pending requests (n)** and expand a name to review the full subm
 
 The Google migration preserves existing password digests and makes the column nullable for accounts without a local password. There is no password sign-in screen. Restoring the old NOT NULL constraint requires addressing passwordless rows first.
 
-### Managing accounts
+#### Managing accounts
 
 Managers can open **Users** to see each account's stored role and approval/active
 status. Choose Manager or Member and press **Save** to change
@@ -131,11 +314,11 @@ from the reviewed submission, or links an existing record when the manager expli
 chooses it. Managers can also link an approved, unlinked member from an existing
 record's **Link a member account** section.
 
-## Demo data
+### Demo data
 
 `bin/rails db:seed` creates three development/test users, three alumni, contact details, and position history. It is idempotent and refuses production execution. Set `SEED_MANAGER_EMAIL`, `SEED_ALUMNI_EMAIL`, and `SEED_MEMBER_EMAIL` before seeding to use actual Google accounts. Placeholder `example.com` emails are not usable Google sign-ins. Use trusted provisioning instead of demo seeds for production.
 
-## Verification
+## Testing
 
 ```sh
 bin/rails test
@@ -151,6 +334,31 @@ System tests need Chrome/Chromium. If autodetection cannot find it, set `CHROME_
 Tests simulate the Google provider response using OmniAuth test mode; application sessions, authorization, and PostgreSQL persistence remain real. Passing these tests does not validate a deployed Google OAuth client: verify real Google sign-in separately after credentials and callback URLs are configured. Browser coverage checks sign-out followed by Back, not just HTTP cache headers.
 
 Rails 8.1 session decoding uses the positional-options JSON API. The Gemfile constrains JSON to 2.x because JSON 3 breaks reading signed/encrypted session cookies.
+
+[GitHub Actions CI](.github/workflows/ci.yml) runs six jobs: `scan_ruby`, `scan_js`, `lint`, `test`, `system-test`, and `coverage`. System CI pins Chrome **157.0.8103.78** and its matching driver because Capybara 3.40's wildcard storage reset fails on Chrome 158+. Keep the compatible browser for local system testing until that upstream fix is released; a documentation change does not establish deployed OAuth or email delivery.
+
+## Contact
+
+Contact the team or customer using the following addresses; service administration requires separate platform authorization.
+
+| Person | Contact |
+| --- | --- |
+| Frank Zhao | frankzhao@tamu.edu |
+| Jesse Ashen | jvashen@tamu.edu |
+| Nico Rodriguez | n1ckrod@tamu.edu |
+| Gaston Schweitzer | gastonhschw@tamu.edu |
+| Christa Paull (ISA customer) | christapaull@tamu.edu |
+
+## Credits and acknowledgments
+
+The INTLSTUD-502 team delivered the directory with the International Student Association and course staff.
+
+- **Frank Zhao — Product owner:** deployments, sort/filter, contact-sharing choice, approval email, and ISA branding.
+- **Jesse Ashen — Scrum master:** Google Translate, optional position years, and the support handoff document.
+- **Nico Rodriguez — Developer:** schema/ERD, roles, in-app Help, and turnover video.
+- **Gaston Schweitzer — Developer:** access requests and approval, UAT forms, promotions, and turnover notebook.
+- **Christa Paull — ISA customer:** requirements, feedback, acceptance, and customer service ownership.
+- **Prof. Pauline Wade:** course instruction; **Kritika Singh** and **Uros Stanic:** teaching assistants.
 
 ## AI and LLM Disclaimer
 

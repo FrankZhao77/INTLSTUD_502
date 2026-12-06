@@ -18,11 +18,12 @@ separately. Review current resources, plans, billing and backup status in the
 authorized dashboards; this guide is not evidence of completed account transfer
 or a current restorable production backup.
 
-The established connection auto-deploys `test` to staging after CI, while production
-uses `main` with automatic deployment off. Only staging was attached to the
-pipeline at the last inspection. Confirm the connection and settings before a
-release: merging a PR is not proof of deployment, and an unattached production app
-cannot receive pipeline promotion. Wiring changes require separate approval.
+At the December 2026 handoff, production deploys customer-owned
+`christapaull/Isa-Alumni` `main` through its GitHub connection, not team-repository
+`main`. The earlier inspection recorded `test` auto-deploying to staging and only
+staging attached to the pipeline; that historical observation is not permission
+to promote `test`. Confirm current connection/settings before every release.
+Merging a PR is not proof of deployment. Wiring changes require owner approval.
 
 Deploy with the Heroku Ruby buildpack on heroku-24. This import-map application
 does not need Node, package.json or Yarn. Keep each app's configuration and database
@@ -31,12 +32,15 @@ production or copy a local `.env` into a deployed app.
 
 ## Branch flow and release gate
 
-The normal flow is **`feature/* -> test -> main`**. Require review and all six CI
-checks (`scan_ruby`, `scan_js`, `lint`, `test`, `system-test`, `coverage`) before a
-teammate merges. Verify the resulting revision on staging before an ordinary
-production promotion. Never push directly to long-lived branches or bypass checks.
+The current handoff flow is **feature branch → reviewed PR → team main**.
+Gaston performs merges and customer-repository synchronization; the production
+owner deploys the accepted customer `main` SHA. Require review and all six CI
+checks (`scan_ruby`, `scan_js`, `lint`, `test`, `system-test`, `coverage`).
+The earlier `feature/* → test → main` process is historical, not the current gate.
+Verify the accepted revision in an appropriate staging environment without
+importing disputed behavior from `test`; do not bypass checks.
 
-**Help and security release exception:** PR #98 is based directly on production `main`,
+**Historical November 4 Help and security release exception:** PR #98 is based directly on production `main`,
 not on `test`, to avoid importing the disputed required-position-year change.
 At the November 4 GitHub check, `main` was `78586629` (optional years), while `test`
 was `de48891` (PR #95's required-year behavior); the corrective PR #97 was closed.
@@ -44,7 +48,7 @@ Do not promote `test` wholesale just to publish the Help guide. Review the actua
 diff and customer-approved behavior before any later promotion. These are source
 ref observations, not a fresh assertion of Heroku's deployed release.
 
-This release also patches Rails and its framework gems from `8.1.3.1` to
+That November release also patches Rails and its framework gems from `8.1.3.1` to
 `8.1.4.1`, the fixed version required by the November 4 dependency audit.
 The Gemfile requires at least `8.1.4.1` within Rails 8.1; deploy the committed
 lockfile. No application behavior, schema or position-year requirements change.
@@ -101,14 +105,14 @@ different facts. Record their SHAs and evidence independently.
 
 ## Deployment workflow
 
-1. Merge reviewed feature PRs into `test` only after their six CI checks pass.
-   Staging auto-deploys `test` after CI; inspect its successful build and
-   release and match the full SHA rather than assuming the deployment ran.
+1. Open feature PRs against team `main`; Gaston merges after review and all six
+   CI checks pass. Verify the exact accepted SHA on staging with owner-approved
+   deployment settings; do not assume historical `test` auto-deployment contains it.
 2. Verify `/` and `/up`, then perform authorized normal-role smoke checks with
    real Google accounts on ordinary staging. A redirect to Google or a synthetic
    callback does not prove a completed OAuth login. Use synthetic directory
    records, never real alumni personal data, for evidence.
-3. Review the full `test -> main` diff, migration inventory, per-app ENV
+3. Review the full accepted-revision diff, migration inventory, per-app ENV
    requirements, and rollback compatibility before approving promotion.
    Capture and verify a restorable production backup before deployment. Review
    the intentional two-role consolidation and position-lookup conversion:
@@ -118,10 +122,11 @@ different facts. Record their SHAs and evidence independently.
    The current schema includes full access-request profiles, sharing preferences,
    optional position years and repeated terms. Review actual database migration
    versions rather than inferring them from branch ancestry.
-4. After a teammate merges the promotion, the production owner must manually
-   deploy the accepted `main` revision using the existing GitHub connection.
-   Auto-deploy is off. Do not use pipeline promotion while production is
-   unattached. Any wiring change is a separate owner-approved action.
+4. After Gaston merges and synchronizes the customer repository, the production
+   owner deploys the accepted customer `main` revision through the customer GitHub
+   connection. Confirm current deployment settings and matching SHAs first.
+   Do not substitute team `main` or pipeline promotion; any wiring change needs
+   separate owner approval.
 5. The `Procfile` release phase runs `bundle exec rails db:migrate` against
    the target app's database before the new release serves traffic. A failed
    release must be investigated, not bypassed with seeds or schema loading.
