@@ -19,7 +19,7 @@ gem "stimulus-rails"
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
 gem "jbuilder"
 # Rails 8.1 session decoding requires JSON.parse's positional options API.
-gem "json", "~> 2.0"
+gem "json", "~> 3.2"
 
 # Writes the manager directory export (US-21).
 gem "csv"
